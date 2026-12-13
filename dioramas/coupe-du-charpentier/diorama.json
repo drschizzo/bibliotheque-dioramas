@@ -1,0 +1,65 @@
+{
+  "$schema": "../../schema/diorama.schema.json",
+  "id": "coupe-du-charpentier",
+  "version": "1.0.0",
+  "titre": "La Coupe du Charpentier",
+  "sousTitre": "Une aventure au temple rose — 1938",
+  "famille": "fiction",
+  "date": "printemps 1938",
+  "annee": 1938,
+  "lieu": "un canyon de grès rose imaginaire, au Proche-Orient",
+  "resume": "Un clin d'œil aux films d'aventure : en 1938, Max et son père, le professeur Vasseur, remontent en side-car un défilé de grès rose sous le passage d'un zeppelin, ouvrent la porte de pierre d'un temple taillé dans la falaise, puis traversent sur un pont qui se déplie sous leurs pas jusqu'à la salle du Graal, où un vieux chevalier garde des coupes d'or et une humble coupe de bois. Trois doubles pages, d'après la légende du Graal de Chrétien de Troyes.",
+  "auteur": "drschizzo",
+  "licence": "MIT",
+  "langue": "fr",
+  "moteur": "1.0.0",
+  "livre": {
+    "toile": "#6b2f22",
+    "or": "#d9b468"
+  },
+  "affiche": {
+    "t": 81.7
+  },
+  "tags": [
+    "aventure",
+    "Graal",
+    "Chrétien de Troyes",
+    "Perceval",
+    "1938",
+    "archéologie",
+    "temple taillé dans le roc",
+    "zeppelin",
+    "side-car",
+    "plusieurs pages",
+    "hommage"
+  ],
+  "sources": [
+    "Chrétien de Troyes, Perceval ou le Conte du Graal (vers 1180), cortège du Graal",
+    "BnF, ms. français 12577, f. 18v (Paris, vers 1330) : Perceval chez le Roi Pêcheur, la lance qui saigne et le Graal",
+    "Smarthistory, « Petra: rock-cut façades » ; Archnet, « Khaznat al-Fir'awn » : façade de la Khazneh (24,9 m × 38,8 m)",
+    "Wikimedia Commons, « Al Khazneh Petra edit 2.jpg » : les deux étages, la tholos et son urne, les frontons brisés",
+    "Wikipédia, « LZ 127 Graf Zeppelin » et « LZ 130 Graf Zeppelin » : dirigeables rigides des années 1930"
+  ],
+  "traductions": {
+    "en": {
+      "titre": "The Carpenter's Cup",
+      "sousTitre": "An adventure at the rose temple — 1938",
+      "resume": "A nod to adventure films: in 1938, Max and his father, Professor Vasseur, ride a sidecar up a gorge of rose sandstone as a zeppelin drifts overhead, open the stone door of a temple carved into the cliff, then cross a bridge that unfolds under their feet to the Grail chamber, where an old knight guards golden chalices and a humble wooden cup. Three spreads, after Chrétien de Troyes's Grail legend.",
+      "date": "spring 1938",
+      "lieu": "an imaginary rose-sandstone canyon in the Near East",
+      "tags": [
+        "adventure",
+        "Grail",
+        "Chrétien de Troyes",
+        "Perceval",
+        "1938",
+        "archaeology",
+        "rock-cut temple",
+        "zeppelin",
+        "sidecar",
+        "several spreads",
+        "homage"
+      ]
+    }
+  }
+}
