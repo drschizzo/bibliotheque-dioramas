@@ -59,7 +59,8 @@ for (const id of fs.readdirSync(path.join(ici, 'dioramas')).sort()) {
   fs.writeFileSync(path.join(dd, 'index.html'), pageLecteur(fiche, { three: `../../vendor/three@${v3}`, central: true }));
   const infos = JSON.parse(fs.readFileSync(path.join(dir, 'apercu/infos.json'), 'utf8'));
   const img = n => `dioramas/${id}/apercu/${n}`;
-  livres.push({ ...fiche, url: `lire.html?id=${encodeURIComponent(id)}`, duree: infos.duree ?? null, pages: infos.pages ?? 1,
+  const { $schema, ...publique } = fiche;
+  livres.push({ ...publique, url: `lire.html?id=${encodeURIComponent(id)}`, duree: infos.duree ?? null, pages: infos.pages ?? 1,
     images: { couverture: img('couverture.jpg'), or: img('couverture-or.png'), relief: img('couverture-relief.png'), affiche: img('affiche.jpg') } });
 }
 if (erreurs.length) { erreurs.forEach(e => console.log('  ✘', e)); console.log(`✘ ${erreurs.length} problème(s) : site non construit`); process.exit(1); }
