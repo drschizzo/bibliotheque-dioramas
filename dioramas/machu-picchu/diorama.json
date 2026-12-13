@@ -1,0 +1,46 @@
+{
+  "$schema": "../../schema/diorama.schema.json",
+  "id": "machu-picchu",
+  "version": "1.0.0",
+  "titre": "Machu Picchu",
+  "sousTitre": "Le domaine de Pachacuti — un matin de solstice, vers 1460",
+  "famille": "lieu",
+  "date": "Un matin de solstice de juin, vers 1460",
+  "annee": 1460,
+  "lieu": "Machu Picchu, vallée de l'Urubamba, Pérou",
+  "resume": "La selle de Machu Picchu monte en couches de carton au-dessus de la boucle de l'Urubamba, les terrasses se bordent de pierre, les maisons se plient pignon par pignon sous leur chaume d'ichu et le Huayna Picchu se referme comme une fleur. À l'aube du solstice, la brume remonte de la vallée et se retire dans le ciel, l'Inca arrive en litière sous son ombrelle de plumes et un ruban d'or entre par la fenêtre du Torreón ; puis la journée commence, avec les lamas, les cultivateurs et le condor.",
+  "auteur": "drschizzo",
+  "licence": "MIT",
+  "langue": "fr",
+  "moteur": "1.0.0",
+  "livre": {
+    "toile": "#24453b",
+    "or": "#d8b25c"
+  },
+  "affiche": {
+    "t": 33
+  },
+  "traductions": {
+    "en": {
+      "titre": "Machu Picchu",
+      "sousTitre": "Pachacuti's estate — a solstice morning, around 1460",
+      "resume": "The Machu Picchu saddle rises in layers of card above the loop of the Urubamba, the terraces are faced with stone, houses fold up gable by gable under their ichu thatch and Huayna Picchu closes like a flower. At dawn on the solstice, the mist climbs out of the valley and withdraws into the sky, the Inca arrives in his litter under a feather parasol and a ribbon of gold enters through the Torreón window; then the day begins, with llamas, farmers and the condor.",
+      "date": "A June solstice morning, around 1460",
+      "lieu": "Machu Picchu, Urubamba valley, Peru",
+      "tags": ["Machu Picchu", "Incas", "Peru", "Pachacuti", "Andes", "llama", "condor", "solstice"]
+    }
+  },
+  "tags": ["Machu Picchu", "Incas", "Pérou", "Pachacuti", "Andes", "lama", "condor", "solstice"],
+  "sources": [
+    "Wikipédia (en), « Machu Picchu » (plan, secteurs, population, découverte) : https://en.wikipedia.org/wiki/Machu_Picchu",
+    "Wikipédia (en), « Huayna Picchu » : https://en.wikipedia.org/wiki/Huayna_Picchu",
+    "NOVA / PBS, « Wright on Inca engineering » (fondations et drainage) : https://www.pbs.org/wgbh/nova/article/wright-inca-engineering/",
+    "Archaeology, 2001, « Machu Picchu's engineering » : https://archive.archaeology.org/0107/newsbriefs/machu.html",
+    "University of Wisconsin, « Machu Picchu water management » (canal, seize fontaines) : https://ancientengrtech.wisc.edu/machu-picchu/machu-picchu-water-management",
+    "Yale News, 2023, étude ADN des habitants de Machu Picchu : https://news.yale.edu/2023/07/26/dna-analysis-offers-new-insights-diverse-community-machu-picchu",
+    "The Met, « Andean Textiles » (unku, tocapu, lliclla) : https://www.metmuseum.org/en/essays/andean-textiles",
+    "Wikimedia Commons, « Machu Picchu Torreón.jpg » (mur courbe en pierre de taille sur la roche, fenêtres trapézoïdales)",
+    "Wikimedia Commons, « Machu Picchu Panorama 2025.jpg » (la selle, la place, le Huayna Picchu et le Huchuy Picchu)",
+    "Guaman Poma de Ayala, Nueva corónica y buen gobierno (vers 1615), Bibliothèque royale du Danemark : l'Inca sous l'ombrelle de plumes, disques d'oreille, ushnu à gradins"
+  ]
+}
