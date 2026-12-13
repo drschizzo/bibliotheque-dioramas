@@ -1,0 +1,51 @@
+{
+  "$schema": "../../schema/diorama.schema.json",
+  "id": "eclair-22h04",
+  "version": "1.0.0",
+  "titre": "L’Éclair de 22 h 04",
+  "sousTitre": "Cedar Bend, un soir d’orage de 1955",
+  "famille": "fiction",
+  "date": "un soir d’orage de 1955",
+  "annee": 1955,
+  "lieu": "Cedar Bend, petite ville américaine imaginaire",
+  "resume": "Sur la grand-rue de Cedar Bend, une inventrice lance sa voiture bricolée, bobine de cuivre sur le toit et cerf-volant au bout d’un mât, pendant que l’horloge de l’hôtel de ville approche de 22 h 04. La foudre frappe le cerf-volant, la voiture disparaît en laissant deux traînées de feu, puis revient quelques secondes plus tard. Un clin d’œil en papier à « Retour vers le futur » : ville, personnages et machine sont inventés.",
+  "auteur": "drschizzo",
+  "licence": "MIT",
+  "langue": "fr",
+  "moteur": "1.0.0",
+  "livre": {
+    "toile": "#4a1d26",
+    "or": "#d8b25c"
+  },
+  "affiche": {
+    "t": 34.56
+  },
+  "tags": [
+    "fan art",
+    "hommage",
+    "voyage dans le temps",
+    "années 1950",
+    "orage"
+  ],
+  "sources": [
+    "Cartes postales de grand-rues américaines des années 1950 (Curbside Classic, « Vintage 1950s & 1960s Postcards Of Main Streets And Downtowns »)",
+    "Library of Congress, John Margolies Roadside America Photograph Archive (diners, stations-service, cinémas)",
+    "Benjamin Franklin, l’expérience du cerf-volant dans l’orage (1752), pour la machine"
+  ],
+  "traductions": {
+    "en": {
+      "titre": "The 10:04 Lightning",
+      "sousTitre": "Cedar Bend, a stormy night in 1955",
+      "date": "a stormy night in 1955",
+      "lieu": "Cedar Bend, an imaginary American small town",
+      "resume": "On Cedar Bend’s main street, an inventor launches her home-made car, copper coil on the roof and a kite on a mast, while the town-hall clock creeps towards 10:04. Lightning strikes the kite, the car vanishes leaving two trails of fire, then comes back a few seconds later. A paper nod to “Back to the Future”: town, characters and machine are invented.",
+      "tags": [
+        "fan art",
+        "homage",
+        "time travel",
+        "1950s",
+        "storm"
+      ]
+    }
+  }
+}
