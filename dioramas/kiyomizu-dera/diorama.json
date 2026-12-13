@@ -1,0 +1,43 @@
+{
+  "$schema": "../../schema/diorama.schema.json",
+  "id": "kiyomizu-dera",
+  "version": "1.0.0",
+  "titre": "Kiyomizu-dera au printemps",
+  "sousTitre": "Kyoto, temple de l'Eau pure — un jour de hanami, 1834",
+  "famille": "lieu",
+  "date": "Printemps 1834 (ère Tenpō)",
+  "annee": 1834,
+  "lieu": "Kiyomizu-dera, Higashiyama, Kyoto",
+  "resume": "Sur le flanc du mont Otowa, la forêt de piliers de zelkova se dresse rang par rang et porte la grande terrasse du pavillon principal, coiffé d'écorce de cyprès ; la pagode vermillon monte étage par étage, les cerisiers s'ouvrent en nuages roses. De l'aube au soir, les pèlerins boivent à la cascade d'Otowa, un coup de vent arrache une ombrelle à la terrasse dans une pluie de pétales, puis les lanternes s'allument et la cloche sonne le soir.",
+  "auteur": "drschizzo",
+  "licence": "MIT",
+  "langue": "fr",
+  "moteur": "1.0.0",
+  "livre": {
+    "toile": "#3a2440",
+    "or": "#d9b468"
+  },
+  "affiche": {
+    "t": 42.6
+  },
+  "traductions": {
+    "en": {
+      "titre": "Kiyomizu-dera in Spring",
+      "sousTitre": "Kyoto, Temple of Pure Water — a day of hanami, 1834",
+      "resume": "On the slope of Mount Otowa, a forest of zelkova pillars rises row by row to carry the great stage of the main hall under its cypress-bark roof; the vermilion pagoda climbs storey by storey and the cherry trees open in pink clouds. From dawn to dusk, pilgrims drink at the Otowa waterfall, a gust snatches a parasol from the stage in a shower of petals, then the lanterns are lit and the evening bell rings.",
+      "date": "Spring 1834 (Tenpō era)",
+      "lieu": "Kiyomizu-dera, Higashiyama, Kyoto",
+      "tags": ["Kyoto", "Japan", "temple", "cherry blossom", "hanami", "Edo period", "Hiroshige", "pagoda"]
+    }
+  },
+  "tags": ["Kyoto", "Japon", "temple", "cerisiers", "hanami", "époque d'Edo", "Hiroshige", "pagode"],
+  "sources": [
+    "Utagawa Hiroshige, « Kiyomizu », série Kyōto meisho no uchi (Vues célèbres de Kyoto), vers 1834, Metropolitan Museum of Art : https://www.metmuseum.org/art/collection/search/55277",
+    "Utagawa Hiroshige, « Viewing Cherry Blossoms around Kiyomizu Temple from the Ukamuse Tea House », Allen Memorial Art Museum (Oberlin) : https://allenartcollection.oberlin.edu/objects/7405/",
+    "Site officiel de Kiyomizu-dera, « Learn » : https://www.kiyomizudera.or.jp/en/learn",
+    "Agence japonaise pour les affaires culturelles, dossier UNESCO « Historic Monuments of Ancient Kyoto », D. Kiyomizu-dera : https://bunka.nii.ac.jp/suisensyo/kyoto/MAINTEXT/3b-D.html",
+    "Ville de Kyoto, « World Heritage — Historic Monuments of Ancient Kyoto » : https://www2.city.kyoto.lg.jp/bunshi/bunkazai/isan-d-e.htm",
+    "Wikipédia (en), « Kiyomizu-dera » (photographie du pavillon principal, saut de la terrasse) : https://en.wikipedia.org/wiki/Kiyomizu-dera",
+    "ANA, « Otowasan Kiyomizu-dera Temple » (pagode de trois étages, Niōmon) : https://www.ana.co.jp/en/hk/japan-travel-planner/travel-to-japanese-architecture/detail6/"
+  ]
+}
