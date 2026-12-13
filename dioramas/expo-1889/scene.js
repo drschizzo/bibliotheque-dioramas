@@ -990,7 +990,7 @@ const look = t => {
 
 // ---------------------------------------------------------------- caméra
 // ---------------------------------------------------------------- l'envers du décor : pièces montrées dans l'atelier (./diorama coulisses)
-top.userData.coulisses = { nom: 'Le sommet de la tour de 300 mètres', note: 'La dernière plate-forme, le campanile, le phare et le tricolore : la tour entière ne tiendrait pas sur l’établi.' };
+tower.userData.coulisses = { nom: 'La tour de 300 mètres', note: 'Piliers en tronçons de carte ajourée, emboîtés, trois plates-formes, campanile et tricolore.' };
 train[0].g.userData.coulisses = { nom: 'La locomotive Decauville', note: 'Chaudière en tube vert bagué de laiton, roues rouges, cheminée noire : la voie de 60.', t: 20 };
 boats[0].g.userData.coulisses = { nom: 'Le vapeur de la Seine', note: 'Coque en carte, cabine aux hublots qui s’allument, cheminée cerclée de rouge.' };
 run({

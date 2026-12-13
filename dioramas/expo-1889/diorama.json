@@ -1,7 +1,7 @@
 {
   "$schema": "../../schema/diorama.schema.json",
   "id": "expo-1889",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "titre": "Exposition universelle",
   "sousTitre": "Paris, le Champ-de-Mars — été 1889",
   "famille": "evenement",
@@ -12,13 +12,13 @@
   "auteur": "drschizzo",
   "licence": "CC-BY-SA-4.0",
   "langue": "fr",
-  "moteur": "0.9.0",
+  "moteur": "1.0.0",
   "livre": {
     "toile": "#1f2c45",
     "or": "#d6b05a"
   },
   "affiche": {
-    "t": 21
+    "t": 33.6
   },
   "tags": [
     "architecture",

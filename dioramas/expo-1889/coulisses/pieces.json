@@ -23,20 +23,20 @@
    "page": 1,
    "taille": [
     1.44,
-    0.591,
+    0.589,
     0.901
    ]
   },
   {
-   "fichier": "03-le-sommet-de-la-tour-de-300-metres.glb",
-   "nom": "Le sommet de la tour de 300 mètres",
-   "note": "La dernière plate-forme, le campanile, le phare et le tricolore : la tour entière ne tiendrait pas sur l’établi.",
+   "fichier": "03-la-tour-de-300-metres.glb",
+   "nom": "La tour de 300 mètres",
+   "note": "Piliers en tronçons de carte ajourée, emboîtés, trois plates-formes, campanile et tricolore.",
    "t": 26.9,
    "page": 1,
    "taille": [
-    0.292,
-    0.5,
-    0.217
+    1.395,
+    3.444,
+    1.395
    ]
   },
   {
@@ -59,7 +59,7 @@
    "page": 1,
    "taille": [
     0.511,
-    0.166,
+    0.165,
     0.074
    ]
   },
