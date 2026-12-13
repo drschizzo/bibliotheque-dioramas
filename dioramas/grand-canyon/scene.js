@@ -19,9 +19,10 @@
 //    (perspective forcée de décorateur), comme les lointains d'une maquette de théâtre. La rive nord porte des pins
 //    (elle est boisée de pins ponderosa), la rive sud des genévriers et des pins pignons.
 //
-// SYNOPSIS DE BOUCLE (36 s de scène, 57,6 s à l'écran avec TL.slow = 1,6)
+// SYNOPSIS DE BOUCLE (44 s de scène, 70,4 s à l'écran avec TL.slow = 1,6)
 //  0.0 –  1.0  le livre fermé, toile terre brûlée, titre doré et médaillon de la tour
-//  1.0 –  3.8  la couverture bascule ; la page de titre (carte gravée du canyon autour de Desert View) tourne
+//  0.8 –  3.1  la couverture bascule ; la page de titre (carte gravée du canyon autour de Desert View) tourne
+//  3.1 –  3.9  on lit l'introduction : la scène qu'on va voir, en une phrase
 //  3.9 –  5.9  la double page se dresse : ciel d'aube imprimé ; le fond du canyon (pièce mauve) collé sur la page
 //  5.6 – 14.5  CONSTRUCTION
 //              5.6   le sable rose du fond se pose
@@ -46,8 +47,9 @@
 //                    s'allument, le feu de camp des randonneurs fume sur la plage, l'arc-en-ciel se replie (24,6)
 //             25.0 – 26.4 le condor vient se poser au sommet d'une butte ; les corbeaux se posent sur le toit de la Kiva
 // 27.0 – 30.0  la page du sol se relève contre le ciel en pressant les rives, la tour se couche
-// 30.0 – 32.4  « Le saviez-vous ? » : trois faits et la coupe gravée des strates
-// 32.4 – 35.0  la couverture revient d'un seul geste → livre fermé (raccord avec t = 0)
+// 29.6 – 37.0  on lit la page de fin, debout : « Le saviez-vous ? », trois faits
+// 37.0 – 40.0  sa gravure, à plat : la coupe des strates
+// 40.4 – 43.0  la couverture revient d'un seul geste → livre fermé (jusqu'à 44, raccord avec t = 0)
 //
 // MICRO-ÉVÉNEMENTS : le condor (étiquette blanche numérotée sur l'aile), deux corbeaux qui jouent autour de la tour, les
 // deux radeaux (rameurs en gilets orange, avirons qui battent) dans les vaguelettes du rapide, le campement sur la plage
@@ -61,11 +63,11 @@ import {
   world, G, paperMat, glowMat, shade, jitter, flatPiece, cardPiece, shapeOf, shapeXZ, rect, circle, blob, uvScale,
   group, onUpdate, dropIn, blockers, hillLayers, popupBook, groundPiece, contourHill, groundAt, groundUnder, grassTuft, popTree, scatter,
   ribbon, skyTheatre, paperSmoke, bake, patches, footprints, rod, tornPiece, litter, origamiBird, foldedPeak, makeHinge,
-  puppet, actor, posePuppet, rule, run,
+  puppet, actor, posePuppet, rule, run, bookShots,
 } from 'diorama';
 import meta from './diorama.json' with { type: 'json' };
 
-timeline({ D: 36 });
+timeline({});              // chronologie par défaut du livre : 44 s de scène, jouée TL.slow = 1,6 fois plus lentement → 70,4 s
 seed(1932);
 
 // ---------------------------------------------------------------- le livre : gravures et emblème
@@ -127,6 +129,7 @@ function emblemTower(c, cx, cy, r, col) {            // la tour de guet dans un 
 }
 popupBook({
   title: meta.titre, subtitle: meta.sousTitre,
+  intro: "De l'aube au couchant, les strates du canyon montent, la tour de guet se dresse au bord du vide et un orage passe sur la rive nord.",
   cloth: meta.livre.toile, gold: meta.livre.or, ground: '#e2b98f', emblem: emblemTower, frontispiece: engraveMap,
   fin: {
     title: 'Le saviez-vous ?',
@@ -722,14 +725,15 @@ rafts[0].g.userData.coulisses = { nom: 'Un radeau', note: 'Boudin jaune en tube 
 
 // ---------------------------------------------------------------- caméra : découpage en plans
 const TTOP = TY + TH;
+const livre = bookShots();
 run({
   title: meta.titre, subtitle: meta.sousTitre,
   look: lookAt,
+  // le livre (fermé, ouverture, introduction, double page qui se dresse ; page de fin, gravure, fermeture) est cadré
+  // par bookShots() ; les plans de la scène vont de livre.opening.at(-1).t[1] (6,4) à TL.read[0] (29,6)
   shots: [
-    { t: [0, 1.0], from: [[0.6, 10.6, 9.4], [0, 0, -.2]], to: [[0.6, 10.5, 9.5], [0, 0, -.25]], ease: x => x },        // le livre fermé
-    { t: [1.0, 3.2], from: [[0.6, 10.5, 9.5], [0, 0, -.25]], to: [[0.9, 8.8, 12.2], [0, .9, -.9]] },                 // recul : la couverture se dresse
-    { t: [3.2, 6.4], from: [[0.9, 8.8, 12.2], [0, .9, -.9]], to: [[0.4, 4.8, 12.0], [0, 2.3, -1.7]] },               // page de titre, double page
-    { t: [6.4, 10.2], from: [[0.4, 4.8, 12.0], [0, 2.3, -1.7]], to: [[-0.6, 2.35, 7.6], [-.3, .4, -.4]] },           // les rives montent strate par strate, le fleuve se déroule
+    ...livre.opening,
+    { t: [6.4, 10.2], from: livre.opening.at(-1).to, to: [[-0.6, 2.35, 7.6], [-.3, .4, -.4]] },           // les rives montent strate par strate, le fleuve se déroule
     // coupe : la tour se monte tambour par tambour
     { t: [10.2, 13.0], from: [[4.35, 1.95, -.55], [2.4, .78, 1.35]], to: [[4.15, 1.88, -.4], [2.4, .82, 1.35]] },
     // coupe : au ras du fleuve, les radeaux tombent et partent
@@ -745,9 +749,8 @@ run({
     // coupe : le condor se pose sur la butte
     { t: [25.0, 27.2], from: [[-.9, 1.25, .75], [-2.3, .75, -1.6]], to: [[-1.0, 1.2, .6], [-2.35, .72, -1.7]] },
     // coupe : de profil, la page se relève et presse les rives
-    { t: [27.2, 29.8], from: [[10.2, 3.2, .6], [-.4, 1.3, -2.6]], to: [[10.6, 3.4, .1], [-.4, 1.5, -2.8]] },
-    // coupe : « Le saviez-vous ? », puis recul continu pendant que la couverture revient
-    { t: [29.8, 31.8], from: [[0.3, 4.4, 9.6], [0, 4.0, -4.4]], to: [[0.2, 4.6, 8.4], [0, 4.4, -4.6]] },
-    { t: [31.8, 36], from: [[0.2, 4.6, 8.4], [0, 4.4, -4.6]], to: [[0.6, 10.6, 9.4], [0, 0, -.2]] },
+    { t: [27.2, 29.6], from: [[10.2, 3.2, .6], [-.4, 1.3, -2.6]], to: [[10.6, 3.4, .1], [-.4, 1.5, -2.8]] },
+    // la page de fin, sa gravure, la couverture qui revient
+    ...livre.ending,
   ],
 });

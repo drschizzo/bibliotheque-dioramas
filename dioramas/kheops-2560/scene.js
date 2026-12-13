@@ -1,8 +1,9 @@
 // LA GRANDE PYRAMIDE — le chantier de Khéops, plateau de Gizeh, vers 2560 av. J.-C., une matinée de la saison de l'inondation.
 //
-// SYNOPSIS DE BOUCLE (36 s de scène, 57,6 s à l'écran avec TL.slow = 1,6)
-//  0.0 –  1.0  un livre toilé bleu nuit, fermé, sous un projecteur : « La Grande Pyramide », l'hiéroglyphe akhet (l'horizon) à l'or
-//  1.0 –  3.8  la couverture bascule ; la page de titre tourne : carte gravée du plateau, du Nil, du port et de Toura
+// SYNOPSIS DE BOUCLE (44 s de scène, 70,4 s à l'écran avec TL.slow = 1,6)
+//  0.0 –  0.8  un livre toilé bleu nuit, fermé, sous un projecteur : « La Grande Pyramide », l'hiéroglyphe akhet (l'horizon) à l'or
+//  0.8 –  3.1  la couverture bascule ; la page de titre tourne : carte gravée du plateau, du Nil, du port et de Toura
+//  3.1 –  4.4  on lit l'introduction : la scène qu'on va voir, en une phrase
 //  3.9 –  5.9  la double page se dresse : ciel d'Égypte imprimé, le désert collé sur la page du sol
 //  5.6 – 14.5  construction : les bancs de calcaire du plateau tombent en couches, le canal se déroule depuis le Nil,
 //              les lointains se dressent avec les pyramides de Snéfrou à Dahchour, le soleil monte dans sa fente.
@@ -17,8 +18,9 @@
 //              le traîneau s'arrête, le bloc est poussé au levier dans sa place (24,4 – 25,4), tout le monde acclame.
 //              Pendant ce temps, une barque à mât bipode apporte par le canal un bloc de Toura et amène sa voile au quai.
 // 27.0 – 30.0  la page du sol se relève contre le ciel : chaque pièce se couche et s'aplatit au contact
-// 30.0 – 32.4  épilogue (texte, gravure du halage d'après la tombe de Djehoutihotep)
-// 32.4 – 35.0  la couverture revient d'un seul geste → livre fermé, raccord avec t = 0
+// 29.6 – 37.0  épilogue : on lit le texte (la pyramide achevée, les bâtisseurs, le journal de Merer), page debout, de face
+// 37.0 – 40.0  coupe sur sa gravure, à plat en dessous : le halage d'après la tombe de Djehoutihotep
+// 40.4 – 43.0  la couverture revient d'un seul geste → livre fermé, raccord avec t = 0
 //
 // MICRO-ÉVÉNEMENTS : fumée du four et moules à pain en cloche dans les braises ; tailleurs de pierre qui frappent
 // au maillet (éclats de calcaire) ; un scribe assis compte les blocs ; l'équipe suivante attend au pied de la rampe,
@@ -47,12 +49,12 @@ import {
   world, G, paperMat, shade, jitter, flatPiece, cardPiece, shapeOf, shapeXZ, rect, circle, symBlob, blob, uvScale,
   group, onUpdate, dropIn, popUp, blockers, popupBook, groundPiece, contourHill, groundAt, grassTuft, scatter, makeHinge, rule,
   ribbon, skyTheatre, paperSmoke, bake, patches, footprints, rod, tornPiece, litter, ripples, origamiBird, puppet, actor, posePuppet,
-  liveRope, crumpleGeo, popTree, run,
+  liveRope, crumpleGeo, popTree, run, bookShots,
 } from 'diorama';
 import { dressEgyptian, jar, breadMould, sledge, oldBoat, mudHut } from './briques.js';
 import meta from './diorama.json' with { type: 'json' };
 
-timeline({ D: 36 });
+timeline({});              // chronologie par défaut du livre : 44 s, jouée TL.slow = 1,6 fois plus lentement → 70,4 s
 seed(25600);
 
 // ---------------------------------------------------------------- le livre : gravures et emblème
@@ -133,6 +135,8 @@ function emblemAkhet(c, cx, cy, r, col) {             // l'hiéroglyphe « akhet
 }
 popupBook({
   title: meta.titre, subtitle: meta.sousTitre,
+  // la page lue juste avant que la double page ne se dresse : ce qu'on va voir (140 signes au plus)
+  intro: 'Sur le plateau de Gizeh, la pyramide monte assise par assise ; une équipe hisse un bloc sur la rampe, une barque accoste au quai.',
   cloth: meta.livre.toile, gold: meta.livre.or, ground: '#d9b77a', emblem: emblemAkhet, frontispiece: engraveMap,
   fin: {
     title: 'Épilogue',
@@ -528,7 +532,7 @@ const QZ = 2.42, QX0 = -.2, QX1 = 2.3;
   uvScale(1); bake(g); dropIn(g, 9.6, .55, .6, .03);
 }
 const boat = oldBoat({ len: .92 }); world.add(boat.g); boat.yard.rotation.y = -.9;   // voile orientée au vent
-const BX = track([[0, 4.55], [14.6, 4.55], [21.0, 1.25], [36, 1.25]], x => trapz(x, .3));
+const BX = track([[0, 4.55], [14.6, 4.55], [21.0, 1.25], [TL.D, 1.25]], x => trapz(x, .3));
 onUpdate(t => {
   const a = life(t, 12.2, 12.8), ts = step12(t), x = BX(t);
   boat.g.visible = a > 0;
@@ -684,13 +688,14 @@ boat.g.userData.coulisses = { nom: 'La barque de Toura', note: 'Proue en ombelle
 
 // ---------------------------------------------------------------- découpage en plans (temps de scène)
 const SXa = sledX(17.4), SXb = sledX(19.8);
+// le livre (fermé, ouverture, introduction, double page qui se dresse ; page de fin, gravure, fermeture) est cadré
+// par bookShots() ; les plans de la scène vont de livre.opening.at(-1).t[1] (6,4) à TL.read[0] (29,6)
+const livre = bookShots();
 run({
   title: meta.titre, subtitle: meta.sousTitre,
   shots: [
-    { t: [0, 1.0], from: [[0.6, 10.6, 9.4], [0, 0, -.2]], to: [[0.6, 10.5, 9.5], [0, 0, -.25]], ease: x => x },        // livre fermé
-    { t: [1.0, 3.2], from: [[0.6, 10.5, 9.5], [0, 0, -.25]], to: [[0.9, 8.8, 12.2], [0, .9, -.9]] },                 // la couverture se dresse
-    { t: [3.2, 6.4], from: [[0.9, 8.8, 12.2], [0, .9, -.9]], to: [[0.4, 4.8, 12.0], [0, 2.3, -1.7]] },               // page de titre, double page
-    { t: [6.4, 9.4], from: [[0.4, 4.8, 12.0], [0, 2.3, -1.7]], to: [[0.3, 3.4, 8.6], [.2, .8, -1.2]] },              // le plateau, le canal, le ciel
+    ...livre.opening,
+    { t: [livre.opening.at(-1).t[1], 9.4], from: livre.opening.at(-1).to, to: [[0.3, 3.4, 8.6], [.2, .8, -1.2]] },    // le plateau, le canal, le ciel
     // coupe : la pyramide monte assise par assise, la rampe avec elle
     { t: [9.4, 12.6], from: [[4.4, 2.0, 3.4], [1.0, .45, -1.6]], to: [[3.9, 1.7, 2.8], [1.0, .45, -1.6]] },
     // coupe : la rampe, le traîneau et l'équipe qui se lèvent
@@ -706,9 +711,8 @@ run({
     // coupe : sur la plate-forme, le bloc poussé dans sa place, acclamations
     { t: [24.0, 27.0], from: [[.3, 1.5, -.95], [1.08, .95, -1.68]], to: [[.36, 1.46, -1.02], [1.08, .95, -1.66]] },
     // coupe : de profil, la page se relève et presse le décor
-    { t: [27.0, 29.8], from: [[10.2, 3.2, .6], [-.4, 1.3, -2.6]], to: [[10.6, 3.4, .1], [-.4, 1.5, -2.8]] },
-    // coupe : l'épilogue, puis recul continu pendant que la couverture revient
-    { t: [29.8, 31.8], from: [[0.3, 4.4, 9.6], [0, 4.0, -4.4]], to: [[0.2, 4.6, 8.4], [0, 4.4, -4.6]] },
-    { t: [31.8, 36], from: [[0.2, 4.6, 8.4], [0, 4.4, -4.6]], to: [[0.6, 10.6, 9.4], [0, 0, -.2]] },
+    { t: [27.0, TL.read[0]], from: [[10.2, 3.2, .6], [-.4, 1.3, -2.6]], to: [[10.6, 3.4, .1], [-.4, 1.5, -2.8]] },
+    // la page de fin, sa gravure, la couverture qui revient
+    ...livre.ending,
   ],
 });

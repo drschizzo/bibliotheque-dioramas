@@ -1,9 +1,10 @@
 // Premier pas sur la Lune — mer de la Tranquillité, 21 juillet 1969, 2 h 56 min 15 s (temps universel).
 //
-// SYNOPSIS DE BOUCLE (36 s)
-//  0.0 –  1.0  un livre toilé bleu nuit, fermé, sous un projecteur : titre, date et médaillon de l'aigle frappés à l'or
-//  1.0 –  3.8  la couverture bascule ; la page de titre (carte gravée de la face visible, la base de la Tranquillité
+// SYNOPSIS DE BOUCLE (44 s de scène, 70,4 s à l'écran avec TL.slow = 1,6)
+//  0.0 –  0.8  un livre toilé bleu nuit, fermé, sous un projecteur : titre, date et médaillon de l'aigle frappés à l'or
+//  0.8 –  3.1  la couverture bascule ; la page de titre (carte gravée de la face visible, la base de la Tranquillité
 //              marquée d'une étoile) tourne
+//  3.1 –  4.4  on lit l'introduction : Eagle posé, le premier pas, le drapeau
 //  3.9 –  5.9  la double page se dresse : ciel noir étoilé imprimé, la Terre en fuseaux de papier sort sur sa languette,
 //              des étoiles de papier doré, le sol gris collé sur la page
 //  5.6 – 14.5  construction : seconde couche de régolithe, cratères en anneaux de carton (Little West au fond à droite),
@@ -20,8 +21,10 @@
 //              court jusqu'au cratère Little West, photographie, revient déplier le réflecteur laser ; tous deux se
 //              tournent vers la caméra (l'appel du président Nixon)
 // 27.0 – 30.0  la page du sol se relève contre le ciel : chaque pièce se couche et s'aplatit quand la page la touche
-// 30.0 – 32.4  épilogue : le décollage d'Eagle, le feutre d'Aldrin, la plaque, le réflecteur toujours utilisé
-// 32.4 – 35.0  la couverture revient d'un seul geste → livre fermé, raccord avec t = 0
+// 29.6 – 37.4  épilogue : on lit le texte (le feutre d'Aldrin, le décollage, la plaque, le réflecteur toujours utilisé),
+//              page debout, de face
+// 37.4 – 40.4  coupe sur sa gravure, à plat en dessous : Eagle quitte la mer de la Tranquillité
+// 40.8 – 43.4  la couverture revient d'un seul geste en ramassant les pages → livre fermé, raccord avec t = 0
 //
 // MICRO-ÉVÉNEMENTS : Columbia (Michael Collins) traverse le ciel sur sa fente d'orbite ; la Terre tourne d'un tour par
 // boucle ; les étoiles dorées scintillent ; la poussière part en paraboles sous les bottes (pas d'air) ; le drapeau oscille
@@ -32,11 +35,11 @@ import {
   THREE, V3, TL, timeline, LOOK, seed, R, pick, clamp, lerp, prog, smooth, easeInOut, easeOut, spring, step12, cyc, osc, life, track, mod,
   scene, world, G, TEX, paperSmoke, paperMat, foilMat, shade, jitter, flatPiece, cardPiece, shapeOf, shapeXZ, rect, circle, symBlob, blob, uvScale,
   group, onUpdate, dropIn, blockers, popupBook, groundPiece, contourHill, groundAt, crater, scatter, BOOK,
-  skyTheatre, hangOnSky, paperGlobe, bake, patches, footprints, rod, curvedCard, tornPiece, litter, crumpleGeo, makeHinge, puppet, posePuppet, run,
+  skyTheatre, hangOnSky, paperGlobe, bake, patches, footprints, rod, curvedCard, tornPiece, litter, crumpleGeo, makeHinge, puppet, posePuppet, run, bookShots,
 } from 'diorama';   // le moteur, dans la version fixée par la fiche (champ « moteur »)
 import meta from './diorama.json' with { type: 'json' };   // la fiche du diorama : titre et couleurs du livre (lue aussi par l'étagère)
 
-timeline({ D: 36, slow: 1.6 });   // 36 s de scène jouées en 57,6 s
+timeline({ slow: 1.6 });   // chronologie par défaut du livre (voir TL dans engine.js) : 44 s de scène jouées en 70,4 s
 seed(19690721);
 const TAU = Math.PI * 2, HP = Math.PI / 2;
 
@@ -109,6 +112,7 @@ function emblemEagle(c, cx, cy, r, col) {            // médaillon : l'aigle se 
 }
 popupBook({
   title: meta.titre, subtitle: meta.sousTitre,
+  intro: 'Eagle s\'est posé sur la Lune. Armstrong descend l\'échelle et laisse la première empreinte ; Aldrin le rejoint pour planter le drapeau.',
   cloth: meta.livre.toile, gold: meta.livre.or, ground: '#7d7972', emblem: emblemEagle, frontispiece: engraveMoon,
   epilogue: {
     title: 'Épilogue',
@@ -625,15 +629,15 @@ lrrr.userData.coulisses = { nom: 'Le réflecteur laser', note: 'Cent coins de cu
 tri.userData.coulisses = { nom: 'La caméra de télévision', note: 'Une boîte de carton sur un trépied de fil métallique.' };
 swc.userData.coulisses = { nom: 'La voile du vent solaire', note: 'Une feuille d’aluminium déroulée sous un mât télescopique.' };
 
+const livre = bookShots();
 run({
   title: meta.titre, subtitle: meta.sousTitre,
   // découpage en plans lents (temps de la scène ; le film est joué 1,6 fois plus lentement, voir timeline)
   shots: [
-    // le livre : un seul mouvement continu, du livre fermé à la double page ouverte
-    { t: [0, 1.0], from: [[0.6, 10.6, 9.4], [0, 0, -.2]], to: [[0.6, 10.5, 9.5], [0, 0, -.25]], ease: x => x },
-    { t: [1.0, 3.2], from: [[0.6, 10.5, 9.5], [0, 0, -.25]], to: [[0.9, 8.8, 12.2], [0, .9, -.9]] },               // recul : la couverture se dresse
-    { t: [3.2, 6.4], from: [[0.9, 8.8, 12.2], [0, .9, -.9]], to: [[0.4, 4.6, 11.6], [0, 2.2, -1.8]] },             // la page de titre, puis la double page se dresse
-    { t: [6.4, 9.6], from: [[0.4, 4.6, 11.6], [0, 2.2, -1.8]], to: [[0.3, 3.1, 7.6], [-.2, .8, -1.6]] },           // lente avancée : cratères, Terre, Soleil
+    // le livre (fermé, ouverture, introduction, double page qui se dresse ; page de fin, gravure, fermeture) est cadré
+    // par bookShots() ; les plans de la scène vont de livre.opening.at(-1).t[1] (6,4) à TL.read[0] (29,6)
+    ...livre.opening,
+    { t: [6.4, 9.6], from: livre.opening.at(-1).to, to: [[0.3, 3.1, 7.6], [-.2, .8, -1.6]] },           // lente avancée : cratères, Terre, Soleil
     // coupe : Eagle se construit, lente avancée en arc
     { t: [9.6, 14.4], from: [[1.0, 1.25, 2.2], [-1.0, .22, -.9]], to: [[-.1, .8, 1.05], [-1.0, .32, -.85]] },
     // coupe : l'écoutille, la descente de l'échelle (panoramique vertical)
@@ -653,9 +657,8 @@ run({
     // coupe : grue qui recule et monte — le tableau final, l'appel du président
     { t: [25.5, 27.2], from: [[.3, .85, 1.55], [-.3, .1, -.8]], to: [[.3, 1.45, 2.55], [-.4, .15, -.8]] },
     // coupe : de profil, la page se relève et presse le décor
-    { t: [27.2, 29.8], from: [[9.6, 3.0, 1.2], [-.4, 1.2, -2.4]], to: [[10.4, 3.4, .2], [-.4, 1.5, -2.8]] },
-    // coupe : l'épilogue, lente avancée, puis recul continu pendant que la couverture revient
-    { t: [29.8, 31.8], from: [[0.3, 4.4, 9.6], [0, 4.0, -4.4]], to: [[0.2, 4.6, 8.4], [0, 4.4, -4.6]] },
-    { t: [31.8, 36], from: [[0.2, 4.6, 8.4], [0, 4.4, -4.6]], to: [[0.6, 10.6, 9.4], [0, 0, -.2]] },
+    { t: [27.2, 29.6], from: [[9.6, 3.0, 1.2], [-.4, 1.2, -2.4]], to: [[10.4, 3.4, .2], [-.4, 1.5, -2.8]] },
+    // la page de fin, sa gravure, la couverture qui revient
+    ...livre.ending,
   ],
 });

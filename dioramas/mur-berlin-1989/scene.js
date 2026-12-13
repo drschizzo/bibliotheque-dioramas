@@ -22,9 +22,10 @@
 //  Liberté : le Reichstag (sans coupole en 1989) et la tour de télévision sont rapprochés ; les lapins de la bande
 //  de la mort, les Trabant et le passant en pardessus (clin d'œil à Willy Brandt) sont des micro-événements.
 //
-// SYNOPSIS DE BOUCLE (36 s de scène, 57,6 s à l'écran avec TL.slow = 1,6)
-//  0.0 –  1.0  livre toilé gris ardoise fermé sous le projecteur : titre et porte de Brandebourg frappés à l'or
-//  1.0 –  3.8  la couverture bascule ; la page de titre (plan gravé du centre de Berlin coupé par le Mur) tourne
+// SYNOPSIS DE BOUCLE (44 s de scène, 70,4 s à l'écran avec TL.slow = 1,6)
+//  0.0 –  0.8  livre toilé gris ardoise fermé sous le projecteur : titre et porte de Brandebourg frappés à l'or
+//  0.8 –  3.1  la couverture bascule ; la page de titre (plan gravé du centre de Berlin coupé par le Mur) tourne
+//  3.1 –  4.4  on lit l'introduction : ce qu'on va voir, en deux phrases
 //  3.9 –  5.9  la double page se dresse : ciel crépusculaire étoilé imprimé, parc et pavés collés sur la page
 //  5.6 – 14.5  construction : seconde couche du sol, la Spree et l'avenue se déroulent, la bande de sable se pose et se
 //              ratisse, la lune monte, le mur tombe dalle par dalle comme des dominos le long de son arc, puis le mur
@@ -37,8 +38,9 @@
 //              un pic-vert du mur au marteau (éclats de béton) ; l'aube : des Trabant arrivent en klaxonnant, un passant
 //              en pardessus salue, des corneilles survolent le Tiergarten. Tout est posé à 26,9.
 // 27.0 – 30.0  la page du sol se relève contre le ciel et presse le décor
-// 30.0 – 32.4  épilogue : Bornholmer Straße, la porte ouverte le 22 décembre, la phrase de Willy Brandt
-// 32.4 – 35.0  la couverture revient en ramassant les pages → livre fermé
+// 29.6 – 37.0  épilogue : on lit le texte (Bornholmer Straße, la porte ouverte le 22 décembre, Willy Brandt), page debout
+// 37.0 – 40.0  coupe sur sa gravure, à plat en dessous : la porte au petit matin, la foule debout sur le mur, et sa légende
+// 40.4 – 43.0  la couverture revient d'un seul geste en ramassant les pages → livre fermé, raccord avec t = 0
 //
 // MICRO-ÉVÉNEMENTS : lapins de la bande de la mort, chien qui court, bouchon de mousseux, éclats du marteau, flashs,
 // fumée bleue des Trabant à moteur deux-temps, coups de klaxon, corneilles à l'aube, panneau trilingue du secteur britannique.
@@ -49,12 +51,12 @@ import {
   scene, world, G, TEX, paperMat, shade, jitter, flatPiece, cardPiece, shapeOf, shapeXZ, rect, circle, symBlob, blob, uvScale,
   group, onUpdate, dropIn, blockers, popupBook, groundPiece, groundAt, foldHouse, grassTuft, scatter, popTree, hillLayers,
   ribbon, skyTheatre, paperSmoke, bake, patches, footprints, rod, tornPiece, litter, ripples, paperFlag, origamiBird, puppet, actor, posePuppet,
-  glowMat, rule, run,
+  glowMat, rule, run, bookShots,
 } from 'diorama';   // le moteur, dans la version fixée par la fiche (champ « moteur »)
 import meta from './diorama.json' with { type: 'json' };   // la fiche du diorama : titre et couleurs du livre (lue aussi par l'étagère)
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
-timeline({ D: 36 });
+timeline({});   // chronologie par défaut du livre (voir TL dans engine.js) : 44 s, jouée TL.slow = 1,6 fois plus lentement → 70,4 s
 seed(19891109);
 
 // ================================================================ le livre
@@ -127,6 +129,8 @@ function emblemGate(c, cx, cy, r, col) {
 }
 popupBook({
   title: meta.titre, subtitle: meta.sousTitre,
+  // la page lue juste avant que la double page ne se dresse : ce qu'on va voir (140 signes au plus)
+  intro: "Le soir où la frontière s'ouvre, les Berlinois des deux côtés se retrouvent au pied du mur, y grimpent et y dansent jusqu'à l'aube.",
   cloth: meta.livre.toile, gold: meta.livre.or, ground: '#a7ae9a', emblem: emblemGate, frontispiece: engraveMap,
   epilogue: {
     title: 'Épilogue',
@@ -858,6 +862,9 @@ segs[13].userData.coulisses = { nom: 'Un pan du mur', note: 'Deux cartes et un d
 C1.g.userData.coulisses = { nom: 'Le premier grimpeur', note: 'Pantin en anorak rouge, une bouteille de mousseux à la main, debout sur le mur.' };
 
 // ================================================================ caméra
+// le livre (fermé, ouverture, introduction, double page qui se dresse ; page de fin, gravure, fermeture) est cadré
+// par bookShots() ; les plans de la scène vont de livre.opening.at(-1).t[1] (6,4) à TL.read[0] (29,6)
+const livre = bookShots();
 run({
   title: meta.titre, subtitle: meta.sousTitre,
   look: t => {
@@ -867,10 +874,8 @@ run({
     return o;
   },
   shots: [
-    { t: [0, 1.0], from: [[0.6, 10.6, 9.4], [0, 0, -.2]], to: [[0.6, 10.5, 9.5], [0, 0, -.25]], ease: x => x },        // livre fermé : le titre doré
-    { t: [1.0, 3.2], from: [[0.6, 10.5, 9.5], [0, 0, -.25]], to: [[0.9, 8.8, 12.2], [0, .9, -.9]] },                 // recul : la couverture se dresse
-    { t: [3.2, 6.4], from: [[0.9, 8.8, 12.2], [0, .9, -.9]], to: [[0.4, 4.8, 12.0], [0, 2.3, -1.7]] },               // la page de titre, puis la double page
-    { t: [6.4, 9.4], from: [[0.4, 4.8, 12.0], [0, 2.3, -1.7]], to: [[0.5, 3.4, 8.2], [0, .6, -1.0]] },               // lente avancée : l'avenue, le sable, le mur en dominos
+    ...livre.opening,
+    { t: [6.4, 9.4], from: livre.opening.at(-1).to, to: [[0.5, 3.4, 8.2], [0, .6, -1.0]] },               // lente avancée : l'avenue, le sable, le mur en dominos
     // coupe : la porte s'assemble (colonnes, entablement, quadrige)
     { t: [9.4, 12.0], from: [[1.9, 1.35, 2.5], [0, .62, -1.6]], to: [[1.55, 1.25, 2.2], [0, .62, -1.6]] },
     // coupe : la foule se lève côté Ouest, le Reichstag au fond
@@ -888,9 +893,8 @@ run({
     // coupe : l'aube, les Trabant et l'homme en pardessus
     { t: [25.4, 27.4], from: [[2.4, .95, 3.4], [.5, .3, .7]], to: [[2.2, 1.0, 3.6], [.5, .3, .6]] },
     // coupe : de profil, la page se relève et presse le décor
-    { t: [27.4, 29.8], from: [[10.2, 3.2, .6], [-.4, 1.3, -2.6]], to: [[10.6, 3.4, .1], [-.4, 1.5, -2.8]] },
-    // coupe : l'épilogue, puis un recul continu pendant que la couverture revient
-    { t: [29.8, 31.8], from: [[0.3, 4.4, 9.6], [0, 4.0, -4.4]], to: [[0.2, 4.6, 8.4], [0, 4.4, -4.6]] },
-    { t: [31.8, 36], from: [[0.2, 4.6, 8.4], [0, 4.4, -4.6]], to: [[0.6, 10.6, 9.4], [0, 0, -.2]] },
+    { t: [27.4, 29.6], from: [[10.2, 3.2, .6], [-.4, 1.3, -2.6]], to: [[10.6, 3.4, .1], [-.4, 1.5, -2.8]] },
+    // la page de fin, sa gravure, la couverture qui revient
+    ...livre.ending,
   ],
 });

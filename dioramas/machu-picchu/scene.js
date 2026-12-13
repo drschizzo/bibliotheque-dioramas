@@ -28,9 +28,10 @@
 //    en scène, pas un fait daté. Les toits de chaume sont restitués (ils ont disparu ; les pignons et leurs chevilles
 //    de pierre sont restés).
 //
-// SYNOPSIS DE BOUCLE (36 s de scène, 57,6 s à l'écran avec TL.slow = 1,6)
-//  0.0 –  1.0  le livre fermé, toile vert sombre, titre doré et soleil inca en médaillon
-//  1.0 –  3.8  la couverture bascule ; la page de titre (carte gravée de la boucle de l'Urubamba) tourne
+// SYNOPSIS DE BOUCLE (44 s de scène, 70,4 s à l'écran avec TL.slow = 1,6)
+//  0.0 –  0.8  le livre fermé, toile vert sombre, titre doré et soleil inca en médaillon
+//  0.8 –  3.1  la couverture bascule ; la page de titre (carte gravée de la boucle de l'Urubamba) tourne
+//  3.1 –  4.4  on lit l'introduction : la scène qu'on va voir, en une phrase
 //  3.9 –  5.9  la double page se dresse : ciel imprimé ; le fond de vallée vert sombre est collé sur la page
 //  5.6 – 14.5  CONSTRUCTION
 //              5.6   la seconde couche de forêt se pose
@@ -59,8 +60,9 @@
 //                    tourne au-dessus de la vallée et se pose sur le Rocher sacré (26,2 – 27)
 //             23.5 – 26.5 lumière dorée d'après-midi
 // 27.0 – 30.0  la page du sol se relève contre le ciel en pressant le décor
-// 30.0 – 32.4  « Le saviez-vous ? » : trois faits et la gravure d'un mur inca à porte trapézoïdale
-// 32.4 – 35.0  la couverture revient d'un seul geste → livre fermé (raccord avec t = 0)
+// 29.6 – 37.0  « Le saviez-vous ? » : on lit les trois faits, page debout, de face
+// 37.0 – 40.0  coupe sur sa gravure, à plat en dessous : un mur inca à porte trapézoïdale
+// 40.4 – 43.0  la couverture revient d'un seul geste → livre fermé (raccord avec t = 0)
 //
 // MICRO-ÉVÉNEMENTS : la fumée des foyers dans la brume du matin ; un lama qui broute une fleur rouge sur une terrasse ;
 // la viscache sur le mur d'enceinte ; le colibri devant le buisson fleuri du Torreón ; l'ours à lunettes qui descend
@@ -73,7 +75,7 @@ import {
   world, G, paperMat, shade, jitter, flatPiece, cardPiece, shapeOf, shapeXZ, rect, circle, blob, uvScale,
   group, onUpdate, dropIn, blockers, hillLayers, popupBook, groundPiece, groundAt, groundUnder, grassTuft, popTree, scatter,
   ribbon, skyTheatre, paperSmoke, bake, patches, rod, tornPiece, litter, crumpleGeo, foilMat,
-  puppet, actor, posePuppet, rule, run,
+  puppet, actor, posePuppet, rule, run, bookShots,
 } from 'diorama';
 import meta from './diorama.json' with { type: 'json' };
 import {
@@ -81,7 +83,7 @@ import {
   litter as royalLitter, achihua, aribalo, andeanCondor, GRANITE, both,
 } from './briques.js';
 
-timeline({ D: 36 });
+timeline({});              // chronologie par défaut du livre : 44 s, jouée TL.slow = 1,6 fois plus lentement → 70,4 s
 seed(1460);
 const HALF = Math.PI / 2;
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -152,6 +154,8 @@ function emblemSun(c, cx, cy, r, col) {              // Inti, le soleil inca : v
 }
 popupBook({
   title: meta.titre, subtitle: meta.sousTitre,
+  // la page lue juste avant que la double page ne se dresse : ce qu'on va voir (140 signes au plus)
+  intro: 'À l’aube du solstice, la brume se retire de la selle ; l’Inca arrive en litière et un rayon d’or entre par la fenêtre du Torreón.',
   cloth: meta.livre.toile, gold: meta.livre.or, ground: '#9fb07a', emblem: emblemSun, frontispiece: engraveMap,
   fin: {
     title: 'Le saviez-vous ?',
@@ -773,14 +777,15 @@ inti.g.userData.coulisses = { nom: 'L’Intihuatana', note: 'Butte de quatre gra
 LITTER.userData.coulisses = { nom: 'L’Inca sur sa litière', note: 'Brancards de bois, drap rouge semé de plaques d’or, l’Inca assis sous sa cape grenat.' };
 
 // ---------------------------------------------------------------- caméra : découpage en plans
+// le livre (fermé, ouverture, introduction, double page qui se dresse ; page de fin, gravure, fermeture) est cadré
+// par bookShots() ; les plans de la scène vont de livre.opening.at(-1).t[1] (6,4) à TL.read[0] (29,6)
+const livre = bookShots();
 run({
   title: meta.titre, subtitle: meta.sousTitre,
   look: lookAt,
   shots: [
-    { t: [0, 1.0], from: [[0.6, 10.6, 9.4], [0, 0, -.2]], to: [[0.6, 10.5, 9.5], [0, 0, -.25]], ease: x => x },           // le livre fermé
-    { t: [1.0, 3.2], from: [[0.6, 10.5, 9.5], [0, 0, -.25]], to: [[0.9, 8.8, 12.2], [0, .9, -.9]] },                    // recul : la couverture se dresse
-    { t: [3.2, 6.0], from: [[0.9, 8.8, 12.2], [0, .9, -.9]], to: [[0.4, 4.9, 11.6], [0, 1.6, -1.4]] },                  // page de titre, double page
-    { t: [6.0, 9.2], from: [[0.4, 4.9, 11.6], [0, 1.6, -1.4]], to: [[0.3, 3.4, 9.0], [0, .9, -1.0]] },                  // la selle monte, la rivière se déroule, les sommets se ferment
+    ...livre.opening,
+    { t: [livre.opening.at(-1).t[1], 9.2], from: livre.opening.at(-1).to, to: [[0.3, 3.4, 9.0], [0, .9, -1.0]] },      // la selle monte, la rivière se déroule, les sommets se ferment
     // coupe : les terrasses se bordent de pierre, le Torreón monte assise par assise
     { t: [9.2, 11.8], from: [[-2.3, 1.9, 2.6], [-.9, 1.0, -.6]], to: [[-2.1, 1.83, 2.4], [-.85, 1.0, -.6]] },
     // coupe : les maisons se plient, la brume descend du ciel
@@ -798,9 +803,8 @@ run({
     // coupe : le condor se pose sur le Rocher sacré
     { t: [26.0, 27.4], from: [[3.55, 1.7, 1.2], [2.3, 1.15, -.86]], to: [[3.45, 1.67, 1.1], [2.3, 1.15, -.86]] },
     // coupe : de profil, la page se relève et presse la selle
-    { t: [27.4, 29.8], from: [[10.2, 3.2, .6], [-.4, 1.3, -2.6]], to: [[10.6, 3.4, .1], [-.4, 1.5, -2.8]] },
-    // coupe : « Le saviez-vous ? », puis recul continu pendant que la couverture revient
-    { t: [29.8, 31.8], from: [[0.3, 4.4, 9.6], [0, 4.0, -4.4]], to: [[0.2, 4.6, 8.4], [0, 4.4, -4.6]] },
-    { t: [31.8, 36], from: [[0.2, 4.6, 8.4], [0, 4.4, -4.6]], to: [[0.6, 10.6, 9.4], [0, 0, -.2]] },
+    { t: [27.4, TL.read[0]], from: [[10.2, 3.2, .6], [-.4, 1.3, -2.6]], to: [[10.6, 3.4, .1], [-.4, 1.5, -2.8]] },
+    // « Le saviez-vous ? », sa gravure, la couverture qui revient
+    ...livre.ending,
   ],
 });

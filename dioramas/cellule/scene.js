@@ -10,9 +10,10 @@
 //   magenta = ARN messager · jaune = la protéine fabriquée · bleu = réticulum endoplasmique · vert = appareil de Golgi
 //   ardoise = ribosomes · violet = noyau et ADN · rouille/orange = mitochondries · corail = membrane · ivoire = microtubules
 //
-// SYNOPSIS DE BOUCLE (36 s de scène, 57,6 s à l'écran avec TL.slow = 1,6)
-//  0.0 –  1.0  le livre fermé sous le projecteur : toile bleu nuit, titre doré, médaillon d'une cellule
-//  1.0 –  3.8  la couverture bascule (papier marbré) ; la page de titre tourne : planche « cellules vues au microscope »
+// SYNOPSIS DE BOUCLE (44 s de scène, 70,4 s à l'écran avec TL.slow = 1,6)
+//  0.0 –  0.8  le livre fermé sous le projecteur : toile bleu nuit, titre doré, médaillon d'une cellule
+//  0.8 –  3.1  la couverture bascule (papier marbré) ; la page de titre tourne : planche « cellules vues au microscope »
+//  3.1 –  4.4  on lit l'introduction : la scène qu'on va voir, en une phrase
 //  3.9 –  5.9  la double page se dresse : le ciel imprimé (le liquide entre les cellules), la cellule collée sur le sol
 //  5.6 – 13.6  construction :
 //              6.0  seconde couche de cytoplasme ; 6.4 collage de teintes ; 7.0 les cellules voisines se dressent au fond
@@ -31,8 +32,9 @@
 //             23.3  ⑥ une vésicule de sécrétion bourgeonne côté sortie, un moteur kinésine la porte le long d'un microtubule
 //             25.5  ⑦ la vésicule fusionne avec la membrane qui s'ouvre : les protéines sortent et tombent sur la page
 // 27.0 – 30.0  la page du sol se relève contre le ciel : chaque pièce se couche et s'aplatit quand la page la touche
-// 30.0 – 32.4  page de fin « Comment ça marche ? » et sa gravure (le trajet de la protéine)
-// 32.4 – 35.0  la couverture revient d'un seul geste → livre fermé, raccord avec t = 0
+// 29.6 – 37.0  on lit la page de fin « Comment ça marche ? », page debout, de face
+// 37.0 – 40.0  coupe sur sa gravure, à plat en dessous : le trajet de la protéine
+// 40.4 – 43.0  la couverture revient d'un seul geste → livre fermé, raccord avec t = 0
 //
 // MICRO-ÉVÉNEMENTS : les mitochondries « respirent » et lâchent des étincelles d'ATP ; un canal de la membrane laisse
 // passer des ions bleus ; un virus vient frapper à la membrane, ne trouve pas sa serrure et repart ; une sous-unité de
@@ -53,12 +55,12 @@ import {
   THREE, V3, TL, timeline, LOOK, seed, R, pick, clamp, lerp, prog, smooth, easeInOut, easeOut, spring, step12, cyc, osc, life, track, mod,
   world, G, paperMat, shade, jitter, flatPiece, cardPiece, shapeOf, rect, circle, blob, uvScale,
   group, onUpdate, dropIn, blockers, popupBook, groundPiece, groundAt, groundUnder, scatter, hillLayers,
-  skyTheatre, bake, patches, rod, curvedCard, tornPiece, litter, crumpleGeo, rule, run,
+  skyTheatre, bake, patches, rod, curvedCard, tornPiece, litter, crumpleGeo, rule, run, bookShots,
 } from 'diorama';
 import meta from './diorama.json' with { type: 'json' };
 import { printedMat, tubeOutline, ellipsePts, wallPiece, floorPiece, bead, beadGeo, printedStrip, standUp, label } from './briques.js';
 
-timeline({ D: 36 });
+timeline({});
 seed(20261213);
 
 const INK = '#2a211b';
@@ -156,6 +158,8 @@ function emblemCell(c, cx, cy, r, col) {           // médaillon : une cellule e
 }
 popupBook({
   title: meta.titre, subtitle: meta.sousTitre, cloth: meta.livre.toile, gold: meta.livre.or, ground: '#b8cbd2',
+  // la page lue juste avant que la double page ne se dresse : ce qu'on va voir (140 signes au plus)
+  intro: 'Dans une cellule de votre corps, agrandie dix mille fois, un message sort du noyau : une protéine va être fabriquée, emballée puis livrée.',
   emblem: emblemCell, frontispiece: engraveMicroscope,
   fin: {
     title: 'Comment ça marche ?',
@@ -872,14 +876,20 @@ SACS[7].g.userData.coulisses = { nom: 'Un sac du réticulum', note: 'Paroi pliss
 
 // ================================================================ caméra : découpage en plans (temps de scène)
 const NUC = [NU.cx, .1, NU.cz];
+// le livre (fermé, ouverture, introduction, double page qui se dresse ; page de fin, gravure, fermeture) est cadré
+// par bookShots() ; les plans de la scène vont de livre.opening.at(-1).t[1] (6,4) à TL.read[0] (29,6)
+const livre = bookShots();
+// la page de fin est longue (trois paragraphes) : la lecture s'approche moins et vise un peu plus bas, pour que la
+// dernière ligne reste dans l'image jusqu'au bout
+const [lecture, ...finLivre] = livre.ending;
+const recul = ([c, q], k, dy) => [[q[0] + (c[0] - q[0]) * k, q[1] + (c[1] - q[1]) * k - dy, q[2] + (c[2] - q[2]) * k], [q[0], q[1] - dy, q[2]]];
+lecture.from = recul(lecture.from, 1.08, .14); lecture.to = recul(lecture.to, 1.1, .14);
 run({
   title: meta.titre, subtitle: meta.sousTitre,
   shots: [
-    { t: [0, 1.0], from: [[0.6, 10.6, 9.4], [0, 0, -.2]], to: [[0.6, 10.5, 9.5], [0, 0, -.25]], ease: x => x },
-    { t: [1.0, 3.2], from: [[0.6, 10.5, 9.5], [0, 0, -.25]], to: [[0.9, 8.8, 12.2], [0, .9, -.9]] },
-    { t: [3.2, 6.4], from: [[0.9, 8.8, 12.2], [0, .9, -.9]], to: [[0.4, 5.6, 11.0], [0, 1.4, -1.4]] },
+    ...livre.opening,
     // la membrane se lève tout autour, le noyau tombe
-    { t: [6.4, 9.4], from: [[0.4, 5.6, 11.0], [0, 1.4, -1.4]], to: [[0.2, 4.6, 8.6], [-.2, .4, -.8]] },
+    { t: [livre.opening.at(-1).t[1], 9.4], from: livre.opening.at(-1).to, to: [[0.2, 4.6, 8.6], [-.2, .4, -.8]] },
     // coupe : le noyau et le réticulum se montent (plan moyen, lente avancée)
     { t: [9.4, 12.2], from: [[0.6, 2.6, 3.6], [-1.3, .1, -.8]], to: [[0.3, 2.2, 3.0], [-1.3, .1, -.8]] },
     // coupe : vue d'ensemble, l'atelier est prêt (microtubules, molécules)
@@ -896,8 +906,9 @@ run({
     { t: [24.2, 25.6], from: [[1.45, .75, 2.6], [1.62, .19, 1.72]], to: [[1.93, .75, 2.85], [2.1, .19, 1.97]], ease: x => x },
     // coupe : contrechamp depuis le dehors, la membrane s'ouvre
     { t: [25.6, 27.4], from: [[3.6, .55, 3.15], [2.75, .12, 2.1]], to: [[3.5, .6, 3.1], [2.75, .12, 2.1]] },
-    { t: [27.4, 29.8], from: [[10.2, 3.2, .6], [-.4, 1.3, -2.6]], to: [[10.6, 3.4, .1], [-.4, 1.5, -2.8]] },
-    { t: [29.8, 31.8], from: [[0.3, 4.4, 9.6], [0, 4.0, -4.4]], to: [[0.2, 4.6, 8.4], [0, 4.4, -4.6]] },
-    { t: [31.8, 36], from: [[0.2, 4.6, 8.4], [0, 4.4, -4.6]], to: [[0.6, 10.6, 9.4], [0, 0, -.2]] },
+    // coupe : de profil, la page se relève et presse le décor
+    { t: [27.4, TL.read[0]], from: [[10.2, 3.2, .6], [-.4, 1.3, -2.6]], to: [[10.6, 3.4, .1], [-.4, 1.5, -2.8]] },
+    // la page de fin, sa gravure, la couverture qui revient
+    lecture, ...finLivre,
   ],
 });

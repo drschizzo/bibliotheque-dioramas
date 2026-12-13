@@ -12,9 +12,10 @@
 //               s'affolent puis se figent sur 22 h 04 ; le cerf-volant retombe sur le toit du diner. Quelques secondes
 //               plus tard, un éclair au bout de la rue : la Comète revient, Edna salue.
 //
-// SYNOPSIS DE BOUCLE (36 s de scène, 57,6 s à l'écran avec TL.slow = 1,6)
-//  0.0 –  1.0  livre toilé bordeaux, fermé : titre et horloge frappée de l'éclair, à l'or
-//  1.0 –  3.8  la couverture bascule ; page de titre : gravure de la grand-rue et de son hôtel de ville
+// SYNOPSIS DE BOUCLE (44 s de scène, 70,4 s à l'écran avec TL.slow = 1,6)
+//  0.0 –  0.8  livre toilé bordeaux, fermé : titre et horloge frappée de l'éclair, à l'or
+//  0.8 –  3.1  la couverture bascule ; page de titre : gravure de la grand-rue et de son hôtel de ville
+//  3.1 –  4.4  on lit l'introduction : la grand-rue, l'orage, l'inventrice et son cerf-volant
 //  3.9 –  5.9  la double page se dresse : ciel d'orage imprimé, la ville collée sur la page du sol
 //  5.6 – 14.5  construction : la chaussée se déroule, trottoirs et parvis tombent, la lune sort de sa fente, nuages
 //              sur languettes, maisons du quartier et château d'eau ; la tour de l'horloge se lève et son toit se
@@ -26,8 +27,9 @@
 //              traînées de feu ; 21,6 – 24,0 aiguilles affolées ; 21,7 – 23,9 le cerf-volant retombe sur le diner ;
 //              22,0 les habitants sortent ; 25,0 éclair au bout de la rue, la Comète revient et s'arrête (26,4)
 // 27.0 – 30.0  la page du sol se relève contre le ciel en pressant la ville
-// 30.0 – 32.4  page de fin (« Fin ») et sa gravure : l'horloge arrêtée sur 22 h 04
-// 32.4 – 35.0  la couverture revient d'un geste → livre fermé, raccord avec t = 0
+// 29.6 – 37.0  on lit la page de fin (« Fin »), page debout, de face
+// 37.0 – 40.0  coupe sur sa gravure, à plat en dessous : l'horloge arrêtée sur 22 h 04
+// 40.4 – 43.0  la couverture revient d'un geste → livre fermé, raccord avec t = 0
 //
 // MICRO-ÉVÉNEMENTS : enseigne de barbier qui tourne ; feu tricolore suspendu qui change ; pigeons en origami sur le fil
 // qui s'envolent sur le toit de la mairie à l'éclair ; le chien qui court après la voiture ; un journal soulevé par
@@ -45,12 +47,12 @@ import {
   world, G, BOOK, paperMat, shade, jitter, flatPiece, cardPiece, shapeOf, shapeXZ, rect, circle, symBlob, blob, uvScale,
   group, onUpdate, dropIn, blockers, hillLayers, popupBook, groundPiece, groundAt, groundUnder, foldHouse, grassTuft, scatter, popTree,
   ribbon, skyTheatre, paperSmoke, bake, patches, rod, curvedCard, tornPiece, litter, paperFlag, origamiBird, puppet, actor, posePuppet,
-  makeHinge, crumpleGeo, foilMat, liveRope, foldedPeak, run,
+  makeHinge, crumpleGeo, foilMat, liveRope, foldedPeak, run, bookShots,
 } from 'diorama';
 import { printedPlane, printedDisc, printedMat, hingeUp, building, glowMatFor, awning } from './briques.js';
 import meta from './diorama.json' with { type: 'json' };
 
-timeline({ D: 36 });
+timeline({});
 seed(19551104);
 const HALF = Math.PI / 2, TAU = Math.PI * 2;
 const T = { night0: 13.8, night1: 14.8, kite0: 15.4, kite1: 17.4, flash1: 16.6, point: 17.0, board: 18.0, go: 18.8, flash2: 19.9, strike: 21.55, gone: 21.62, spin1: 24.0, back: 25.0, stop: 26.4 };
@@ -143,6 +145,8 @@ function engraveStopped(c, x, y, w, h, ink) {        // page de fin : l'horloge 
 
 popupBook({
   title: meta.titre, subtitle: meta.sousTitre,
+  // la page lue juste avant que la double page ne se dresse : ce qu'on va voir (140 signes au plus)
+  intro: "Sur la grand-rue d'une petite ville, l'orage monte. Une inventrice lance sa voiture bricolée et attend que la foudre frappe son cerf-volant.",
   cloth: meta.livre.toile, gold: meta.livre.or, ground: '#6f7b5f', emblem: emblemClock, frontispiece: engraveTown,
   fin: {
     title: 'Fin',
@@ -986,13 +990,14 @@ light.userData.coulisses = { nom: 'Le feu tricolore', note: 'Boîte de carton ve
 din.g.userData.coulisses = { nom: 'Le diner de Lou', note: 'Façade gris clair à bandes rouges, longue rangée de fenêtres lumineuses, enseigne en italique.' };
 
 // ---------------------------------------------------------------- caméra : découpage en plans (temps de scène)
+// le livre (fermé, ouverture, introduction, double page qui se dresse ; page de fin, gravure, fermeture) est cadré
+// par bookShots() ; les plans de la scène vont de livre.opening.at(-1).t[1] (6,4) à TL.read[0] (29,6)
+const livre = bookShots();
 run({
   title: meta.titre, subtitle: meta.sousTitre, look,
   shots: [
-    { t: [0, 1.0], from: [[0.6, 10.6, 9.4], [0, 0, -.2]], to: [[0.6, 10.5, 9.5], [0, 0, -.25]], ease: x => x },        // livre fermé
-    { t: [1.0, 3.2], from: [[0.6, 10.5, 9.5], [0, 0, -.25]], to: [[0.9, 8.8, 12.2], [0, .9, -.9]] },                 // la couverture se dresse
-    { t: [3.2, 6.4], from: [[0.9, 8.8, 12.2], [0, .9, -.9]], to: [[0.4, 4.6, 11.6], [0, 2.2, -1.6]] },              // page de titre, double page
-    { t: [6.4, 9.0], from: [[0.4, 4.6, 11.6], [0, 2.2, -1.6]], to: [[0.3, 3.0, 7.6], [0, .5, -.8]] },               // la rue se déroule, le quartier tombe
+    ...livre.opening,
+    { t: [livre.opening.at(-1).t[1], 9.0], from: livre.opening.at(-1).to, to: [[0.3, 3.0, 7.6], [0, .5, -.8]] },  // la rue se déroule, le quartier tombe
     { t: [9.0, 11.0], from: [[1.5, 1.2, 2.7], [0, .45, -.7]], to: [[1.28, 1.1, 2.45], [0, .45, -.7]] },             // la tour et la mairie se plient
     { t: [11.0, 12.4], from: [[-1.6, .9, 3.2], [-3.0, .3, 1.2]], to: [[-1.72, .86, 3.08], [-3.0, .3, 1.2]] },      // station-service, poteaux
     { t: [12.4, 14.6], from: [[-2.35, .42, 1.75], [-3.05, .13, .76]], to: [[-2.48, .38, 1.64], [-3.05, .13, .76]] }, // la Comète s'assemble
@@ -1003,8 +1008,7 @@ run({
     { t: [23.0, 24.4], from: [[0.28, .66, .25], [0, .62, -.6]], to: [[0.22, .645, .15], [0, .62, -.6]] },           // l'horloge s'affole
     { t: [24.4, 25.9], from: [[1.6, .34, 2.0], [-.8, .12, .4]], to: [[1.52, .33, 1.93], [-.85, .12, .4]] },        // les traînées de feu ; l'éclair au bout de la rue
     { t: [25.9, 27.4], from: [[-0.9, .45, 2.2], [-1.8, .14, .85]], to: [[-1.0, .42, 2.1], [-1.8, .14, .85]] },       // la Comète est revenue
-    { t: [27.4, 29.8], from: [[10.2, 3.2, .6], [-.4, 1.3, -2.6]], to: [[10.6, 3.4, .1], [-.4, 1.5, -2.8]] },        // la page presse la ville
-    { t: [29.8, 31.8], from: [[0.3, 4.4, 9.6], [0, 4.0, -4.4]], to: [[0.2, 4.6, 8.4], [0, 4.4, -4.6]] },            // la page de fin
-    { t: [31.8, 36], from: [[0.2, 4.6, 8.4], [0, 4.4, -4.6]], to: [[0.6, 10.6, 9.4], [0, 0, -.2]] },
+    { t: [27.4, TL.read[0]], from: [[10.2, 3.2, .6], [-.4, 1.3, -2.6]], to: [[10.6, 3.4, .1], [-.4, 1.5, -2.8]] }, // la page presse la ville
+    ...livre.ending,                                                                                                  // la page de fin, sa gravure, la couverture qui revient
   ],
 });

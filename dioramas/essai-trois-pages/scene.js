@@ -2,16 +2,19 @@
 // Sert à vérifier le moteur multi-pages : chaque page a son monde, son ciel, sa construction et son pressage ;
 // entre deux pages, le verso de la page pressée (texte) et la page de chapitre suivante se lisent, puis la page tourne.
 //
-// SYNOPSIS (temps de scène, timeline({ pages: [22, 20, 20] }) → 81,1 s de scène, ≈ 2 min 10 à l'écran)
-//  0.0 –  3.8  livre fermé, couverture, page de titre
+// SYNOPSIS (temps de scène, timeline({ pages: [22, 20, 20] }) → 89,5 s de scène, ≈ 2 min 23 à l'écran)
+//  0.0 –  3.1  livre fermé, couverture, page de titre
+//  3.1 –  4.4  on lit l'introduction : les trois moments de la journée
 //  page 1 « Le matin au village »   ouverture 3.9 – 5.9 · construction 5.6 – 14.5 · pressage 22.9 – 25.9
 // 25.9 – 30.5  on lit le verso (« À midi… ») et la page de chapitre II, puis la double page bascule derrière la reliure
 //  page 2 « La forêt »              ouverture 30.5 – 32.5 · construction 32.2 – 41.1 · pressage 47.5 – 50.5
 //  page 3 « Le soir au lac »        ouverture 55.1 – 57.1 · construction 56.8 – 65.7 · pressage 72.1 – 75.1
-// 75.1 – 81.1  la page de fin, puis la couverture ramasse toutes les pages
+// 74.7 – 82.5  on lit la page de fin, page debout, de face
+// 82.5 – 85.5  coupe sur la page d'en dessous, à plat : sa gravure (la rose des vents) et sa légende
+// 85.9 – 88.5  la couverture revient et ramasse toutes les pages → livre fermé, raccord avec t = 0
 import {
   THREE, TL, timeline, seed, R, symBlob, blob, popupBook, page, groundPiece, contourHill, foldHouse, popTree, grassTuft,
-  scatter, ribbon, skyTheatre, patches, blockers, run,
+  scatter, ribbon, skyTheatre, patches, blockers, run, bookShots,
 } from 'diorama';   // le moteur, dans la version fixée par la fiche (champ « moteur »)
 import meta from './diorama.json' with { type: 'json' };   // la fiche du diorama : titre et couleurs du livre (lue aussi par l'étagère)
 
@@ -20,6 +23,8 @@ seed(7);
 
 popupBook({
   title: meta.titre, subtitle: meta.sousTitre,
+  // la page lue juste avant que la première double page ne se dresse : ce qu'on va voir (140 signes au plus)
+  intro: "Du matin au soir, en trois doubles pages : le village qui s'éveille, la forêt l'après-midi, puis le lac à la nuit tombée.",
   cloth: meta.livre.toile, gold: meta.livre.or, ground: '#c9c48e',
   fin: {
     title: 'Fin',
@@ -75,26 +80,26 @@ const P3 = page(3, { ground: '#3f4c63', title: 'Le soir au lac', text: 'Les fen�
 
 // caméra : pour chaque page, plan large qui avance, panoramique plus proche, profil du pressage, lecture et bascule
 const READ0 = [[0.3, 6.0, 10.4], [0, 2.3, -2.3]], READ1 = [[0.3, 6.3, 10.8], [0, 2.2, -2.2]];   // le verso debout et la page de chapitre à plat
-const CLOSED = [[0.6, 10.6, 9.4], [0, 0, -.2]], WIDE = [[0.4, 4.8, 12.0], [0, 2.3, -1.7]], NEAR = [[-0.3, 3.3, 7.8], [-.2, .7, -1.4]];
-const pageShots = (P, first) => [
+const WIDE = [[0.4, 4.8, 12.0], [0, 2.3, -1.7]], NEAR = [[-0.3, 3.3, 7.8], [-.2, .7, -1.4]];
+// le livre (fermé, ouverture, introduction, première double page qui se dresse ; page de fin, gravure, fermeture)
+// est cadré par bookShots() ; la première page enchaîne sur livre.opening, la dernière s'arrête à TL.read[0]
+const livre = bookShots(), OUV = livre.opening.at(-1);
+const pageShots = (P, first, last) => [
   ...(first ? [] : [{ t: [P.open[0] - .1, P.build[0] + 3], from: READ1, to: WIDE }]),
-  { t: [first ? 6.4 : P.build[0] + 3, P.build[1] + 1], from: WIDE, to: NEAR },
+  { t: [first ? OUV.t[1] : P.build[0] + 3, P.build[1] + 1], from: first ? OUV.to : WIDE, to: NEAR },
   { t: [P.build[1] + 1, P.press[0] - .5], from: [[-2.4, 1.6, 4.4], [-1, .3, 0]], to: [[2.2, 1.6, 4.4], [1, .3, 0]] },
-  { t: [P.press[0] - .5, P.press[1] + .3], from: [[10.2, 3.2, .6], [-.4, 1.3, -2.6]], to: [[10.6, 3.4, .1], [-.4, 1.5, -2.8]] },
+  { t: [P.press[0] - .5, last ? TL.read[0] : P.press[1] + .3], from: [[10.2, 3.2, .6], [-.4, 1.3, -2.6]], to: [[10.6, 3.4, .1], [-.4, 1.5, -2.8]] },
 ];
 run({
   title: meta.titre, subtitle: meta.sousTitre,
   look: t => t > P3.open[0] ? { glow: 1.2, key: '#b9c4ff', keyI: 2.4, hemi: '#6f7fb8', hemiI: .25 } : {},
   shots: [
-    { t: [0, 1.0], from: CLOSED, to: [[0.6, 10.5, 9.5], [0, 0, -.25]], ease: x => x },
-    { t: [1.0, 3.2], from: [[0.6, 10.5, 9.5], [0, 0, -.25]], to: [[0.9, 8.8, 12.2], [0, .9, -.9]] },
-    { t: [3.2, 6.4], from: [[0.9, 8.8, 12.2], [0, .9, -.9]], to: WIDE },
+    ...livre.opening,
     ...pageShots(P1, true),
     { t: [P1.press[1] + .3, P2.open[0] - .1], from: READ0, to: READ1 },   // lecture, la page tourne
     ...pageShots(P2),
     { t: [P2.press[1] + .3, P3.open[0] - .1], from: READ0, to: READ1 },
-    ...pageShots(P3),
-    { t: [P3.press[1] + .3, TL.close[0] - .6], from: [[0.3, 4.4, 9.6], [0, 4.0, -4.4]], to: [[0.2, 4.6, 8.4], [0, 4.4, -4.6]] },   // la page de fin
-    { t: [TL.close[0] - .6, TL.D], from: [[0.2, 4.6, 8.4], [0, 4.4, -4.6]], to: CLOSED },
+    ...pageShots(P3, false, true),
+    ...livre.ending,   // la page de fin, sa gravure, la couverture qui ramasse toutes les pages
   ],
 });

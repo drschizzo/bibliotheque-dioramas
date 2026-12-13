@@ -18,8 +18,9 @@
 //  - Brown et al., 2020 (GPT-3) : 175 milliards de paramètres, 96 couches, vecteurs de 12 288, 300 milliards de jetons.
 //  - OpenAI, centre d'aide : un jeton ≈ 4 caractères ≈ 3/4 de mot en anglais.
 //
-// SYNOPSIS DE BOUCLE — timeline({ pages: [30, 36] }) → 80,5 s de scène, ≈ 2 min 09 à l'écran (TL.slow = 1,6)
-//  0.0 –  3.8  le livre fermé (toile bleu ardoise, titre à l'or), la couverture, la page de titre (gravure : l'étagère)
+// SYNOPSIS DE BOUCLE — timeline({ pages: [30, 36] }) → 88,9 s de scène, ≈ 2 min 22 à l'écran (TL.slow = 1,6)
+//  0.0 –  3.1  le livre fermé (toile bleu ardoise, titre à l'or), la couverture, la page de titre (gravure : l'étagère)
+//  3.1 –  3.9  on lit l'introduction : ce qu'on va voir, en une phrase
 //  PAGE 1 « Apprendre »            ouverture 3.9 · construction 5.6 – 14.5 · pressage 30.9 – 33.9
 //   construction : seconde couche du sol (vert tableau d'école), collage de papiers, le ciel de nuit étoilé ; quatre
 //   tourillons de laiton montent du socle rose, les six plateaux descendent un à un le long des tourillons, les cartes
@@ -40,7 +41,8 @@
 //   Cycle B (59.6) : seule la nouvelle colonne se calcule (les autres sont gardées en mémoire) → « du ».
 //   Cycle C (64.0) : → « couloir » (22 % seulement : on tire au sort, on ne prend pas toujours le plus probable).
 //   Chaque mot tiré est posé à la place suivante (6, 7, 8), au bout de la phrase.
-//  72.5 – 78.5  la page de fin « Comment ça marche ? », puis la couverture ramasse toutes les pages
+//  74.1 – 81.9  on lit la page de fin « Comment ça marche ? », debout
+//  81.9 – 84.9  sa gravure, à plat ;  85.3 – 87.9 la couverture ramasse toutes les pages → livre fermé (jusqu'à 88.9)
 //
 // MICRO-ÉVÉNEMENTS : une grue de papier s'échappe du livre ouvert et tourne au-dessus des piles ; le bibliothécaire
 // pousse son chariot de livres ; un livre au sommet d'une pile s'ouvre et se referme ; la savante lève le bras quand
@@ -50,7 +52,7 @@ import {
   THREE, V3, TL, timeline, LOOK, seed, R, pick, clamp, lerp, prog, smooth, easeInOut, easeOut, spring, step12, cyc, osc, life, track,
   world, G, paperMat, shade, jitter, flatPiece, cardPiece, shapeOf, rect, circle, symBlob, blob, uvScale, crumpleGeo,
   group, onUpdate, dropIn, blockers, popupBook, page, groundPiece, groundAt, skyTheatre, paperSmoke, bake, patches, rod,
-  litter, origamiBird, puppet, actor, posePuppet, rule, run, foilMat,
+  litter, origamiBird, puppet, actor, posePuppet, rule, run, foilMat, bookShots,
 } from 'diorama';
 import meta from './diorama.json' with { type: 'json' };
 import {
@@ -132,6 +134,7 @@ function emblem(c, cx, cy, r, col) {               // médaillon : une ligne de 
 }
 popupBook({
   title: meta.titre, subtitle: meta.sousTitre, cloth: meta.livre.toile, gold: meta.livre.or, ground: '#a9b59a',
+  intro: 'Une machine de papier à six étages apprend en lisant des piles de livres, puis elle répond en devinant le mot suivant, un mot après l’autre.',
   emblem, frontispiece,
   fin: {
     title: 'Comment ça marche ?',
@@ -669,17 +672,18 @@ const P2 = page(2, { ground: '#b4a9c2', title: 'Répondre', text: 'Un mot à la 
 Object.assign(LOOK, { key: '#fff0d8', keyDir: [-5.5, 7.5, 6.0], hemi: '#d6dcef', rim: '#c4d2ff', bg: '#14110f', keyI: 4.4, hemiI: .5, rimI: .9, glow: 0 });
 
 // ---------------------------------------------------------------- caméra
-const CLOSED = [[0.6, 10.6, 9.4], [0, 0, -.2]], WIDE = [[0.4, 4.8, 12.0], [0, 2.3, -1.7]];
+const WIDE = [[0.4, 4.8, 12.0], [0, 2.3, -1.7]];
 const READ0 = [[0.3, 6.0, 10.4], [0, 2.3, -2.3]], READ1 = [[0.3, 6.3, 10.8], [0, 2.2, -2.2]];
 const P = [P1, P2];
+const livre = bookShots();
 run({
   title: meta.titre, subtitle: meta.sousTitre,
+  // le livre (fermé, ouverture, introduction, première double page qui se dresse ; page de fin, gravure, fermeture)
+  // est cadré par bookShots() ; les plans de la scène vont de livre.opening.at(-1).t[1] (6,4) à TL.read[0]
   shots: [
-    { t: [0, 1.0], from: CLOSED, to: [[0.6, 10.5, 9.5], [0, 0, -.25]], ease: x => x },
-    { t: [1.0, 3.2], from: [[0.6, 10.5, 9.5], [0, 0, -.25]], to: [[0.9, 8.8, 12.2], [0, .9, -.9]] },
-    { t: [3.2, 6.6], from: [[0.9, 8.8, 12.2], [0, .9, -.9]], to: WIDE },
+    ...livre.opening,
     // page 1 : la construction
-    { t: [6.6, 10.4], from: WIDE, to: [[0.2, 3.6, 8.6], [0, 1.1, -1.4]] },
+    { t: [6.4, 10.4], from: livre.opening.at(-1).to, to: [[0.2, 3.6, 8.6], [0, 1.1, -1.4]] },
     { t: [10.4, 14.6], from: [[-1.6, 1.7, 3.6], [-2.6, .3, -.6]], to: [[-1.1, 1.5, 3.2], [-2.4, .3, -.4]] },
     // lecture 1 : les mots s'envolent, le calcul monte, la machine devine, l'erreur redescend
     { t: [14.6, 16.4], from: [[-1.3, 1.1, 2.6], [-1.3, .25, -.5]], to: [[-.9, 1.0, 2.4], [-.8, .25, -.7]] },
@@ -707,8 +711,9 @@ run({
     // cycle C : contrechamp sur la roue, puis le porteur au ras du sol
     { t: [63.8, 66.6], from: [[3.6, 1.4, 1.9], [1.8, 1.2, -1.0]], to: [[3.4, 1.2, 1.7], [2.2, .9, -.7]] },
     { t: [66.6, P2.press[0] + .1], from: [[2.3, .62, 1.5], [1.6, .36, -.7]], to: [[1.4, .75, 1.9], [.5, .34, -.85]] },     // le porteur pose « couloir », puis la phrase entière
-    { t: [P2.press[0] + .1, P2.press[1] + .4], from: [[10.2, 3.2, .6], [-.4, 1.3, -2.6]], to: [[10.6, 3.4, .1], [-.4, 1.5, -2.8]] },
-    { t: [P2.press[1] + .4, TL.close[0] - .6], from: [[0.3, 4.4, 9.6], [0, 4.0, -4.4]], to: [[0.2, 4.6, 8.4], [0, 4.4, -4.6]] },
-    { t: [TL.close[0] - .6, TL.D], from: [[0.2, 4.6, 8.4], [0, 4.4, -4.6]], to: CLOSED },
+    // de profil, la dernière page se relève et presse le décor
+    { t: [P2.press[0] + .1, TL.read[0]], from: [[10.2, 3.2, .6], [-.4, 1.3, -2.6]], to: [[10.6, 3.4, .1], [-.4, 1.5, -2.8]] },
+    // la page de fin, sa gravure, la couverture qui revient
+    ...livre.ending,
   ],
 });

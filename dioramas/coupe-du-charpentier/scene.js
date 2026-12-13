@@ -18,8 +18,9 @@
 //    empennage cruciforme, nacelle de commandement à l'avant, moteurs en nacelles). Le dirigeable du livre est anonyme.
 //  · Libertés : canyon, temple et salle sont imaginaires ; l'échelle est comprimée (façade ≈ 1,7, pantin ≈ 0,15).
 //
-// SYNOPSIS (temps de scène ; timeline({ pages: [26, 22, 23] }) → 90,1 s de scène, ≈ 2 min 24 à l'écran)
-//  0.0 –  3.8  livre fermé (toile terre de Sienne, coupe dorée), couverture, page de titre (carte de l'expédition)
+// SYNOPSIS (temps de scène ; timeline({ pages: [26, 22, 23] }) → 98,5 s de scène, 157,6 s à l'écran avec TL.slow = 1,6)
+//  0.0 –  3.1  livre fermé (toile terre de Sienne, coupe dorée), couverture, page de titre (carte de l'expédition)
+//  3.1 –  4.4  on lit l'introduction : le défilé, le temple oublié, la coupe
 //  PAGE 1 « Le défilé »      ouverture 3.9 – 5.9 · construction 5.6 – 14.5 · action 14.5 – 26.9 · pressage 26.9 – 29.9
 //    5.6  la seconde couche de sable se pose ; 5.9 – 9 les deux parois montent strate par strate (rose, blanc, violet),
 //         plus hautes au fond où elles se referment en une fente ; 7.4 la piste se déroule du camp jusqu'à la fente
@@ -46,7 +47,9 @@
 //   71.7  Max et son père arrivent avec une lanterne ; 72.6 – 76 à chaque pas de Max une planche se déplie sur le vide
 //   76.3  le chevalier se lève et lève la main ; 77.3 Max hésite devant l'or ; 78.3 il prend la coupe de bois
 //   78.8  la coupe s'auréole de rayons dorés ; 79.3 le chevalier s'incline ; le professeur applaudit
-//  84.1 – 86.5 la page de fin ; 86.5 – 89.1 la couverture ramasse les trois pages ; livre fermé → raccord avec t = 0
+//  83.7 – 91.5 on lit la page de fin (le gobelet de bois, Chrétien de Troyes), debout, de face ; la lumière de midi revient
+//  91.5 – 94.5 coupe sur sa gravure, à plat en dessous : la coupe de bois
+//  94.9 – 97.5 la couverture ramasse les trois pages ; livre fermé → raccord avec t = 0
 //
 // MICRO-ÉVÉNEMENTS : le lézard qui fait des pompes, les chèvres sur la corniche, le vautour, la page du carnet qui
 // s'envole, la bouilloire qui fume, le théodolite, le chameau qui s'agenouille, les pigeons de la tholos, les chauves-
@@ -58,7 +61,7 @@ import {
   world, G, paperMat, glowMat, foilMat, shade, jitter, flatPiece, cardPiece, shapeOf, shapeXZ, rect, circle, blob, uvScale,
   group, onUpdate, dropIn, blockers, hillLayers, popupBook, page, groundPiece, contourHill, groundAt, groundUnder, grassTuft, popTree, scatter,
   ribbon, skyTheatre, hangOnSky, paperSmoke, paperFlag, bake, patches, footprints, rod, tornPiece, litter, ripples, origamiBird, foldedPeak,
-  puppet, actor, posePuppet, rule, compassRose, run,
+  puppet, actor, posePuppet, rule, compassRose, run, bookShots,
 } from 'diorama';
 import meta from './diorama.json' with { type: 'json' };
 import { camel, goat, lizard, bushHat, spectacles, sidecarBike, airship, column, chalice, both } from './briques.js';
@@ -140,6 +143,7 @@ function engraveFin(c, x, y, w, h, ink) {              // la coupe de bois, gran
 }
 popupBook({
   title: meta.titre, subtitle: meta.sousTitre,
+  intro: 'Avril 1938, au bout d’un défilé de grès rose : Max et son père, le professeur, trouvent un temple oublié et la coupe qu’il garde.',
   cloth: meta.livre.toile, gold: meta.livre.or, ground: '#e2b48a', emblem: emblemCup, frontispiece: engraveMap,
   fin: {
     title: 'Fin',
@@ -911,7 +915,7 @@ function mixLook(a, b2, k) { const o = {}; for (const key of Object.keys(a)) { c
 function lookAt(t) {
   let L = mixLook(PH.noon, PH.gold, smooth(prog(t, P2.open[0] - 1, P2.open[0] + 1)));
   L = mixLook(L, PH.hall, smooth(prog(t, P3.open[0] - 1, P3.open[0] + 1)));
-  L = mixLook(L, PH.noon, smooth(prog(t, P3.press[1] + .5, TL.close[0])));
+  L = mixLook(L, PH.noon, smooth(prog(t, P3.press[1] + .5, P3.press[1] + 2.5)));   // la lumière de midi revient pendant qu'on lit la page de fin
   const g = easeOut(prog(t, 78.8, 79.6)) * (1 - prog(t, P3.press[0], P3.press[1]));
   if (g > 0) { L.keyI += .8 * g; L.key = mixHex(L.key, '#ffd890', g); }
   return L;
@@ -919,17 +923,17 @@ function lookAt(t) {
 
 // ================================================================ caméra : découpage en plans
 const READ0 = [[0.3, 6.0, 10.4], [0, 2.3, -2.3]], READ1 = [[0.3, 6.3, 10.8], [0, 2.2, -2.2]];
-const CLOSED = [[0.6, 10.6, 9.4], [0, 0, -.2]], WIDE = [[0.4, 4.8, 12.0], [0, 2.3, -1.7]];
+const WIDE = [[0.4, 4.8, 12.0], [0, 2.3, -1.7]];
 const PRESS = P => ({ t: [P.press[0] - .3, P.press[1] + .3], from: [[10.2, 3.2, .6], [-.4, 1.3, -2.6]], to: [[10.6, 3.4, .1], [-.4, 1.5, -2.8]] });
+const livre = bookShots();
 run({
   title: meta.titre, subtitle: meta.sousTitre,
   look: lookAt,
   shots: [
-    { t: [0, 1.0], from: CLOSED, to: [[0.6, 10.5, 9.5], [0, 0, -.25]], ease: x => x },
-    { t: [1.0, 3.2], from: [[0.6, 10.5, 9.5], [0, 0, -.25]], to: [[0.9, 8.8, 12.2], [0, .9, -.9]] },
-    { t: [3.2, 6.4], from: [[0.9, 8.8, 12.2], [0, .9, -.9]], to: WIDE },
+    // le livre fermé, l'ouverture, l'introduction, la double page 1 qui se dresse (cadrés par bookShots())
+    ...livre.opening,
     // page 1 : les parois montent ; le camp ; la caravane ; le side-car ; la fente et le dirigeable ; vue d'ensemble
-    { t: [6.4, 10.2], from: WIDE, to: [[0.6, 3.6, 9.4], [0, .7, -1.2]] },
+    { t: [6.4, 10.2], from: livre.opening.at(-1).to, to: [[0.6, 3.6, 9.4], [0, .7, -1.2]] },
     { t: [10.2, 13.4], from: [[2.4, 1.25, 5.4], [3.9, .25, 2.2]], to: [[2.2, 1.2, 5.1], [3.8, .25, 2.1]] },
     { t: [13.4, 16.2], from: [[1.6, .42, .6], [3.0, .18, 2.1]], to: [[1.72, .4, .72], [3.0, .18, 2.0]] },
     { t: [16.2, 19.4], from: [[5.6, 1.7, -.8], [2.2, .2, 1.4]], to: [[5.4, 1.65, -1.05], [2.0, .2, 1.2]] },
@@ -954,8 +958,8 @@ run({
     { t: [72.6, 76.2], from: [[2.3, .62, .45], [0, .2, .15]], to: [[2.2, .62, .1], [0, .2, -.1]] },
     { t: [76.2, 78.6], from: [[-.95, .45, -1.25], [.4, .26, -2.35]], to: [[-.88, .45, -1.4], [.4, .26, -2.4]] },
     { t: [78.6, P3.press[0] - .3], from: [[.8, .4, -1.45], [.15, .28, -2.1]], to: [[.7, .38, -1.58], [.15, .28, -2.1]] },
-    PRESS(P3),
-    { t: [P3.press[1] + .3, TL.close[0] - .6], from: [[0.3, 4.4, 9.6], [0, 4.0, -4.4]], to: [[0.2, 4.6, 8.4], [0, 4.4, -4.6]] },
-    { t: [TL.close[0] - .6, TL.D], from: [[0.2, 4.6, 8.4], [0, 4.4, -4.6]], to: CLOSED },
+    { ...PRESS(P3), t: [P3.press[0] - .3, TL.read[0]] },
+    // la page de fin, sa gravure, la couverture qui ramasse les trois pages (cadrés par bookShots())
+    ...livre.ending,
   ],
 });

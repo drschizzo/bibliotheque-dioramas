@@ -16,9 +16,10 @@
 //  Libertés : le temple est compressé (pantin ≈ 1,8 m, terrasse ≈ 12 m de haut, pagode réduite de moitié) et regroupé
 //  autour de la terrasse ; le clocher et le salon de thé sont placés pour la lisibilité.
 //
-// SYNOPSIS DE BOUCLE (36 s de scène, 57,6 s à l'écran avec TL.slow = 1,6)
-//  0.0 –  1.0  un livre toilé aubergine, fermé, sous un projecteur : titre, sous-titre et fleur de cerisier frappés à l'or
-//  1.0 –  3.8  la couverture bascule (papier de garde), la page de titre tourne (gravure du pavillon sur ses piliers)
+// SYNOPSIS DE BOUCLE (44 s de scène, 70,4 s à l'écran avec TL.slow = 1,6)
+//  0.0 –  0.8  un livre toilé aubergine, fermé, sous un projecteur : titre, sous-titre et fleur de cerisier frappés à l'or
+//  0.8 –  3.1  la couverture bascule (papier de garde), la page de titre tourne (gravure du pavillon sur ses piliers)
+//  3.1 –  4.4  on lit l'introduction : la scène qu'on va voir, en une phrase
 //  3.9 –  5.9  la double page se dresse : ciel d'aube imprimé, la vallée collée sur la page du sol
 //  5.6 – 14.6  construction :
 //              6.0  le mont Otowa tombe couche après couche ; 7.0 le ciel : collines de Higashiyama, soleil, nuages
@@ -40,27 +41,28 @@
 //             24.0  le soleil se couche derrière Higashiyama, la lune se lève, les lanternes de pierre et de papier s'allument
 //             24.8  le moine du clocher lance la poutre : la cloche du soir sonne deux fois, les corbeaux s'envolent
 // 27.0 – 30.0  la page du sol se relève contre le ciel en pressant le temple
-// 30.0 – 32.4  « Le saviez-vous ? » : trois faits et une gravure (l'ombrelle qui s'envole au-dessus des cerisiers)
-// 32.4 – 35.0  la couverture revient d'un seul geste → livre fermé, raccord avec t = 0
+// 29.6 – 37.0  « Le saviez-vous ? » : on lit les trois faits, page debout, de face ; la lumière du soir revient à l'aube
+// 37.0 – 40.0  coupe sur sa gravure, à plat en dessous : l'ombrelle qui s'envole au-dessus des cerisiers
+// 40.4 – 43.0  la couverture revient d'un seul geste → livre fermé, raccord avec t = 0
 //
 // MICRO-ÉVÉNEMENTS : le moine qui balaie les pétales, les pèlerins à la louche sous la cascade (un seul filet chacun),
 // le chien shiba du salon de thé, la serveuse et son plateau, les corbeaux autour de la pagode, l'ombrelle et l'enfant,
 // la cloche du soir, la lune qui se lève derrière les collines, les lanternes qui s'allument une à une.
 //
-// PLANS (temps de scène) : livre fermé · recul couverture · page de titre et double page · avancée sur le mont ·
+// PLANS (temps de scène) : livre fermé · couverture, page de titre, introduction · double page · avancée sur le mont ·
 // la forêt de piliers · le pavillon et son toit · au ras de l'allée, la porte Niōmon · la cascade d'Otowa ·
 // la terrasse et l'ombrelle · l'enfant et le salon de thé · le soir, plan d'ensemble · profil du pressage ·
-// page de fin · recul et fermeture.
+// page de fin · sa gravure · recul et fermeture. Le livre (ouverture et fin) est cadré par bookShots().
 import {
   THREE, V3, TL, timeline, LOOK, BOOK, seed, R, pick, clamp, lerp, prog, smooth, easeInOut, easeOut, spring, step12, cyc, osc, life, track, mod,
   world, G, paperMat, shade, jitter, paperSmoke, flatPiece, cardPiece, shapeOf, rect, circle, symBlob, blob, uvScale, foilMat,
   group, onUpdate, dropIn, blockers, popupBook, groundPiece, contourHill, groundAt, groundUnder, grassTuft, scatter, popTree,
-  ribbon, skyTheatre, hangOnSky, bake, patches, rod, litter, origamiBird, puppet, actor, posePuppet, run, rule,
+  ribbon, skyTheatre, hangOnSky, bake, patches, rod, litter, origamiBird, puppet, actor, posePuppet, run, rule, bookShots,
 } from 'diorama';
 import meta from './diorama.json' with { type: 'json' };
 import { hingeUp, block, hipRoof, gableRoof, walls, lampMat, chochin, stoneLantern, kimonoPerson, wagasa, sakura, setGust, GUST, petalSnow } from './briques.js';
 
-timeline({ D: 36 });
+timeline({});              // chronologie par défaut du livre : 44 s, jouée TL.slow = 1,6 fois plus lentement → 70,4 s
 seed(18340405);
 const mixHex = (a, b, k) => '#' + new THREE.Color(a).lerp(new THREE.Color(b), clamp(k)).getHexString();
 
@@ -138,6 +140,8 @@ function engraveParasol(c, x, y, w, h, ink) {      // une ombrelle ouverte qui s
 }
 popupBook({
   title: meta.titre, subtitle: meta.sousTitre,
+  // la page lue juste avant que la double page ne se dresse : ce qu'on va voir (140 signes au plus)
+  intro: 'À l’aube d’un jour de hanami, le temple se dresse sur ses piliers ; le vent emporte une ombrelle, puis la cloche du soir sonne.',
   cloth: meta.livre.toile, gold: meta.livre.or, ground: '#c3c79a', emblem: emblemSakura, frontispiece: engraveStage,
   fin: {
     title: 'Le saviez-vous ?',
@@ -699,8 +703,8 @@ const STATES = [
   [20.6, { key: '#fff1dc', keyDir: [1.5, 9, 5.5], hemi: '#d8e0ea', keyI: 4.8, hemiI: .55, rimI: 1.0, rim: '#c0d4ff', glow: 0, bg: '#17110f' }],
   [23.0, { key: '#ffb575', keyDir: [7, 3.4, 4.5], hemi: '#e6c6b4', keyI: 4.2, hemiI: .45, rimI: 1.1, rim: '#ffc8a0', glow: .5, bg: '#1a100e' }],
   [25.2, { key: '#a9b4ff', keyDir: [5, 6, 5], hemi: '#5e68a6', keyI: 1.9, hemiI: .42, rimI: 1.4, rim: '#8fa8ff', glow: 1.7, bg: '#0e0d18' }],
-  [30.4, { key: '#a9b4ff', keyDir: [5, 6, 5], hemi: '#5e68a6', keyI: 1.9, hemiI: .42, rimI: 1.4, rim: '#8fa8ff', glow: 1.7, bg: '#0e0d18' }],
-  [33.0, { key: '#ffd6aa', keyDir: [-7, 3.4, 4.5], hemi: '#dccbe0', keyI: 4.1, hemiI: .5, rimI: 1.0, rim: '#bcd0ff', glow: .1, bg: '#17110f' }],
+  [TL.read[0] + .8, { key: '#a9b4ff', keyDir: [5, 6, 5], hemi: '#5e68a6', keyI: 1.9, hemiI: .42, rimI: 1.4, rim: '#8fa8ff', glow: 1.7, bg: '#0e0d18' }],
+  [TL.read[0] + 3.4, { key: '#ffd6aa', keyDir: [-7, 3.4, 4.5], hemi: '#dccbe0', keyI: 4.1, hemiI: .5, rimI: 1.0, rim: '#bcd0ff', glow: .1, bg: '#17110f' }],
 ];
 const lookAt = t => {
   let i = 0; while (i < STATES.length - 1 && STATES[i + 1][0] <= t) i++;
@@ -708,7 +712,7 @@ const lookAt = t => {
   for (const k of Object.keys(A)) o[k] = typeof A[k] === 'string' ? mixHex(A[k], B[k], u) : Array.isArray(A[k]) ? A[k].map((v, j) => lerp(v, B[k][j], u)) : lerp(A[k], B[k], u);
   return o;
 };
-const dusk = t => smooth(prog(t, 22.6, 25.4)) * (1 - smooth(prog(t, 30.4, 33)));
+const dusk = t => smooth(prog(t, 22.6, 25.4)) * (1 - smooth(prog(t, TL.read[0] + .8, TL.read[0] + 3.4)));   // le ciel revient à l'aube pendant la lecture
 onUpdate(t => {
   const m = BOOK.skyMat; if (!m) return;
   const gold = smooth(prog(t, 21.4, 23.2)) * (1 - smooth(prog(t, 23.6, 25.2))), n = dusk(t), dawn = 1 - smooth(prog(t, 14.8, 17.4));
@@ -725,13 +729,14 @@ onUpdate(t => {
 lady.g.userData.coulisses = { nom: 'La jeune femme à l’ombrelle', note: 'Kimono rose à motifs, obi bleu nuit.', t: 18 };
 parasol.userData.coulisses = { nom: 'L’ombrelle rouge (wagasa)', note: 'Baleines de bambou et papier huilé ; le vent l’emporte.', t: 22 };
 
+// le livre (fermé, ouverture, introduction, double page qui se dresse ; page de fin, gravure, fermeture) est cadré
+// par bookShots() ; les plans de la scène vont de livre.opening.at(-1).t[1] (6,4) à TL.read[0] (29,6)
+const livre = bookShots();
 run({
   title: meta.titre, subtitle: meta.sousTitre, look: lookAt,
   shots: [
-    { t: [0, 1.0], from: [[0.6, 10.6, 9.4], [0, 0, -.2]], to: [[0.6, 10.5, 9.5], [0, 0, -.25]], ease: x => x },        // livre fermé : le titre doré
-    { t: [1.0, 3.2], from: [[0.6, 10.5, 9.5], [0, 0, -.25]], to: [[0.9, 8.8, 12.2], [0, .9, -.9]] },                 // recul : la couverture se dresse
-    { t: [3.2, 6.4], from: [[0.9, 8.8, 12.2], [0, .9, -.9]], to: [[0.4, 4.8, 12.0], [0, 2.3, -1.7]] },               // la page de titre, puis la double page
-    { t: [6.4, 9.3], from: [[0.4, 4.8, 12.0], [0, 2.3, -1.7]], to: [[0.3, 3.5, 9.0], [0.1, 1.1, -1.4]] },            // lente avancée : le mont, le ciel, l'allée
+    ...livre.opening,
+    { t: [livre.opening.at(-1).t[1], 9.3], from: livre.opening.at(-1).to, to: [[0.3, 3.5, 9.0], [0.1, 1.1, -1.4]] },  // lente avancée : le mont, le ciel, l'allée
     // coupe : la forêt de piliers se dresse et les traverses glissent
     { t: [9.3, 11.9], from: [[1.9, 1.05, 3.3], [.2, .62, -.35]], to: [[1.6, 1.0, 2.95], [.2, .64, -.4]] },
     // coupe : le pavillon, ses murs et son toit qui se replie
@@ -751,9 +756,8 @@ run({
     // coupe : le soir, plan d'ensemble, la lune se lève, deuxième coup de cloche
     { t: [25.9, 27.3], from: [[0.7, 3.0, 6.6], [0.1, 1.0, -1.2]], to: [[0.62, 2.8, 6.2], [0.1, 1.0, -1.2]] },
     // coupe : de profil, la page se relève et presse le temple
-    { t: [27.3, 29.8], from: [[10.2, 3.2, .6], [-.4, 1.3, -2.6]], to: [[10.6, 3.4, .1], [-.4, 1.5, -2.8]] },
-    // coupe : la page de fin, puis un recul continu pendant que la couverture revient
-    { t: [29.8, 31.8], from: [[0.3, 4.4, 9.6], [0, 4.0, -4.4]], to: [[0.2, 4.6, 8.4], [0, 4.4, -4.6]] },
-    { t: [31.8, 36], from: [[0.2, 4.6, 8.4], [0, 4.4, -4.6]], to: [[0.6, 10.6, 9.4], [0, 0, -.2]] },
+    { t: [27.3, TL.read[0]], from: [[10.2, 3.2, .6], [-.4, 1.3, -2.6]], to: [[10.6, 3.4, .1], [-.4, 1.5, -2.8]] },
+    // la page de fin, sa gravure, la couverture qui revient
+    ...livre.ending,
   ],
 });

@@ -1,7 +1,7 @@
 {
   "$schema": "../../schema/diorama.schema.json",
   "id": "essai-trois-pages",
-  "version": "1.0.2",
+  "version": "1.1.0",
   "titre": "Une journée au village",
   "sousTitre": "Livre d’essai en trois doubles pages",
   "famille": "fiction",
@@ -12,7 +12,7 @@
   "auteur": "drschizzo",
   "licence": "CC-BY-SA-4.0",
   "langue": "fr",
-  "moteur": "1.1.1",
+  "moteur": "1.2.1",
   "livre": {
     "toile": "#5a2f3a",
     "or": "#d8b25c"

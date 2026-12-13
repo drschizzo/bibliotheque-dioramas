@@ -7,10 +7,11 @@
 // division de Cassini, A et sa division d'Encke, F, G), leurs proportions par rapport au rayon de Saturne et l'ordre
 // des étapes de la mission sont justes. La sonde fait 0,17 de haut (6,7 m en vrai).
 //
-// SYNOPSIS DE BOUCLE (38 s de scène, 60,8 s à l'écran avec TL.slow = 1,6)
-//  0.0 –  1.0  un livre toilé aubergine, fermé, sous un projecteur : titre, sous-titre et médaillon (Saturne, la sonde)
+// SYNOPSIS DE BOUCLE (46,4 s de scène, 74,2 s à l'écran avec TL.slow = 1,6)
+//  0.0 –  0.8  un livre toilé aubergine, fermé, sous un projecteur : titre, sous-titre et médaillon (Saturne, la sonde)
 //              frappés à l'or
-//  1.0 –  3.8  la couverture bascule ; la page de titre (gravure de Saturne, ses anneaux nommés, Titan, Encelade) tourne
+//  0.8 –  3.1  la couverture bascule ; la page de titre (gravure de Saturne, ses anneaux nommés, Titan, Encelade) tourne
+//  3.1 –  4.4  on lit l'introduction : la route de la sonde, Huygens sur Titan, la plongée finale
 //  3.9 –  5.9  la double page se dresse : ciel nocturne étoilé imprimé, étoiles de papier doré sur leurs languettes ;
 //              la carte bleu nuit est collée sur la page du sol
 //  5.6 – 14.5  construction : seconde couche de la carte ; les orbites en papier doré tombent (Vénus, Terre, Jupiter,
@@ -38,8 +39,10 @@
 //                   l'atmosphère de Saturne (15 septembre 2017) : éclair de papier orange, puis plus rien ;
 //                   les deux astronomes lèvent les yeux de leurs lunettes et montrent Saturne
 // 29.0 – 32.0  la page du sol se relève contre le ciel : chaque pièce se couche et s'aplatit quand la page la touche
-// 32.0 – 34.4  « Comment ça marche ? » : le principe, les chiffres, ce que la maquette déforme, les découvertes
-// 34.4 – 37.0  la couverture revient d'un seul geste → livre fermé, raccord avec t = 0
+// 31.6 – 39.4  « Comment ça marche ? » : on lit le principe, les chiffres, ce que la maquette déforme, les découvertes,
+//              page debout, de face
+// 39.4 – 42.4  coupe sur sa gravure, à plat en dessous : Huygens sous son parachute au-dessus de Titan
+// 42.8 – 45.4  la couverture revient d'un seul geste en ramassant les pages → livre fermé, raccord avec t = 0
 //
 // MICRO-ÉVÉNEMENTS : le planétaire qui tourne pendant la croisière ; le mât du magnétomètre qui se déplie après la Terre ;
 // Pan, la petite lune en forme de ravioli, qui fait le tour de la division d'Encke ; trois « rayons » sombres qui tournent
@@ -63,12 +66,12 @@ import {
   THREE, V3, TL, timeline, LOOK, seed, R, pick, clamp, lerp, prog, smooth, easeInOut, easeOut, spring, step12, cyc, osc, life, track, mod,
   world, G, TEX, paperSmoke, paperMat, foilMat, shade, jitter, flatPiece, cardPiece, shapeOf, shapeXZ, rect, circle, blob, symBlob, uvScale,
   group, onUpdate, dropIn, popUp, blockers, popupBook, groundPiece, groundAt, groundUnder, scatter, BOOK, hillLayers,
-  skyTheatre, hangOnSky, paperGlobe, bake, patches, rod, ribbon, tornPiece, litter, crumpleGeo, puppet, posePuppet, actor, run,
+  skyTheatre, hangOnSky, paperGlobe, bake, patches, rod, ribbon, tornPiece, litter, crumpleGeo, puppet, posePuppet, actor, run, bookShots,
 } from 'diorama';
 import meta from './diorama.json' with { type: 'json' };
 import { label, periwig, fallingCollar, jabot, spyglass } from './briques.js';
 
-timeline({ D: 38, slow: 1.6, press: [29, 32], close: [34.4, 37] });   // 38 s de scène jouées en 60,8 s
+timeline({ slow: 1.6, press: [29, 32] });   // la fin se calcule d'après le pressage : 46,4 s de scène jouées en 74,2 s
 seed(19971015);
 const TAU = Math.PI * 2, HP = Math.PI / 2, DEG = Math.PI / 180;
 
@@ -148,6 +151,7 @@ function emblemSaturn(c, cx, cy, r, col) {
 }
 popupBook({
   title: meta.titre, subtitle: meta.sousTitre,
+  intro: 'Sur une table d\'astronome, la sonde Cassini suit sa route dorée jusqu\'à Saturne, largue Huygens sur Titan, puis plonge dans la planète.',
   cloth: meta.livre.toile, gold: meta.livre.or, ground: '#1e2540', emblem: emblemSaturn, frontispiece: engraveSaturn,
   fin: {
     title: 'Comment ça marche ?',
@@ -538,7 +542,7 @@ moonOnRod(V3(5.0, .55, -.35), .085, drawIapetus, 11.25, { rot: .3 });
     flakes.push({ m, ph: i / N, j: (i % 4) - 1.5, a: R(-1, 1), b: R(-1, 1), sp: R(.8, 1.2), rot: R(2, 7) });
   }
   uvScale(1);
-  const CY = 34;
+  const CY = Math.round(TL.D * .9);   // une quarantaine de jets par boucle : la même cadence quelle que soit la durée
   onUpdate(t => {
     const on = t > 11.9 && t < TL.press[0];
     for (const f of flakes) {
@@ -862,12 +866,13 @@ cassini.g.userData.coulisses = { nom: 'Jean-Dominique Cassini', note: 'Habit rou
 huygens.g.userData.coulisses = { nom: 'Christiaan Huygens', note: 'Habit noir, rabat blanc à la hollandaise, perruque longue.' };
 sunCore.userData.coulisses = { nom: 'Le Soleil du planétaire', note: 'Colonne de laiton, globe imprimé, couronne de seize flammes de papier.' };
 
+const livre = bookShots();
 run({
   title: meta.titre, subtitle: meta.sousTitre,
   shots: [
-    { t: [0, 1.0], from: [[0.6, 10.6, 9.4], [0, 0, -.2]], to: [[0.6, 10.5, 9.5], [0, 0, -.25]], ease: x => x },
-    { t: [1.0, 3.2], from: [[0.6, 10.5, 9.5], [0, 0, -.25]], to: [[0.9, 8.8, 12.2], [0, .9, -.9]] },
-    { t: [3.2, 6.4], from: [[0.9, 8.8, 12.2], [0, .9, -.9]], to: [[0.4, 4.8, 11.4], [0, 1.9, -1.6]] },
+    // le livre (fermé, ouverture, introduction, double page qui se dresse ; page de fin, gravure, fermeture) est cadré
+    // par bookShots() ; les plans de la scène vont de livre.opening.at(-1).t[1] (6,4) à TL.read[0] (31,6)
+    ...livre.opening,
     // la carte, les orbites, le Soleil et le planétaire
     { t: [6.4, 9.0], from: [[-1.3, 2.9, 5.6], [-2.9, .3, .1]], to: [[-1.7, 2.5, 4.8], [-3.1, .3, .1]] },
     // Saturne se construit : globe, anneaux un à un, lunes
@@ -891,9 +896,8 @@ run({
     // les astronomes saluent
     { t: [28.45, 29.8], from: [[2.88, .25, 3.1], [2.7, .12, 2.33]], to: [[2.85, .24, 2.98], [2.7, .12, 2.33]] },
     // de profil : la page se relève et presse le décor
-    { t: [29.8, 32.2], from: [[9.6, 3.0, 1.2], [-.4, 1.2, -2.4]], to: [[10.4, 3.4, .2], [-.4, 1.5, -2.8]] },
-    // la page de fin, puis recul continu pendant que la couverture revient
-    { t: [32.2, 33.6], from: [[0.3, 4.4, 9.6], [0, 4.0, -4.4]], to: [[0.2, 4.6, 8.6], [0, 4.4, -4.6]] },
-    { t: [33.6, 38], from: [[0.2, 4.6, 8.6], [0, 4.4, -4.6]], to: [[0.6, 10.6, 9.4], [0, 0, -.2]] },
+    { t: [29.8, 31.6], from: [[9.6, 3.0, 1.2], [-.4, 1.2, -2.4]], to: [[10.4, 3.4, .2], [-.4, 1.5, -2.8]] },
+    // la page de fin, sa gravure, la couverture qui revient
+    ...livre.ending,
   ],
 });

@@ -15,9 +15,10 @@
 //  livre (≈ 0,15). Les couleurs des voitures Decauville, des bateaux et des pavillons ne sont pas documentées : elles sont
 //  choisies, pas affirmées.
 //
-// SYNOPSIS DE BOUCLE (36 s)
+// SYNOPSIS DE BOUCLE (44 s de scène, 70,4 s à l'écran avec TL.slow = 1,6)
 //  0.0 –  1.0  livre toilé bleu nuit, fermé, sous un projecteur : « Exposition universelle », la tour dorée en médaillon
-//  1.0 –  3.8  la couverture bascule ; la page de titre (plan gravé du Champ-de-Mars) tourne
+//  0.8 –  3.1  la couverture bascule ; la page de titre (plan gravé du Champ-de-Mars) tourne
+//  3.1 –  3.9  on lit l'introduction : la scène qu'on va voir, en une phrase
 //  3.9 –  5.9  la double page se dresse : ciel d'été imprimé, pelouse du Champ-de-Mars collée sur la page
 //  5.6 – 14.5  CONSTRUCTION
 //    5.9  la couche de gravier des allées tombe ;  6.3 les parterres déchirés et les haies se posent
@@ -38,8 +39,9 @@
 //         en couleurs, les fenêtres des restaurants s'éclairent, la foule applaudit
 //   23.4 – 26.3  le ballon redescend ;  25.6 – 27.4 les lumières s'éteignent, le jour revient
 // 27.0 – 30.0  la page du sol se relève contre le ciel : la tour se couche, tout s'aplatit
-// 30.0 – 32.4  épilogue : 32 millions d'entrées, la tour sauvée par la science, Eiffel et ses 1 710 marches
-// 32.4 – 35.0  la couverture revient en ramassant les pages → livre fermé
+// 29.6 – 37.0  on lit la page de fin, debout : 32 millions d'entrées, la tour sauvée par la science, Eiffel et ses 1 710 marches
+// 37.0 – 40.0  sa gravure, à plat : la tour
+// 40.4 – 43.0  la couverture revient en ramassant les pages → livre fermé (jusqu'à 44)
 //
 // MICRO-ÉVÉNEMENTS : le peintre qui boude la tour devant son chevalet (la « protestation des artistes » de 1887),
 // la fillette au cerceau poursuivie par un chien, les pigeons en origami qui tournent autour de la tour, la fumée des
@@ -50,11 +52,11 @@ import {
   world, G, BOOK, paperMat, shade, jitter, flatPiece, cardPiece, shapeOf, rect, circle, blob, uvScale, glowMat,
   group, onUpdate, dropIn, blockers, popupBook, groundPiece, groundAt, foldHouse, grassTuft, scatter, makeHinge, hillLayers,
   ribbon, skyTheatre, paperSmoke, bake, patches, footprints, rod, curvedCard, tornPiece, litter, ripples, paperFlag, origamiBird,
-  puppet, actor, posePuppet, popTree, crumpleGeo, rule, run,
+  puppet, actor, posePuppet, popTree, crumpleGeo, rule, run, bookShots,
 } from 'diorama';   // le moteur, dans la version fixée par la fiche (champ « moteur »)
 import meta from './diorama.json' with { type: 'json' };   // la fiche du diorama : titre et couleurs du livre (lue aussi par l'étagère)
 
-timeline({ D: 36 });
+timeline({});              // chronologie par défaut du livre : 44 s de scène, jouée TL.slow = 1,6 fois plus lentement → 70,4 s
 seed(18890506);
 
 // ---------------------------------------------------------------- outils
@@ -220,6 +222,7 @@ function emblemTower(c, cx, cy, r, col) {
 }
 popupBook({
   title: meta.titre, subtitle: meta.sousTitre,
+  intro: 'Un soir d\'été, le Champ-de-Mars vu du Trocadéro : la tour Eiffel monte tronçon par tronçon, puis la nuit tombe et la fontaine s\'illumine.',
   cloth: meta.livre.toile, gold: meta.livre.or, ground: '#a9b57a', emblem: emblemTower, frontispiece: engravePlan,
   epilogue: {
     title: 'Épilogue',
@@ -993,27 +996,31 @@ const look = t => {
 tower.userData.coulisses = { nom: 'La tour de 300 mètres', note: 'Piliers en tronçons de carte ajourée, emboîtés, trois plates-formes, campanile et tricolore.' };
 train[0].g.userData.coulisses = { nom: 'La locomotive Decauville', note: 'Chaudière en tube vert bagué de laiton, roues rouges, cheminée noire : la voie de 60.', t: 20 };
 boats[0].g.userData.coulisses = { nom: 'Le vapeur de la Seine', note: 'Coque en carte, cabine aux hublots qui s’allument, cheminée cerclée de rouge.' };
+const livre = bookShots();
 run({
   title: meta.titre, subtitle: meta.sousTitre,
   look,
-  camera: [
-    [0.0, [0.6, 10.6, 9.4], [0, 0, -.2]],              // le livre fermé : titre et médaillon dorés
-    [0.9, [0.6, 10.3, 9.6], [0, 0, -.3]],
-    [2.4, [1.3, 7.4, 13.2], [0, 1.8, -1.2]],           // la couverture bascule
-    [3.6, [0.7, 8.4, 9.6], [0, .2, -.6]],              // le plan gravé du Champ-de-Mars
-    [5.6, [0.5, 5.4, 12.6], [0, 2.4, -1.6]],           // la double page se dresse
-    [8.2, [-.4, 4.3, 9.6], [-.2, .5, -1.3]],           // lente poussée : gravier, parterres, Seine, palais, dôme
-    [11.0, [-1.5, 2.9, 7.4], [0, .8, .1]],             // les piliers montent
-    [13.8, [-.3, 2.3, 6.8], [0, 1.5, .8]],             // le fût descend, le drapeau
-    [16.6, [-1.0, .8, 4.3], [-.1, .6, 1.4]],        // on descend au ras du quai, la tour en contre-plongée
-    [18.6, [.55, .52, 3.85], [.95, .2, 2.65]],         // glissement latéral : le petit train à la halte
-    [22.0, [1.45, 1.15, 2.6], [0, .35, -1.5]],         // entre les piliers, l'allée et la fontaine au crépuscule
-    [24.3, [1.25, 1.25, 2.3], [0, .45, -1.7]],         // tenu : la fontaine s'illumine, les lampes
-    [26.6, [2.0, 2.0, 4.9], [0, 1.4, .3]],             // recul lent : la tour, le phare, les projecteurs
-    [28.6, [10.2, 3.2, .6], [-.4, 1.3, -2.6]],         // de profil : la page se relève, la tour se couche
-    [30.6, [0.3, 4.4, 9.4], [0, 4.0, -4.4]],           // l'épilogue
-    [32.2, [0.2, 4.6, 8.2], [0, 4.4, -4.6]],
-    [34.0, [1.2, 8.6, 13.4], [0, 1.6, -1.0]],          // la couverture revient
-    [35.4, [0.6, 10.6, 9.4], [0, 0, -.2]],             // livre fermé
+  // découpage en plans (temps de la scène ; joué TL.slow fois plus lentement). Un plan = un seul mouvement lent.
+  // Plans enchaînés : `from` reprend le `to` précédent ; sinon c'est une coupe franche.
+  // le livre (fermé, ouverture, introduction, double page qui se dresse ; page de fin, gravure, fermeture) est cadré
+  // par bookShots() ; les plans de la scène vont de livre.opening.at(-1).t[1] (6,4) à TL.read[0] (29,6)
+  shots: [
+    ...livre.opening,
+    // lente poussée : gravier, parterres, Seine, palais, dôme
+    { t: [6.4, 9.6], from: livre.opening.at(-1).to, to: [[-.4, 4.3, 9.6], [-.2, .5, -1.3]] },
+    // coupe : les piliers montent, le fût descend, le drapeau
+    { t: [9.6, 13.8], from: [[-1.5, 2.9, 7.4], [0, .8, .1]], to: [[-.3, 2.3, 6.8], [0, 1.5, .8]] },
+    // on descend au ras du quai, la tour en contre-plongée
+    { t: [13.8, 16.6], from: [[-.3, 2.3, 6.8], [0, 1.5, .8]], to: [[-1.0, .8, 4.3], [-.1, .6, 1.4]] },
+    // coupe : glissement latéral, le petit train arrive à la halte de la tour
+    { t: [16.6, 21.6], from: [[.35, .56, 3.95], [.85, .2, 2.65]], to: [[.6, .5, 3.8], [.95, .2, 2.65]] },
+    // coupe : entre les piliers, l'allée et la fontaine ; la nuit tombe, la fontaine s'illumine, les lampes
+    { t: [21.6, 25.0], from: [[1.45, 1.15, 2.6], [0, .35, -1.5]], to: [[1.25, 1.25, 2.3], [0, .45, -1.7]] },
+    // recul lent : la tour, le phare, les projecteurs, puis le jour revient
+    { t: [25.0, 27.4], from: [[1.25, 1.25, 2.3], [0, .45, -1.7]], to: [[2.0, 2.0, 4.9], [0, 1.4, .3]] },
+    // coupe : de profil, la page se relève, la tour se couche
+    { t: [27.4, 29.6], from: [[10.2, 3.2, .6], [-.4, 1.3, -2.6]], to: [[10.6, 3.4, .1], [-.4, 1.5, -2.8]] },
+    // la page de fin, sa gravure, la couverture qui revient
+    ...livre.ending,
   ],
 });

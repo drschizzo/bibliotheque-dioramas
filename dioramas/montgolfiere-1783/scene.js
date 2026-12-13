@@ -26,10 +26,11 @@
 //  Libertés de maquette (non documentées) : couleur des tentures du théâtre, couleurs des habits de cour,
 //  distances compressées (le bois de Vaucresson est ramené au bord de la page), nombre de gardes.
 //
-// SYNOPSIS DE BOUCLE (36 s de scène, 57,6 s à l'écran avec TL.slow = 1,6)
-//  0.0 –  1.0  livre toilé bleu roi, fermé, sous le projecteur : titre et ballon frappés à l'or
-//  1.0 –  3.8  la couverture bascule (papier marbré) ; la page de titre tourne : plan gravé du château,
+// SYNOPSIS DE BOUCLE (44 s de scène, 70,4 s à l'écran avec TL.slow = 1,6)
+//  0.0 –  0.8  livre toilé bleu roi, fermé, sous le projecteur : titre et ballon frappés à l'or
+//  0.8 –  3.1  la couverture bascule (papier marbré) ; la page de titre tourne : plan gravé du château,
 //              de ses cours, de la patte-d'oie et du trajet jusqu'au bois de Vaucresson
+//  3.1 –  4.4  on lit l'introduction : ce qu'on va voir, en deux phrases
 //  3.9 –  5.9  la double page se dresse : ciel de septembre imprimé, la cour collée sur la page du sol
 //  5.6 – 14.5  construction, en cascade :
 //              5.6 la seconde couche (le pavé de la cour) se pose · 6.0 le pavé se dessine en rayonnant depuis
@@ -47,8 +48,9 @@
 //              station, course horizontale, descente vers le bois ; la cage heurte la meule, la corde casse,
 //              le ballon se pose et s'affaisse contre le petit chêne ; Pilâtre de Rozier accourt
 // 27.0 – 30.0  la page du sol se relève contre le ciel : chaque pièce se couche et s'aplatit au contact
-// 30.0 – 32.4  épilogue (atterrissage, sort des animaux, vol humain du 21 novembre) et sa gravure
-// 32.4 – 35.0  la couverture revient d'un seul geste → livre fermé, raccord avec t = 0
+// 29.6 – 37.0  épilogue : on lit le texte (atterrissage, sort des animaux, vol humain du 21 novembre), page debout
+// 37.0 – 40.0  coupe sur sa gravure, à plat en dessous : l'atterrissage dans le bois et sa légende
+// 40.4 – 43.0  la couverture revient d'un seul geste en ramassant les pages → livre fermé, raccord avec t = 0
 //
 // MICRO-ÉVÉNEMENTS : le coup de patte du mouton au coq (documenté) · les pigeons en origami qui s'envolent des
 // toits au premier coup · le chien qui détale devant la batterie · un enfant sur les épaules de son père ·
@@ -59,17 +61,17 @@
 // château qui se plie · le théâtre se monte · les gardes et la cour se lèvent · la batterie (1er coup) ·
 // gros plan sur la cage (mouton, coq) · grue le long du ballon gonflé (2e coup) · contre-plongée de l'envol ·
 // travelling dans le ciel · contrechamp dans le bois (atterrissage) · Pilâtre et la cage · profil du pressage ·
-// épilogue · recul final.
+// page de fin, gravure, recul final (ouverture et fin cadrées par bookShots).
 import {
   THREE, V3, TL, timeline, LOOK, seed, R, pick, clamp, lerp, prog, smooth, easeInOut, easeOut, spring, step12, cyc, osc, life, track,
   world, G, paperMat, foilMat, shade, jitter, flatPiece, cardPiece, shapeOf, shapeXZ, rect, circle, blob, symBlob, zigzag, uvScale,
   group, onUpdate, dropIn, blockers, popupBook, groundPiece, contourHill, groundAt, hillLayers, foldHouse, popTree, grassTuft, scatter,
   ribbon, skyTheatre, paperSmoke, bake, rod, tornPiece, litter, makeHinge, origamiBird, puppet, actor, posePuppet, run, TEX,
-  rule, crumpleGeo, liveRope, barnAnimal,
+  rule, crumpleGeo, liveRope, barnAnimal, bookShots,
 } from 'diorama';   // le moteur, dans la version fixée par la fiche (champ « moteur »)
 import meta from './diorama.json' with { type: 'json' };   // la fiche du diorama : titre et couleurs du livre (lue aussi par l'étagère)
 
-timeline({ D: 36 });
+timeline({});   // chronologie par défaut du livre (voir TL dans engine.js) : 44 s, jouée TL.slow = 1,6 fois plus lentement → 70,4 s
 seed(17830919);
 
 const AZUR = '#2f62a8', GOLD = '#d9b04a', INKB = '#2a211b';
@@ -153,6 +155,8 @@ function engraveLanding(c, x, y, w, h, ink) {          // la montgolfière posé
 }
 popupBook({
   title: meta.titre, subtitle: meta.sousTitre,
+  // la page lue juste avant que la double page ne se dresse : ce qu'on va voir (140 signes au plus)
+  intro: 'Sous les yeux du roi, Étienne de Montgolfier gonfle au feu de paille un ballon qui s’envole avec un mouton, un canard et un coq.',
   cloth: meta.livre.toile, gold: meta.livre.or, ground: '#cfc39a', emblem: emblemBalloon, frontispiece: engravePlan,
   epilogue: {
     title: 'Épilogue',
@@ -915,20 +919,20 @@ for (let i = 0; i < 4; i++) {
 // ================================================================ lumière : début d'après-midi de septembre
 Object.assign(LOOK, { key: '#fff1da', keyDir: [-4.5, 9.0, 5.5], hemi: '#d6e2f0', rim: '#c4d6ff', bg: '#15120f', keyI: 4.7, hemiI: .5, rimI: .9, glow: .2 });
 
-// ================================================================ caméra
-const CAM_OPEN = [[0.6, 10.6, 9.4], [0, 0, -.2]];
 // ---------------------------------------------------------------- l'envers du décor : pièces montrées dans l'atelier (./diorama coulisses)
 bal.userData.coulisses = { nom: 'Le Réveillon', note: 'Enveloppe tournée en fuseaux bleus et or, posée gonflée juste avant le départ.', t: 20.6 };
 cage.userData.coulisses = { nom: 'La cage d’osier et ses passagers', note: 'Le mouton, le coq et le canard : les premiers voyageurs aériens.', t: 20.6 };
 stage.userData.coulisses = { nom: 'Le théâtre octogone', note: 'L’estrade et ses tentures, d’où s’élève le ballon.' };
 gunner.g.userData.coulisses = { nom: 'Le canonnier', note: 'Pantin en tricorne, son boutefeu à la main.' };
 
+// ================================================================ caméra
+// le livre (fermé, ouverture, introduction, double page qui se dresse ; page de fin, gravure, fermeture) est cadré
+// par bookShots() ; les plans de la scène vont de livre.opening.at(-1).t[1] (6,4) à TL.read[0] (29,6)
+const livre = bookShots();
 run({
   title: meta.titre, subtitle: meta.sousTitre,
   shots: [
-    { t: [0, 1.0], from: CAM_OPEN, to: [[0.6, 10.5, 9.5], [0, 0, -.25]], ease: x => x },
-    { t: [1.0, 3.2], from: [[0.6, 10.5, 9.5], [0, 0, -.25]], to: [[0.9, 8.8, 12.2], [0, .9, -.9]] },
-    { t: [3.2, 6.4], from: [[0.9, 8.8, 12.2], [0, .9, -.9]], to: [[0.4, 4.8, 12.0], [0, 2.3, -1.7]] },
+    ...livre.opening,
     // le château se plie
     { t: [6.4, 9.6], from: [[0.3, 3.2, 6.6], [0, .5, -2.1]], to: [[0.1, 2.5, 5.2], [0, .5, -2.2]] },
     // le théâtre se monte, les mâts se dressent, l'enveloppe tombe
@@ -950,9 +954,8 @@ run({
     // Pilâtre de Rozier arrive à la cage
     { t: [26.3, 27.6], from: [[3.5, .84, 1.42], [4.05, .08, .42]], to: [[3.45, .78, 1.34], [4.05, .08, .42]] },
     // de profil, la page se relève et presse le décor
-    { t: [27.6, 29.8], from: [[10.2, 3.2, .6], [-.4, 1.3, -2.6]], to: [[10.6, 3.4, .1], [-.4, 1.5, -2.8]] },
-    // l'épilogue, puis un recul continu pendant que la couverture revient
-    { t: [29.8, 31.8], from: [[0.3, 4.4, 9.6], [0, 4.0, -4.4]], to: [[0.2, 4.6, 8.4], [0, 4.4, -4.6]] },
-    { t: [31.8, 36], from: [[0.2, 4.6, 8.4], [0, 4.4, -4.6]], to: CAM_OPEN },
+    { t: [27.6, 29.6], from: [[10.2, 3.2, .6], [-.4, 1.3, -2.6]], to: [[10.6, 3.4, .1], [-.4, 1.5, -2.8]] },
+    // la page de fin, sa gravure, la couverture qui revient
+    ...livre.ending,
   ],
 });

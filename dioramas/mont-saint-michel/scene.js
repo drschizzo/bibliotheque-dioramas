@@ -2,9 +2,10 @@
 // Le chœur flamboyant de l'abbatiale vient d'être achevé (1521) ; les Michelettes, bombardes anglaises de 1434, gardent
 // l'entrée ; les miquelots traversent les grèves à marée basse derrière leur guide.
 //
-// SYNOPSIS DE BOUCLE (36 s de scène, 57,6 s à l'écran avec TL.slow = 1,6)
-//  0.0 –  1.0  un livre toilé bleu nuit, fermé, sous un projecteur : titre doré et médaillon du Mont
-//  1.0 –  3.8  la couverture bascule ; la page de titre (carte gravée de la baie d'après Nicolas de Fer) tourne
+// SYNOPSIS DE BOUCLE (44 s de scène, 70,4 s à l'écran avec TL.slow = 1,6)
+//  0.0 –  0.8  un livre toilé bleu nuit, fermé, sous un projecteur : titre doré et médaillon du Mont
+//  0.8 –  3.1  la couverture bascule ; la page de titre (carte gravée de la baie d'après Nicolas de Fer) tourne
+//  3.1 –  4.4  on lit l'introduction : ce qu'on va voir, en deux phrases
 //  3.9 –  5.9  la double page se dresse : le ciel d'après-midi imprimé, la grève collée sur la page du sol
 //  5.6 – 14.0  construction :
 //              5.8  la seconde couche de grève tombe, puis le collage de sables et les rides
@@ -27,8 +28,9 @@
 //             24.0  les deux bras de mer se rejoignent devant la porte : le mont redevient une île
 //             24.5  coucher du soleil ; la herse descend ; les fenêtres du village et le chevet s'allument
 // 27.0 – 30.0  la page du sol se relève contre le ciel : chaque pièce se couche et s'aplatit quand la page la touche
-// 30.0 – 32.4  page de fin : « Le saviez-vous ? » et la gravure du Mont à marée haute
-// 32.4 – 35.0  la couverture revient d'un seul geste → livre fermé, raccord avec t = 0
+// 29.6 – 37.0  « Le saviez-vous ? » : on lit le texte (marées, Michelettes, chœur flamboyant), page debout, de face
+// 37.0 – 40.0  coupe sur sa gravure, à plat en dessous : la gravure du Mont à marée haute et sa légende
+// 40.4 – 43.0  la couverture revient d'un seul geste en ramassant les pages → livre fermé, raccord avec t = 0
 //
 // MICRO-ÉVÉNEMENTS : la herse qui monte puis descend, le guide qui sonde le sable de son bâton, le cheval bâté,
 // l'enfant qui ramasse des coquilles et doit courir, le chien du berger qui aboie contre la mer, les mouettes autour
@@ -50,7 +52,7 @@ import {
   scene, world, G, paperMat, shade, jitter, flatPiece, cardPiece, shapeOf, shapeXZ, rect, circle, symBlob, blob, uvScale,
   group, onUpdate, dropIn, popUp, blockers, popupBook, groundPiece, contourHill, groundAt, groundUnder, hillLayers, foldedPeak, grassTuft, scatter,
   ribbon, skyTheatre, paperSmoke, bake, patches, footprints, rod, tornPiece, litter, ripples, paperFlag, origamiBird, puppet, actor, posePuppet,
-  barnAnimal, rule, compassRose, glowMat, popTree, run,
+  barnAnimal, rule, compassRose, glowMat, popTree, run, bookShots,
 } from 'diorama';
 import {
   GRANITE, hingeUp, onCard, wallRun, roundTower, batisse, colombage, lancet, archShape, apse, flyingButtress, portcullis,
@@ -58,7 +60,7 @@ import {
 } from './briques.js';
 import meta from './diorama.json' with { type: 'json' };
 
-timeline({ D: 36 });
+timeline({});   // chronologie par défaut du livre (voir TL dans engine.js) : 44 s, jouée TL.slow = 1,6 fois plus lentement → 70,4 s
 seed(15301);
 
 const mixHex = (a, b, u) => '#' + new THREE.Color(a).lerp(new THREE.Color(b), clamp(u)).getHexString();
@@ -130,6 +132,8 @@ function emblemMont(c, cx, cy, r, col) {               // médaillon : le Mont s
 }
 popupBook({
   title: meta.titre, subtitle: meta.sousTitre,
+  // la page lue juste avant que la double page ne se dresse : ce qu'on va voir (140 signes au plus)
+  intro: "Vers 1530, à marée basse, des pèlerins traversent les grèves vers le Mont. Puis la mer monte et l'encercle au coucher du soleil.",
   cloth: meta.livre.toile, gold: meta.livre.or, ground: '#d5c49c', emblem: emblemMont, frontispiece: engraveBay,
   fin: {
     title: 'Le saviez-vous ?',
@@ -718,13 +722,14 @@ houses[0].b.g.userData.coulisses = { nom: 'Une maison de la Grande Rue', note: '
 
 // ---------------------------------------------------------------- caméra
 const gx = GATE.x, gz = GATE.z;
+// le livre (fermé, ouverture, introduction, double page qui se dresse ; page de fin, gravure, fermeture) est cadré
+// par bookShots() ; les plans de la scène vont de livre.opening.at(-1).t[1] (6,4) à TL.read[0] (29,6)
+const livre = bookShots();
 run({
   title: meta.titre, subtitle: meta.sousTitre, look: lookAt,
   shots: [
-    { t: [0, 1.0], from: [[0.6, 10.6, 9.4], [0, 0, -.2]], to: [[0.6, 10.5, 9.5], [0, 0, -.25]], ease: x => x },        // livre fermé : le titre doré
-    { t: [1.0, 3.2], from: [[0.6, 10.5, 9.5], [0, 0, -.25]], to: [[0.9, 8.8, 12.2], [0, .9, -.9]] },                 // recul : la couverture se dresse
-    { t: [3.2, 6.4], from: [[0.9, 8.8, 12.2], [0, .9, -.9]], to: [[0.4, 4.8, 12.0], [0, 2.3, -1.7]] },               // la page de titre, puis la double page
-    { t: [6.4, 9.0], from: [[0.4, 4.8, 12.0], [0, 2.3, -1.7]], to: [[0.5, 3.4, 8.6], [0.3, .7, -1.2]] },             // lente avancée : le rocher monte, la mer se déroule
+    ...livre.opening,
+    { t: [6.4, 9.0], from: livre.opening.at(-1).to, to: [[0.5, 3.4, 8.6], [0.3, .7, -1.2]] },             // lente avancée : le rocher monte, la mer se déroule
     // coupe : les remparts se dressent, les tours se referment, la porte
     { t: [9.0, 11.2], from: [[-2.3, 1.05, 2.5], [-.3, .25, -.1]], to: [[-2.12, .98, 2.3], [-.3, .25, -.15]] },
     // coupe : l'abbaye s'assemble, la flèche tombe sur la tour
@@ -742,9 +747,8 @@ run({
     // coupe : le mont est une île, le soleil se couche, les fenêtres s'allument
     { t: [25.8, 27.3], from: [[1.1, 2.7, 6.2], [.4, .8, -.9]], to: [[1.02, 2.58, 5.85], [.4, .8, -.9]] },
     // coupe : de profil, la page se relève et presse le mont
-    { t: [27.3, 29.8], from: [[10.2, 3.2, .6], [-.4, 1.3, -2.6]], to: [[10.6, 3.4, .1], [-.4, 1.5, -2.8]] },
-    // coupe : la page de fin, puis un recul continu pendant que la couverture revient
-    { t: [29.8, 31.8], from: [[0.3, 4.4, 9.6], [0, 4.0, -4.4]], to: [[0.2, 4.6, 8.4], [0, 4.4, -4.6]] },
-    { t: [31.8, 36], from: [[0.2, 4.6, 8.4], [0, 4.4, -4.6]], to: [[0.6, 10.6, 9.4], [0, 0, -.2]] },
+    { t: [27.3, 29.6], from: [[10.2, 3.2, .6], [-.4, 1.3, -2.6]], to: [[10.6, 3.4, .1], [-.4, 1.5, -2.8]] },
+    // la page de fin, sa gravure, la couverture qui revient
+    ...livre.ending,
   ],
 });
