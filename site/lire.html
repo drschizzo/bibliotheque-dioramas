@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Dioramas en papier</title>
 <link rel="icon" href="data:,">
+<link rel="stylesheet" href="./etagere/chargement.css">
 <style>
 :root { --or: #d8b25c; --or-clair: #f0d79a; --encre: #efe4cc; --encre-2: #b9ab8e; --serif: 'Iowan Old Style', 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, serif; }
 html, body { margin: 0; height: 100%; background: #0b0a09; overflow: hidden; font-family: var(--serif); color: var(--encre); }
@@ -19,29 +20,51 @@ nav a:hover { color: var(--or-clair); }
 .langues button { background: none; border: 0; color: var(--encre-2); font: 12px var(--serif); letter-spacing: .14em; cursor: pointer; padding: 2px 6px; opacity: .7; }
 .langues button + button { border-left: 1px solid rgba(216,178,92,.3); }
 .langues button.actif { color: var(--or-clair); opacity: 1; }
-#absent { position: fixed; inset: 0; display: none; place-items: center; font-style: italic; color: var(--encre-2); }
+#absent { position: fixed; inset: 0; display: none; place-items: center; font-style: italic; color: var(--encre-2); z-index: 11; background: #0b0a09; }
+#noir { z-index: 1; }
 </style>
 </head>
 <body data-page="lire">
 <nav><a href="./" data-t="retour">← La bibliothèque</a><div class="langues" data-langues></div></nav>
+<div id="noir" class="chargement" role="status">
+  <div class="feuilleter" aria-hidden="true"><i class="g"></i><i class="d"></i><i class="f"></i><i class="f f2"></i><i class="f f3"></i></div>
+  <p class="msg" data-t="deplie">Le décor se déplie…</p>
+  <p class="titre"></p>
+  <div class="filet indetermine"><b></b></div>
+</div>
 <div id="absent"><p><span data-t="lireIntrouvable">Ce diorama n’existe pas dans la bibliothèque.</span> <a href="./" data-t="retour" style="color:var(--or)">← La bibliothèque</a></p></div>
 <script type="module">
 import { t, tr, traduirePage } from './etagere/langues.js';
 traduirePage();
-const id = new URLSearchParams(location.search).get('id');
-const cat = await (await fetch('catalogue.json', { cache: 'no-cache' })).json();
-const d = cat.livres.find(b => b.id === id);          // seulement un livre du catalogue : jamais une adresse venue de l'URL
-if (!d) document.getElementById('absent').style.display = 'grid';
-else {
-  document.title = `${tr(d, 'titre')} — ${t.marque}`;
-  const f = document.createElement('iframe');
+// Le diorama tourne dans une iframe isolée ; l'écran de chargement reste par-dessus jusqu'à ce qu'il annonce sa première
+// image (postMessage { diorama: 'pret' }). L'iframe part tout de suite, sans attendre le catalogue : l'identifiant est
+// réduit à un nom de dossier (lettres, chiffres, tirets), donc l'adresse reste dans dioramas/ ; le catalogue vérifie
+// ensuite que le livre existe et donne son titre.
+const id = new URLSearchParams(location.search).get('id') || '';
+const noir = document.getElementById('noir'), absent = () => { document.getElementById('absent').style.display = 'grid'; noir.classList.add('leve'); f?.remove(); };
+let f = null;
+if (/^[a-z0-9][a-z0-9-]{0,80}$/.test(id)) {
+  f = document.createElement('iframe');
   f.setAttribute('sandbox', 'allow-scripts');
   f.setAttribute('allow', 'fullscreen');
   f.setAttribute('referrerpolicy', 'no-referrer');
-  f.title = tr(d, 'titre');
-  f.src = `dioramas/${encodeURIComponent(d.id)}/`;
-  f.addEventListener('load', () => f.focus());
+  f.src = `dioramas/${id}/`;
+  addEventListener('message', e => {
+    if (e.source !== f.contentWindow) return;
+    if (e.data?.diorama === 'pret') { noir.classList.add('leve'); f.focus(); }
+    if (e.data?.diorama === 'erreur') { noir.querySelector('.msg').textContent = t.echec; noir.querySelector('.filet').style.visibility = 'hidden'; }
+  });
+  // filet de sécurité : la scène se construit pendant l'exécution des modules, donc avant l'événement load de l'iframe
+  f.addEventListener('load', () => setTimeout(() => noir.classList.add('leve'), 2500));
   document.body.prepend(f);
+}
+const cat = await fetch('catalogue.json', { cache: 'no-cache' }).then(r => r.json()).catch(() => null);
+const d = cat?.livres.find(b => b.id === id);          // seulement un livre du catalogue
+if (!d || !f) absent();
+else {
+  document.title = `${tr(d, 'titre')} — ${t.marque}`;
+  f.title = tr(d, 'titre');
+  noir.querySelector('.titre').textContent = tr(d, 'titre');
 }
 </script>
 </body>

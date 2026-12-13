@@ -56,7 +56,7 @@ for (const id of fs.readdirSync(path.join(ici, 'dioramas')).sort()) {
   const dm = path.join(out, 'moteur/versions', fiche.moteur);
   if (!fs.existsSync(dm)) { fs.mkdirSync(dm, { recursive: true }); fs.copyFileSync(path.join(atelier, 'moteur/versions', fiche.moteur, 'engine.js'), path.join(dm, 'engine.js')); }
   const dd = path.join(out, 'dioramas', id); copie(dir, dd);
-  fs.writeFileSync(path.join(dd, 'index.html'), pageLecteur(fiche, { three: `../../vendor/three@${v3}`, central: true }));
+  fs.writeFileSync(path.join(dd, 'index.html'), pageLecteur(fiche, { three: `../../vendor/three@${v3}`, threeDir: path.join(out, 'vendor', `three@${v3}`), central: true }));
   const infos = JSON.parse(fs.readFileSync(path.join(dir, 'apercu/infos.json'), 'utf8'));
   const img = n => `dioramas/${id}/apercu/${n}`;
   const { $schema, ...publique } = fiche;
