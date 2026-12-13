@@ -1,7 +1,7 @@
 {
   "$schema": "../../schema/diorama.schema.json",
   "id": "grand-canyon",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "titre": "Le Grand Canyon",
   "sousTitre": "Desert View, rive sud — une journée d'été",
   "famille": "lieu",
@@ -12,7 +12,7 @@
   "auteur": "drschizzo",
   "licence": "MIT",
   "langue": "fr",
-  "moteur": "1.1.0",
+  "moteur": "1.1.1",
   "livre": {
     "toile": "#5e2a1e",
     "or": "#d9b468"

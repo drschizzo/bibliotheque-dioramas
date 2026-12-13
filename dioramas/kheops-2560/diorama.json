@@ -1,7 +1,7 @@
 {
   "$schema": "../../schema/diorama.schema.json",
   "id": "kheops-2560",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "titre": "La Grande Pyramide",
   "sousTitre": "Le chantier de Khéops — Gizeh, vers 2560 av. J.-C.",
   "famille": "evenement",
@@ -12,7 +12,7 @@
   "auteur": "drschizzo",
   "licence": "MIT",
   "langue": "fr",
-  "moteur": "1.1.0",
+  "moteur": "1.1.1",
   "livre": {
     "toile": "#1f3b4a",
     "or": "#d9b65e"
