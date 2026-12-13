@@ -1,0 +1,43 @@
+{
+  "$schema": "../../schema/diorama.schema.json",
+  "id": "mont-saint-michel",
+  "version": "1.0.0",
+  "titre": "Le Mont-Saint-Michel",
+  "sousTitre": "La marée montante, un soir de pèlerinage — vers 1530",
+  "famille": "lieu",
+  "date": "Vers 1530",
+  "annee": 1530,
+  "lieu": "Le Mont-Saint-Michel, baie du Mont-Saint-Michel, Normandie",
+  "resume": "Le rocher de granit monte couche par couche au milieu des grèves ; les remparts et leurs tours se dressent, le village à colombages se plie maison par maison et l'abbaye s'assemble jusqu'à sa flèche. À marée basse, une file de pèlerins quitte la croix du rivage derrière leur guide ; puis la mer se déroule autour du mont, les barques échouées se redressent, les derniers miquelots courent vers la porte et, au coucher du soleil, le mont redevient une île où les fenêtres s'allument.",
+  "auteur": "drschizzo",
+  "licence": "MIT",
+  "langue": "fr",
+  "moteur": "1.0.0",
+  "livre": {
+    "toile": "#1f2d48",
+    "or": "#d8b866"
+  },
+  "affiche": {
+    "t": 42.5
+  },
+  "traductions": {
+    "en": {
+      "titre": "Mont-Saint-Michel",
+      "sousTitre": "The rising tide, on a pilgrimage evening — around 1530",
+      "resume": "The granite rock rises layer by layer from the sands; the ramparts and their towers stand up, the half-timbered village folds house by house and the abbey assembles itself up to its spire. At low tide, a line of pilgrims leaves the shore cross behind their guide; then the sea unrolls around the mount, the stranded boats right themselves, the last pilgrims run for the gate and, at sunset, the mount becomes an island again as its windows light up.",
+      "date": "Around 1530",
+      "lieu": "Mont-Saint-Michel, Bay of Mont-Saint-Michel, Normandy",
+      "tags": ["Normandy", "abbey", "tide", "pilgrimage", "Middle Ages", "Renaissance", "island", "ramparts"]
+    }
+  },
+  "tags": ["Normandie", "abbaye", "marée", "pèlerinage", "Moyen Âge", "Renaissance", "île", "remparts"],
+  "sources": [
+    "Frères de Limbourg, « Saint Michel combattant le dragon » (le Mont, Tombelaine et les grèves), Très Riches Heures du duc de Berry, f. 195r, vers 1411-1416, musée Condé, Chantilly : https://commons.wikimedia.org/wiki/File:Folio_195r_-_The_Mass_of_Saint_Michael.jpg",
+    "Nicolas de Fer et A. Coquart, « Isle, rocher, ville, château et abbaye du Mont St Michel », gravure aquarellée, 1705 : https://commons.wikimedia.org/wiki/File:Situé_aux_confins_de_Normandie_et_de_Bretagne,_gravure_aquarellée,_1705.jpg",
+    "« L'arrivée des pèlerins au Mont-Saint-Michel », miniature, vers 1455-1457 : https://commons.wikimedia.org/wiki/File:L'arrivée_des_pèlerins_au_Mont_Saint-Michel.png",
+    "Larousse, « Le Mont-Saint-Michel » (chœur roman effondré en 1421, chœur flamboyant 1446-1521, la Merveille) : https://www.larousse.fr/encyclopedie/ville/Le_Mont-Saint-Michel_50116/133946",
+    "Office de tourisme du Mont-Saint-Michel, histoire et Michelettes (bombardes anglaises de 1434) : https://ot-montsaintmichel.com/en/?p=72",
+    "Préfecture de Normandie, fiche « Baie du Mont-Saint-Michel » (marnage) : https://www.normandie.developpement-durable.gouv.fr/IMG/pdf/202010130_fiche_baie-du-mont-v12.pdf",
+    "Le Figaro Nautisme, « Baie du Mont-Saint-Michel : naviguer au rythme des marées » : https://figaronautisme.meteoconsult.fr/actus-nautisme-escales/2025-06-25/79032-baie-du-mont-saint-michel-naviguer-au-rythme-des-marees"
+  ]
+}
