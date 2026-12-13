@@ -30,6 +30,8 @@ nav .mode:hover { color: var(--or-clair); }
   color: var(--encre); background: rgba(8,6,4,.78); border: 1px solid rgba(216,178,92,.3); border-radius: 10px; padding: 9px 14px; transition: opacity 1s; pointer-events: none; }
 nav .langues { flex-shrink: 0; flex-wrap: nowrap; }
 @media (pointer: coarse) { nav { opacity: .8; } }
+/* écran étroit : le titre du livre occupe le haut, le bandeau descend juste au-dessus du lecteur */
+@media (max-width: 700px) { nav { top: auto; bottom: calc(62px + env(safe-area-inset-bottom)); } }
 </style>
 </head>
 <body data-page="lire">

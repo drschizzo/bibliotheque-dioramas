@@ -1,7 +1,7 @@
 {
   "$schema": "../../schema/diorama.schema.json",
   "id": "machu-picchu",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "titre": "Machu Picchu",
   "sousTitre": "Le domaine de Pachacuti — un matin de solstice, vers 1460",
   "famille": "lieu",
@@ -12,7 +12,7 @@
   "auteur": "drschizzo",
   "licence": "MIT",
   "langue": "fr",
-  "moteur": "1.0.0",
+  "moteur": "1.1.0",
   "livre": {
     "toile": "#24453b",
     "or": "#d8b25c"

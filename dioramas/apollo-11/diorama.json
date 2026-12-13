@@ -1,7 +1,7 @@
 {
   "$schema": "../../schema/diorama.schema.json",
   "id": "apollo-11",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "titre": "Premier pas sur la Lune",
   "sousTitre": "Mer de la Tranquillité — 21 juillet 1969",
   "famille": "evenement",
@@ -12,7 +12,7 @@
   "auteur": "drschizzo",
   "licence": "CC-BY-SA-4.0",
   "langue": "fr",
-  "moteur": "1.0.0",
+  "moteur": "1.1.0",
   "livre": {
     "toile": "#1c2740",
     "or": "#d6b05a"

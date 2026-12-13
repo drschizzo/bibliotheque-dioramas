@@ -1,7 +1,7 @@
 {
   "$schema": "../../schema/diorama.schema.json",
   "id": "kiyomizu-dera",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "titre": "Kiyomizu-dera au printemps",
   "sousTitre": "Kyoto, temple de l'Eau pure — un jour de hanami, 1834",
   "famille": "lieu",
@@ -12,7 +12,7 @@
   "auteur": "drschizzo",
   "licence": "MIT",
   "langue": "fr",
-  "moteur": "1.0.0",
+  "moteur": "1.1.0",
   "livre": {
     "toile": "#3a2440",
     "or": "#d9b468"
