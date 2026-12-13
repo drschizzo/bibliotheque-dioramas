@@ -1,7 +1,7 @@
 {
   "$schema": "../../schema/diorama.schema.json",
   "id": "montgolfiere-1783",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "titre": "La Montgolfière de Versailles",
   "sousTitre": "Versailles — 19 septembre 1783, une heure de l’après-midi",
   "famille": "evenement",

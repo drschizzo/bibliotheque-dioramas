@@ -1,7 +1,7 @@
 {
   "$schema": "../../schema/diorama.schema.json",
   "id": "mur-berlin-1989",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "titre": "La chute du mur de Berlin",
   "sousTitre": "Porte de Brandebourg — nuit du 9 au 10 novembre 1989",
   "famille": "evenement",
