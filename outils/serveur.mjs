@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 const ici = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..'), racine = path.join(ici, '_site');
 const port = +(process.argv[process.argv.indexOf('--port') + 1] || 8800) || 8800;
-const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.json': 'application/json', '.jpg': 'image/jpeg', '.png': 'image/png', '.css': 'text/css' };
+const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.json': 'application/json', '.jpg': 'image/jpeg', '.png': 'image/png', '.css': 'text/css', '.mp4': 'video/mp4' };
 http.createServer((req, res) => {
   let f = path.join(racine, decodeURIComponent(req.url.split('?')[0]));
   if (fs.existsSync(f) && fs.statSync(f).isDirectory()) { if (!req.url.split('?')[0].endsWith('/')) { res.writeHead(301, { location: req.url.split('?')[0] + '/' }); return res.end(); } f = path.join(f, 'index.html'); }

@@ -22,10 +22,19 @@ nav a:hover { color: var(--or-clair); }
 .langues button.actif { color: var(--or-clair); opacity: 1; }
 #absent { position: fixed; inset: 0; display: none; place-items: center; font-style: italic; color: var(--encre-2); z-index: 11; background: #0b0a09; }
 #noir { z-index: 1; }
+/* repli : la boucle filmée, pour les appareils qui n'ont pas la 3D (ou qu'elle a fait tomber) */
+video { position: fixed; inset: 0; width: 100vw; height: 100vh; object-fit: contain; background: #0b0a09; display: none; }
+nav .mode { background: none; border: 0; color: var(--encre-2); font: italic 14px var(--serif); cursor: pointer; padding: 0; white-space: nowrap; }
+nav .mode:hover { color: var(--or-clair); }
+#note { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); z-index: 3; max-width: min(86vw, 520px); text-align: center; font-style: italic; font-size: 14px;
+  color: var(--encre); background: rgba(8,6,4,.78); border: 1px solid rgba(216,178,92,.3); border-radius: 10px; padding: 9px 14px; transition: opacity 1s; pointer-events: none; }
+nav .langues { flex-shrink: 0; flex-wrap: nowrap; }
+@media (pointer: coarse) { nav { opacity: .8; } }
 </style>
 </head>
 <body data-page="lire">
-<nav><a href="./" data-t="retour">← La bibliothèque</a><div class="langues" data-langues></div></nav>
+<nav><a href="./" data-t="retour">← La bibliothèque</a><button class="mode" hidden></button><div class="langues" data-langues></div></nav>
+<video id="film" playsinline muted loop preload="auto" aria-label=""></video>
 <div id="noir" class="chargement" role="status">
   <div class="feuilleter" aria-hidden="true"><i class="g"></i><i class="d"></i><i class="f"></i><i class="f f2"></i><i class="f f3"></i></div>
   <p class="msg" data-t="deplie">Le décor se déplie…</p>
@@ -40,31 +49,80 @@ traduirePage();
 // image (postMessage { diorama: 'pret' }). L'iframe part tout de suite, sans attendre le catalogue : l'identifiant est
 // réduit à un nom de dossier (lettres, chiffres, tirets), donc l'adresse reste dans dioramas/ ; le catalogue vérifie
 // ensuite que le livre existe et donne son titre.
-const id = new URLSearchParams(location.search).get('id') || '';
-const noir = document.getElementById('noir'), absent = () => { document.getElementById('absent').style.display = 'grid'; noir.classList.add('leve'); f?.remove(); };
-let f = null;
-if (/^[a-z0-9][a-z0-9-]{0,80}$/.test(id)) {
+const q = new URLSearchParams(location.search), id = q.get('id') || '';
+const noir = document.getElementById('noir'), video = document.getElementById('film'), bouton = document.querySelector('nav .mode');
+const absent = () => { document.getElementById('absent').style.display = 'grid'; noir.classList.add('leve'); f?.remove(); };
+const valide = /^[a-z0-9][a-z0-9-]{0,80}$/.test(id);
+let f = null, mode = null, filmUrl = null, pret = false;
+// ---- 3D ou film ? Le film (apercu/film.mp4, s'il existe) remplace la 3D quand l'appareil n'a pas WebGL 2, a très peu
+// de mémoire, ou quand la 3D a fait tomber la page à la visite précédente (un onglet qui plante ne prévient pas : on
+// pose une marque avant d'ouvrir la 3D, on l'efface quand elle tourne depuis 20 s ou quand on quitte la page normalement ;
+// une marque restée là = la page est tombée). ?mode=film|3d ou le bouton du bandeau forcent le choix (retenu).
+const stock = { get: k => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch {} } };
+const ESSAI = 'dioramas:essai3d', PREF = 'dioramas:mode';
+const tombe = (() => { const m = stock.get(ESSAI); stock.set(ESSAI, null); return m && Date.now() - +m < 864e5; })();
+if (tombe) stock.set('dioramas:3d-tombee', String(Date.now()));
+const webgl2 = (() => { try { return !!document.createElement('canvas').getContext('webgl2'); } catch { return false; } })();
+const recemmentTombee = Date.now() - +(stock.get('dioramas:3d-tombee') || 0) < 7 * 864e5;
+const voulu = ['film', '3d'].includes(q.get('mode')) ? q.get('mode') : stock.get(PREF);
+const auto = !webgl2 || (navigator.deviceMemory && navigator.deviceMemory <= 2) || recemmentTombee ? 'film' : '3d';
+const pourquoi = voulu ? null : !webgl2 || recemmentTombee ? 'filmPlutot' : null;
+const qualite = ['haute', 'legere'].includes(q.get('qualite')) ? q.get('qualite') : null;
+
+function note(cle) { if (!cle) return; let n = document.getElementById('note'); if (!n) { n = document.createElement('div'); n.id = 'note'; document.body.append(n); }
+  n.textContent = t[cle]; n.style.opacity = 1; clearTimeout(note.t); note.t = setTimeout(() => n.style.opacity = 0, 6000); }
+function majBouton() { bouton.hidden = !filmUrl; bouton.textContent = mode === 'film' ? t.voir3d : t.voirFilm; }
+function ouvrir3d() {
+  mode = '3d'; video.pause(); video.style.display = 'none'; majBouton();
+  if (f) return;
+  noir.classList.remove('leve');
+  stock.set(ESSAI, String(Date.now()));
   f = document.createElement('iframe');
   f.setAttribute('sandbox', 'allow-scripts');
   f.setAttribute('allow', 'fullscreen');
   f.setAttribute('referrerpolicy', 'no-referrer');
-  f.src = `dioramas/${id}/`;
-  addEventListener('message', e => {
-    if (e.source !== f.contentWindow) return;
-    if (e.data?.diorama === 'pret') { noir.classList.add('leve'); f.focus(); }
-    if (e.data?.diorama === 'erreur') { noir.querySelector('.msg').textContent = t.echec; noir.querySelector('.filet').style.visibility = 'hidden'; }
-  });
+  f.src = `dioramas/${id}/${qualite ? '?qualite=' + qualite : ''}`;
   // filet de sécurité : la scène se construit pendant l'exécution des modules, donc avant l'événement load de l'iframe
   f.addEventListener('load', () => setTimeout(() => noir.classList.add('leve'), 2500));
   document.body.prepend(f);
+  if (titre) f.title = titre;
 }
+function ouvrirFilm(raison) {
+  if (!filmUrl) return false;
+  mode = 'film'; f?.remove(); f = null; pret = false; stock.set(ESSAI, null);
+  video.src = filmUrl; video.style.display = 'block'; noir.classList.add('leve'); video.play().catch(() => {});
+  majBouton(); note(raison); return true;
+}
+addEventListener('message', e => {
+  if (!f || e.source !== f.contentWindow) return;
+  if (e.data?.diorama === 'pret') { pret = true; noir.classList.add('leve'); f.focus(); setTimeout(() => { if (mode === '3d') stock.set(ESSAI, null); }, 20000); }
+  if (e.data?.diorama === 'erreur' || e.data?.diorama === 'perdu') {
+    if (!ouvrirFilm('film3dEchec')) { noir.classList.remove('leve'); noir.querySelector('.msg').textContent = t.echec; noir.querySelector('.filet').style.visibility = 'hidden'; }
+  }
+});
+addEventListener('pagehide', () => stock.set(ESSAI, null));      // départ normal : la 3D n'est pas tombée
+video.addEventListener('click', () => video.paused ? video.play() : video.pause());
+bouton.addEventListener('click', () => { const m = mode === 'film' ? '3d' : 'film'; stock.set(PREF, m); m === 'film' ? ouvrirFilm() : ouvrir3d(); });
+
+// la 3D part tout de suite, sans attendre le catalogue (l'identifiant est réduit à un nom de dossier, l'adresse reste
+// dans dioramas/) ; le film attend le catalogue, qui dit s'il existe
+let titre = null;
+const choix = voulu || auto;
+if (valide && choix === '3d') ouvrir3d();
 const cat = await fetch('catalogue.json', { cache: 'no-cache' }).then(r => r.json()).catch(() => null);
 const d = cat?.livres.find(b => b.id === id);          // seulement un livre du catalogue
-if (!d || !f) absent();
+if (!d || !valide) absent();
 else {
-  document.title = `${tr(d, 'titre')} — ${t.marque}`;
-  f.title = tr(d, 'titre');
-  noir.querySelector('.titre').textContent = tr(d, 'titre');
+  titre = tr(d, 'titre');
+  document.title = `${titre} — ${t.marque}`; video.setAttribute('aria-label', titre);
+  if (f) f.title = titre;
+  noir.querySelector('.titre').textContent = titre;
+  filmUrl = d.images?.film || null;
+  if (d.images?.affiche) video.poster = d.images.affiche;
+  if (choix === 'film' && !ouvrirFilm(pourquoi)) ouvrir3d();
+  majBouton();
+  // pas d'image après 45 s : la 3D est trop lourde pour cet appareil
+  setTimeout(() => { if (mode === '3d' && !pret) ouvrirFilm('film3dEchec'); }, 45000);
 }
 </script>
 </body>

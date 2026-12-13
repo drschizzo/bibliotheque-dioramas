@@ -10,8 +10,8 @@ puis s'envoient ici avec `./diorama publier <nom>`, qui ouvre une pull request.
 ## Contenu
 
 ```
-dioramas/<id>/          un paquet par livre : diorama.json, scene.js, [briques.js], apercu/, [coulisses/]
-site/lire.html          page de lecture : le diorama dans une iframe isolée
+dioramas/<id>/          un paquet par livre : diorama.json, scene.js, [briques.js], apercu/ (+ film.mp4 facultatif), [coulisses/]
+site/lire.html          page de lecture : le diorama dans une iframe isolée, ou son film sur un appareil sans 3D
 outils/construire.mjs   construit _site/ (vérifie chaque paquet avec les règles de l'atelier)
 outils/controle-pr.mjs  contrôle d'une pull request : auteur, version, fichiers touchés
 outils/serveur.mjs      sert _site/ en local comme GitHub Pages

@@ -65,7 +65,8 @@ for (const id of fs.readdirSync(path.join(ici, 'dioramas')).sort()) {
   const { $schema, ...publique } = fiche;
   livres.push({ ...publique, url: `lire.html?id=${encodeURIComponent(id)}`, duree: infos.duree ?? null, pages: infos.pages ?? 1,
     coulisses: fs.existsSync(path.join(dir, 'coulisses/pieces.json')) ? `dioramas/${id}/coulisses/pieces.json` : null,
-    images: { couverture: img('couverture.jpg'), or: img('couverture-or.png'), relief: img('couverture-relief.png'), affiche: img('affiche.jpg') } });
+    images: { couverture: img('couverture.jpg'), or: img('couverture-or.png'), relief: img('couverture-relief.png'), affiche: img('affiche.jpg'),
+      film: fs.existsSync(path.join(dir, 'apercu/film.mp4')) ? img('film.mp4') : null } });
 }
 if (erreurs.length) { erreurs.forEach(e => console.log('  ✘', e)); console.log(`✘ ${erreurs.length} problème(s) : site non construit`); process.exit(1); }
 
