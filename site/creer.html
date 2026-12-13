@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Créer un diorama — dioramas en papier</title>
+<link rel="icon" href="data:,">
+<style>
+:root { --or: #d8b25c; --or-clair: #f0d79a; --encre: #efe4cc; --encre-2: #b9ab8e; --fond: #0b0806;
+  --serif: 'Iowan Old Style', 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, serif; }
+* { box-sizing: border-box; }
+html { background: var(--fond); }
+body { margin: 0; min-height: 100vh; color: var(--encre); font-family: var(--serif); font-size: 18px; line-height: 1.62;
+  background: radial-gradient(ellipse 90% 60% at 50% 0%, #1c140c 0%, #0b0806 70%) no-repeat, var(--fond); }
+a { color: var(--or); text-underline-offset: 3px; text-decoration-thickness: 1px; }
+a:hover { color: var(--or-clair); }
+
+nav { position: sticky; top: 0; z-index: 2; display: flex; justify-content: space-between; align-items: center; gap: 16px;
+  padding: 14px 32px; background: linear-gradient(rgba(11,8,6,.96), rgba(11,8,6,.82)); border-bottom: 1px solid rgba(216,178,92,.14); }
+nav a { text-decoration: none; font-style: italic; font-size: 15px; }
+.langues button { background: none; border: 0; color: var(--encre-2); font: 12px var(--serif); letter-spacing: .14em; cursor: pointer; padding: 2px 6px; opacity: .7; }
+.langues button + button { border-left: 1px solid rgba(216,178,92,.3); }
+.langues button.actif { color: var(--or-clair); opacity: 1; }
+
+main { max-width: 720px; margin: 0 auto; padding: 56px 28px 96px; }
+main[hidden] { display: none; }
+header small { display: block; font-size: 11px; letter-spacing: .38em; text-transform: uppercase; color: var(--or); opacity: .85; }
+h1 { margin: 8px 0 6px; font-weight: 400; font-style: italic; font-size: 44px; line-height: 1.1; }
+.sous { margin: 0 0 34px; font-style: italic; color: var(--encre-2); font-size: 19px; }
+.intro { font-size: 19px; color: #e6dbc3; }
+
+/* sommaire des étapes */
+ol.etapes { list-style: none; margin: 34px 0 10px; padding: 18px 22px; border: 1px solid rgba(216,178,92,.25); border-radius: 3px;
+  background: rgba(20,14,9,.5); counter-reset: e; }
+ol.etapes li { counter-increment: e; padding: 5px 0 5px 34px; position: relative; }
+ol.etapes li::before { content: counter(e); position: absolute; left: 0; top: 5px; width: 22px; text-align: center; color: var(--or); font-style: italic; }
+ol.etapes a { color: var(--encre); text-decoration: none; }
+ol.etapes a:hover { color: var(--or-clair); }
+
+section { margin-top: 64px; scroll-margin-top: 70px; }
+h2 { font-weight: 400; font-size: 29px; line-height: 1.2; margin: 0 0 18px; padding-bottom: 12px; border-bottom: 1px solid rgba(216,178,92,.22); }
+h2 .n { display: block; font-size: 11px; letter-spacing: .34em; text-transform: uppercase; color: var(--or); margin-bottom: 6px; }
+h3 { font-weight: 400; font-style: italic; font-size: 20px; color: var(--or-clair); margin: 30px 0 8px; }
+p { margin: 0 0 14px; }
+ul, ol { margin: 0 0 16px; padding-left: 22px; }
+li { margin: 0 0 8px; }
+li::marker { color: var(--or); }
+strong { font-weight: 600; color: #f6ecd6; }
+.note { font-size: 16px; color: var(--encre-2); border-left: 2px solid rgba(216,178,92,.45); padding: 2px 0 2px 16px; margin: 18px 0; }
+
+/* demande à copier */
+.demande { position: relative; margin: 16px 0 20px; padding: 18px 20px 18px; background: #16100a; border: 1px solid rgba(216,178,92,.4); border-radius: 3px; }
+.demande::before { content: attr(data-etiquette); display: block; font-size: 10.5px; letter-spacing: .26em; text-transform: uppercase; color: var(--or); margin-bottom: 8px; }
+.demande p { margin: 0; font-size: 17px; color: #f2e8d2; white-space: pre-wrap; }
+.demande button { position: absolute; top: 12px; right: 12px; background: rgba(20,14,9,.8); border: 1px solid rgba(216,178,92,.4); color: var(--encre-2);
+  font: 13px var(--serif); border-radius: 999px; padding: 3px 12px; cursor: pointer; transition: all .2s; }
+.demande button:hover { color: var(--or-clair); border-color: var(--or); }
+.exemples { list-style: none; padding: 0; }
+.exemples li { font-style: italic; color: #e6dbc3; padding-left: 18px; position: relative; }
+.exemples li::before { content: '—'; position: absolute; left: 0; color: var(--or); font-style: normal; }
+code { font-family: ui-monospace, Menlo, monospace; font-size: .86em; color: var(--or-clair); background: rgba(216,178,92,.09); padding: 1px 5px; border-radius: 2px; }
+
+dl.lexique { display: grid; grid-template-columns: max-content 1fr; gap: 10px 20px; margin: 0; }
+dl.lexique dt { color: var(--or-clair); font-style: italic; }
+dl.lexique dd { margin: 0; }
+footer { margin-top: 72px; padding-top: 18px; border-top: 1px solid rgba(216,178,92,.18); font-size: 15px; font-style: italic; color: var(--encre-2); }
+
+@media (max-width: 640px) {
+  body { font-size: 17px; } nav { padding: 12px 18px; } main { padding: 36px 20px 72px; } h1 { font-size: 34px; } h2 { font-size: 24px; }
+  dl.lexique { grid-template-columns: 1fr; gap: 2px; } dl.lexique dd { margin-bottom: 10px; }
+  .demande { padding-top: 44px; }
+}
+</style>
+</head>
+<body data-page="creer">
+<nav><a href="./" data-t="retour">← La bibliothèque</a><div class="langues" data-langues></div></nav>
+
+<!-- ======================================================================= français -->
+<main lang="fr" data-titre="Créer un diorama — dioramas en papier">
+<header>
+  <small>Dioramas en papier</small>
+  <h1>Créer un diorama</h1>
+  <p class="sous">Du choix du sujet au livre rangé sur l’étagère</p>
+</header>
+
+<p class="intro">Chaque livre de cette bibliothèque a été fabriqué avec Claude, l’assistant d’Anthropic. Aucune connaissance en
+programmation n’est nécessaire : Claude écrit le code, dessine le décor, vérifie l’animation et prépare l’envoi. Le rôle de
+l’auteur consiste à choisir un sujet, à regarder le résultat et à dire ce qui doit changer.</p>
+
+<ol class="etapes">
+  <li><a href="#fr-besoin">Ce qu’il faut</a></li>
+  <li><a href="#fr-installer">Installer l’atelier (une seule fois)</a></li>
+  <li><a href="#fr-creer">Créer un livre</a></li>
+  <li><a href="#fr-relire">Regarder et corriger</a></li>
+  <li><a href="#fr-publier">Publier dans la bibliothèque</a></li>
+  <li><a href="#fr-savoir">Bon à savoir</a></li>
+</ol>
+
+<section id="fr-besoin">
+  <h2><span class="n">Étape 1</span>Ce qu’il faut</h2>
+  <ul>
+    <li><strong>Un abonnement Claude Pro ou Max.</strong> Il donne accès à Claude Code, la partie de l’application Claude qui peut
+      travailler directement sur l’ordinateur (créer des fichiers, installer des outils, lancer des programmes).</li>
+    <li><strong>Un Mac.</strong> L’atelier fonctionne aussi sous Linux ; sous Windows, il n’a pas encore été essayé.</li>
+    <li><strong>Le navigateur Google Chrome</strong>, dont l’atelier se sert pour fabriquer les images des livres. S’il n’est pas installé,
+      il se télécharge sur <a href="https://www.google.com/chrome/" rel="noopener">google.com/chrome</a>.</li>
+    <li><strong>Un compte GitHub</strong>, gratuit, nécessaire seulement pour publier. GitHub est le site qui héberge la bibliothèque :
+      c’est par lui que passent les nouveaux livres. L’inscription se fait sur <a href="https://github.com/signup" rel="noopener">github.com</a>.</li>
+  </ul>
+  <p>Aucun autre achat n’est nécessaire.</p>
+</section>
+
+<section id="fr-installer">
+  <h2><span class="n">Étape 2</span>Installer l’atelier</h2>
+  <p>L’atelier est l’ensemble des outils qui fabriquent les dioramas : le moteur de papier, les instructions de Claude (la « skill »
+    <em>diorama</em>) et les commandes de vérification et de publication. Il s’installe une seule fois.</p>
+  <ol>
+    <li>Télécharger l’application Claude pour ordinateur sur <a href="https://claude.ai/download" rel="noopener">claude.ai/download</a>,
+      l’installer, puis se connecter avec le compte de l’abonnement.</li>
+    <li>Ouvrir l’onglet <strong>Code</strong> de l’application et démarrer une session dans le dossier <strong>Documents</strong>.</li>
+    <li>Copier la demande ci-dessous dans la zone de message, puis l’envoyer.</li>
+  </ol>
+  <div class="demande" data-etiquette="Demande à envoyer à Claude">
+    <p>Installe l’atelier des dioramas en papier, https://github.com/drschizzo/diorama : télécharge-le dans un dossier « diorama » de mon dossier Documents, installe ce qui lui manque (Node.js et l’outil GitHub « gh »), lance « npm install », puis rends la skill « diorama » disponible en créant le lien ~/.claude/skills/diorama vers son dossier skill/. Vérifie aussi que Google Chrome est installé. Je ne suis pas développeur : explique chaque étape simplement et préviens-moi quand une action de ma part est nécessaire.</p>
+  </div>
+  <p>Pendant l’installation, plusieurs demandes peuvent apparaître :</p>
+  <ul>
+    <li>Claude demande l’autorisation avant de lancer certaines commandes. Il suffit d’accepter lorsque la demande correspond à
+      l’installation en cours ; en cas de doute, il est possible de demander à Claude ce que fait la commande.</li>
+    <li>Le Mac peut proposer d’installer les « outils de développement en ligne de commande » : accepter, l’installation prend
+      quelques minutes.</li>
+    <li>Le Mac peut demander le mot de passe de la session : c’est normal pour installer un logiciel. Ce mot de passe se tape dans
+      la fenêtre du Mac, jamais dans la conversation.</li>
+  </ul>
+  <p>À la fin, Claude indique que l’atelier est prêt.</p>
+</section>
+
+<section id="fr-creer">
+  <h2><span class="n">Étape 3</span>Créer un livre</h2>
+  <ol>
+    <li>Dans l’onglet Code, démarrer une <strong>nouvelle session</strong> dans le dossier <strong>Documents › diorama</strong>.
+      Une nouvelle session est nécessaire après l’installation pour que Claude trouve la skill.</li>
+    <li>Écrire <code>/diorama</code> suivi d’un sujet, ou <code>/diorama</code> seul pour recevoir une liste de propositions.</li>
+  </ol>
+  <ul class="exemples">
+    <li>/diorama le phare d’Ar-Men dans la tempête</li>
+    <li>/diorama le Petit Chaperon rouge, en trois doubles pages</li>
+    <li>/diorama le premier vol des frères Wright</li>
+    <li>/diorama</li>
+  </ul>
+  <h3>Les sujets possibles</h3>
+  <p>Les livres sont rangés en trois familles :</p>
+  <ul>
+    <li><strong>Événements</strong> : un moment historique daté (un premier vol, une inauguration, une découverte).</li>
+    <li><strong>Lieux</strong> : un monument ou un paysage, animé par un cycle (la marée, le passage du jour à la nuit, les saisons).</li>
+    <li><strong>Fictions</strong> : contes, mythes, légendes, romans anciens, ou histoires inventées.</li>
+  </ul>
+  <p>Un livre compte une double page, ou jusqu’à quatre pour une histoire en plusieurs chapitres.</p>
+  <h3>Ce que fait Claude</h3>
+  <p>Claude se documente sur le sujet, écrit la mise en scène, construit le décor en papier et l’animation, puis fabrique des
+    images pour se relire et corrige ce qui ne va pas. Il pose parfois une question en chemin : le moment exact de l’histoire,
+    l’époque d’un lieu, le nombre de pages.</p>
+  <p class="note">La fabrication d’un livre prend en général une quinzaine de minutes, pendant lesquelles Claude travaille seul la plupart du temps. Si la limite d’utilisation de l’abonnement
+    est atteinte en cours de route, le travail reste en place : le message « continue » dans la même session permet de reprendre
+    une fois la limite levée.</p>
+</section>
+
+<section id="fr-relire">
+  <h2><span class="n">Étape 4</span>Regarder et corriger</h2>
+  <p>Une fois le livre terminé, Claude l’ouvre dans le navigateur intégré à l’application. Le lecteur permet de mettre en pause,
+    de revenir en arrière et de tourner autour de la maquette pour l’observer de près.</p>
+  <p>Les corrections se demandent avec des mots simples, comme on les dirait à un maquettiste :</p>
+  <ul class="exemples">
+    <li>La tour est trop petite à côté des maisons.</li>
+    <li>Ajouter des mouettes au-dessus du port.</li>
+    <li>La fin arrive trop vite, le bateau devrait avoir le temps d’accoster.</li>
+    <li>Le ciel est trop sombre au début.</li>
+  </ul>
+  <p>Le message « montre-moi la bibliothèque » affiche l’étagère de l’ordinateur, où le nouveau livre apparaît tel qu’il
+    apparaîtra en ligne.</p>
+</section>
+
+<section id="fr-publier">
+  <h2><span class="n">Étape 5</span>Publier dans la bibliothèque</h2>
+  <h3>Se connecter à GitHub (la première fois)</h3>
+  <div class="demande" data-etiquette="Demande à envoyer à Claude">
+    <p>Connecte l’outil gh à mon compte GitHub.</p>
+  </div>
+  <p>Claude guide la connexion : une page GitHub s’ouvre dans le navigateur et demande de la confirmer, parfois avec un code
+    court affiché par Claude. Le mot de passe GitHub se tape uniquement sur le site de GitHub.</p>
+  <h3>Envoyer le livre</h3>
+  <div class="demande" data-etiquette="Demande à envoyer à Claude">
+    <p>Publie ce diorama dans la bibliothèque.</p>
+  </div>
+  <ol>
+    <li>Claude complète la fiche du livre (auteur, version, licence, traduction en anglais), vérifie que tout est en ordre et
+      corrige ce qui doit l’être.</li>
+    <li>Il montre ensuite un résumé de ce qui sera envoyé et attend une confirmation. <strong>Rien ne part sans cet accord.</strong></li>
+    <li>Après confirmation, le livre est envoyé sous la forme d’une proposition d’ajout sur GitHub (une « pull request »).
+      Claude en donne le lien.</li>
+    <li>Un responsable de la bibliothèque relit la proposition. Une fois acceptée, le livre apparaît en ligne au bout de quelques minutes.</li>
+  </ol>
+  <h3>Corriger un livre déjà publié</h3>
+  <p>Il suffit de demander les modifications à Claude, dans le dossier de l’atelier, puis de redemander la publication. Claude
+    augmente le numéro de version et envoie une nouvelle proposition, relue de la même façon.</p>
+</section>
+
+<section id="fr-savoir">
+  <h2><span class="n">Étape 6</span>Bon à savoir</h2>
+  <h3>Ce qui devient public</h3>
+  <p>Une fois publié, un livre est visible par tous, avec sa fiche, ses images d’aperçu, son code et l’identifiant GitHub de son
+    auteur. Il est partagé sous licence <strong>MIT</strong> : chacun peut le réutiliser à condition de citer l’auteur. Une autre
+    licence (Creative Commons) peut être demandée à Claude avant la publication.</p>
+  <h3>Droits et exactitude</h3>
+  <ul>
+    <li>Les fictions s’appuient sur des œuvres du domaine public (contes, mythes, romans anciens) ou sur des histoires inventées.
+      Les personnages et univers d’œuvres récentes protégées ne peuvent pas être reproduits ; Claude propose alors une scène
+      originale dans le même esprit.</li>
+    <li>Pour les événements historiques, rien d’inventé n’est présenté comme vrai. Les sources consultées sont indiquées dans la fiche du livre.</li>
+  </ul>
+  <h3>Un livre tout en papier</h3>
+  <p>Un diorama ne charge aucune image ni aucun fichier depuis internet : chaque pièce est dessinée par le code. C’est ce qui lui
+    garantit de toujours s’afficher de la même façon, et ce qui permet à la bibliothèque de le vérifier avant de le publier.</p>
+  <h3>Quelques mots utilisés par Claude</h3>
+  <dl class="lexique">
+    <dt>Atelier</dt><dd>Les outils qui fabriquent les livres, installés sur l’ordinateur.</dd>
+    <dt>Skill</dt><dd>Les instructions qui apprennent à Claude à fabriquer un diorama.</dd>
+    <dt>Fiche</dt><dd>La carte d’identité du livre : titre, résumé, auteur, sources, couleurs.</dd>
+    <dt>Moteur</dt><dd>Le programme qui plie, anime et éclaire le papier.</dd>
+    <dt>Pull request</dt><dd>Une proposition d’ajout envoyée à la bibliothèque, qui attend d’être relue.</dd>
+  </dl>
+  <h3>En cas de difficulté</h3>
+  <p>Claude peut expliquer n’importe quel message d’erreur : il suffit de lui demander ce qui s’est passé et ce qu’il faut faire.
+    Le code des livres déjà publiés est consultable sur <a href="https://github.com/drschizzo/bibliotheque-dioramas/tree/main/dioramas" rel="noopener">GitHub</a>.</p>
+</section>
+
+<footer><a href="./">← Retour à la bibliothèque</a></footer>
+</main>
+
+<!-- ======================================================================= english -->
+<main lang="en" hidden data-titre="Make a diorama — paper dioramas">
+<header>
+  <small>Paper dioramas</small>
+  <h1>Make a diorama</h1>
+  <p class="sous">From choosing a subject to a book on the shelf</p>
+</header>
+
+<p class="intro">Every book in this library was made with Claude, Anthropic’s assistant. No programming knowledge is needed:
+Claude writes the code, draws the scenery, checks the animation and prepares the submission. The author’s part is to choose a
+subject, look at the result and say what should change.</p>
+
+<ol class="etapes">
+  <li><a href="#en-besoin">What is needed</a></li>
+  <li><a href="#en-installer">Installing the workshop (once)</a></li>
+  <li><a href="#en-creer">Making a book</a></li>
+  <li><a href="#en-relire">Watching and correcting</a></li>
+  <li><a href="#en-publier">Publishing to the library</a></li>
+  <li><a href="#en-savoir">Good to know</a></li>
+</ol>
+
+<section id="en-besoin">
+  <h2><span class="n">Step 1</span>What is needed</h2>
+  <ul>
+    <li><strong>A Claude Pro or Max subscription.</strong> It includes Claude Code, the part of the Claude app that can work directly
+      on the computer (creating files, installing tools, running programs).</li>
+    <li><strong>A Mac.</strong> The workshop also runs on Linux; it has not been tried on Windows yet.</li>
+    <li><strong>The Google Chrome browser</strong>, which the workshop uses to render the book images. If it is missing, it can be
+      downloaded from <a href="https://www.google.com/chrome/" rel="noopener">google.com/chrome</a>.</li>
+    <li><strong>A GitHub account</strong>, free, needed only for publishing. GitHub is the site that hosts the library: new books
+      reach it through GitHub. Sign-up is at <a href="https://github.com/signup" rel="noopener">github.com</a>.</li>
+  </ul>
+  <p>Nothing else needs to be bought.</p>
+</section>
+
+<section id="en-installer">
+  <h2><span class="n">Step 2</span>Installing the workshop</h2>
+  <p>The workshop is the set of tools that make the dioramas: the paper engine, Claude’s instructions (the <em>diorama</em> “skill”)
+    and the commands that check and publish a book. It is installed only once.</p>
+  <ol>
+    <li>Download the Claude desktop app from <a href="https://claude.ai/download" rel="noopener">claude.ai/download</a>, install it,
+      and sign in with the subscription account.</li>
+    <li>Open the app’s <strong>Code</strong> tab and start a session in the <strong>Documents</strong> folder.</li>
+    <li>Copy the request below into the message box and send it.</li>
+  </ol>
+  <div class="demande" data-etiquette="Request to send to Claude">
+    <p>Install the paper diorama workshop, https://github.com/drschizzo/diorama: download it into a “diorama” folder in my Documents folder, install what it needs (Node.js and the GitHub “gh” tool), run “npm install”, then make the “diorama” skill available by creating the link ~/.claude/skills/diorama to its skill/ folder. Also check that Google Chrome is installed. I am not a developer: explain each step simply and tell me when something needs me to act.</p>
+  </div>
+  <p>Several prompts may appear during the installation:</p>
+  <ul>
+    <li>Claude asks for permission before running some commands. Accepting is fine when the request matches the installation in
+      progress; when in doubt, Claude can explain what the command does.</li>
+    <li>The Mac may offer to install the “command line developer tools”: accept; it takes a few minutes.</li>
+    <li>The Mac may ask for the account password, as it does for any software installation. This password goes into the Mac’s own
+      window, never into the conversation.</li>
+  </ul>
+  <p>At the end, Claude reports that the workshop is ready.</p>
+</section>
+
+<section id="en-creer">
+  <h2><span class="n">Step 3</span>Making a book</h2>
+  <ol>
+    <li>In the Code tab, start a <strong>new session</strong> in the <strong>Documents › diorama</strong> folder. A new session is
+      needed after the installation so that Claude finds the skill.</li>
+    <li>Type <code>/diorama</code> followed by a subject, or <code>/diorama</code> alone to get a list of suggestions.</li>
+  </ol>
+  <ul class="exemples">
+    <li>/diorama the Ar-Men lighthouse in a storm</li>
+    <li>/diorama Little Red Riding Hood, in three spreads</li>
+    <li>/diorama the Wright brothers’ first flight</li>
+    <li>/diorama</li>
+  </ul>
+  <h3>Possible subjects</h3>
+  <p>Books are shelved in three families:</p>
+  <ul>
+    <li><strong>Events</strong>: a dated historical moment (a first flight, an inauguration, a discovery).</li>
+    <li><strong>Places</strong>: a monument or a landscape, brought to life by a cycle (the tide, day turning to night, the seasons).</li>
+    <li><strong>Fiction</strong>: tales, myths, legends, classic novels, or invented stories.</li>
+  </ul>
+  <p>A book has one spread, or up to four for a story told in chapters.</p>
+  <h3>What Claude does</h3>
+  <p>Claude researches the subject, writes the staging, builds the paper scenery and the animation, then renders images to review
+    its own work and fixes what is wrong. It sometimes asks a question along the way: the exact moment of the story, the era of a
+    place, the number of pages.</p>
+  <p class="note">Making a book usually takes about fifteen minutes, during which Claude mostly works on its own. If the subscription’s usage limit is reached along
+    the way, the work stays in place: the message “continue” in the same session resumes it once the limit resets.</p>
+</section>
+
+<section id="en-relire">
+  <h2><span class="n">Step 4</span>Watching and correcting</h2>
+  <p>When the book is finished, Claude opens it in the app’s built-in browser. The player can pause, go back, and turn around the
+    model to look at it closely.</p>
+  <p>Corrections are asked for in plain words, as one would to a model maker:</p>
+  <ul class="exemples">
+    <li>The tower is too small next to the houses.</li>
+    <li>Add seagulls above the harbour.</li>
+    <li>The ending comes too fast; the boat should have time to dock.</li>
+    <li>The sky is too dark at the beginning.</li>
+  </ul>
+  <p>The message “show me the library” opens the shelf on the computer, where the new book appears as it will appear online.</p>
+</section>
+
+<section id="en-publier">
+  <h2><span class="n">Step 5</span>Publishing to the library</h2>
+  <h3>Connecting to GitHub (the first time)</h3>
+  <div class="demande" data-etiquette="Request to send to Claude">
+    <p>Connect the gh tool to my GitHub account.</p>
+  </div>
+  <p>Claude guides the sign-in: a GitHub page opens in the browser and asks for confirmation, sometimes with a short code shown by
+    Claude. The GitHub password is only ever typed on GitHub’s own site.</p>
+  <h3>Sending the book</h3>
+  <div class="demande" data-etiquette="Request to send to Claude">
+    <p>Publish this diorama to the library.</p>
+  </div>
+  <ol>
+    <li>Claude completes the book’s card (author, version, licence, French or English translation), checks that everything is in
+      order and fixes what needs fixing.</li>
+    <li>It then shows a summary of what will be sent and waits for confirmation. <strong>Nothing is sent without it.</strong></li>
+    <li>Once confirmed, the book is sent as a proposed addition on GitHub (a “pull request”). Claude gives its link.</li>
+    <li>A library maintainer reviews the proposal. Once accepted, the book appears online within a few minutes.</li>
+  </ol>
+  <h3>Correcting a published book</h3>
+  <p>Ask Claude for the changes, in the workshop folder, then ask for publication again. Claude raises the version number and sends
+    a new proposal, reviewed the same way.</p>
+</section>
+
+<section id="en-savoir">
+  <h2><span class="n">Step 6</span>Good to know</h2>
+  <h3>What becomes public</h3>
+  <p>Once published, a book is visible to everyone, with its card, preview images, code and its author’s GitHub username. It is
+    shared under the <strong>MIT</strong> licence: anyone may reuse it as long as the author is credited. Another licence (Creative
+    Commons) can be requested from Claude before publishing.</p>
+  <h3>Rights and accuracy</h3>
+  <ul>
+    <li>Fiction draws on public-domain works (tales, myths, classic novels) or on invented stories. Characters and worlds from
+      recent protected works cannot be reproduced; Claude then suggests an original scene in the same spirit.</li>
+    <li>For historical events, nothing invented is presented as fact. The sources consulted are listed on the book’s card.</li>
+  </ul>
+  <h3>A book made only of paper</h3>
+  <p>A diorama loads no image or file from the internet: every piece is drawn by its code. This is what makes it always look the
+    same, and what lets the library check it before publishing.</p>
+  <h3>A few words Claude uses</h3>
+  <dl class="lexique">
+    <dt>Workshop</dt><dd>The tools that make the books, installed on the computer.</dd>
+    <dt>Skill</dt><dd>The instructions that teach Claude how to make a diorama.</dd>
+    <dt>Card</dt><dd>The book’s identity: title, summary, author, sources, colours.</dd>
+    <dt>Engine</dt><dd>The program that folds, animates and lights the paper.</dd>
+    <dt>Pull request</dt><dd>A proposed addition sent to the library, waiting to be reviewed.</dd>
+  </dl>
+  <h3>When something goes wrong</h3>
+  <p>Claude can explain any error message: ask it what happened and what to do next. The code of every published book can be read
+    on <a href="https://github.com/drschizzo/bibliotheque-dioramas/tree/main/dioramas" rel="noopener">GitHub</a>.</p>
+</section>
+
+<footer><a href="./">← Back to the library</a></footer>
+</main>
+
+<script type="module">
+import { L, t, traduirePage } from './etagere/langues.js';
+traduirePage();
+// une seule langue affichée : celle de l'interface (?lang=, dernier choix, navigateur)
+const m = document.querySelector(`main[lang="${L}"]`) || document.querySelector('main[lang="fr"]');
+for (const x of document.querySelectorAll('main')) x.hidden = x !== m;
+document.title = m.dataset.titre;
+for (const a of document.querySelectorAll('a[href="./"]')) a.href = `./?lang=${L}`;
+// bouton « Copier » sur chaque demande à envoyer
+for (const d of m.querySelectorAll('.demande')) {
+  const b = document.createElement('button'), lib = L === 'fr' ? ['Copier', 'Copié'] : ['Copy', 'Copied'];
+  b.type = 'button'; b.textContent = lib[0];
+  b.onclick = async () => { try { await navigator.clipboard.writeText(d.querySelector('p').textContent.trim()); b.textContent = lib[1]; setTimeout(() => b.textContent = lib[0], 1600); } catch {} };
+  d.append(b);
+}
+if (location.hash) document.getElementById(location.hash.slice(1).replace(/^(fr|en)-/, `${L}-`))?.scrollIntoView();
+</script>
+</body>
+</html>
