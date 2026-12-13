@@ -1,7 +1,7 @@
 {
   "$schema": "../../schema/diorama.schema.json",
   "id": "apollo-11",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "titre": "Premier pas sur la Lune",
   "sousTitre": "Mer de la Tranquillité — 21 juillet 1969",
   "famille": "evenement",

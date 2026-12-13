@@ -900,6 +900,7 @@ actor(puppet({ body: '#c9a46a', legs: '#6b4a32' }, 'dog'), [[0, [-2.3, 1.7]], [T
 // ---- pigeons en origami : posés sur la crête, ils s'envolent au premier coup
 for (let i = 0; i < 4; i++) {
   const b = origamiBird(i % 2 ? '#c9ccd3' : '#b3b7c0', .75); world.add(b.g);
+  if (i === 0) b.g.userData.coulisses = { nom: 'Un pigeon', note: 'Origami : un carré plié, posé sur la crête du toit.', t: 12 };
   const perch = [-.9 + i * .55, G + .6 + .27 + .02, -2.76], n = i % 2 ? 2 : -2, r = .7 + i * .15, y0 = 1.25 + i * .1;
   onUpdate(t => {
     const p = life(t, 10.5 + i * .2, 11.2 + i * .2); b.g.visible = p > 0;
@@ -916,6 +917,12 @@ Object.assign(LOOK, { key: '#fff1da', keyDir: [-4.5, 9.0, 5.5], hemi: '#d6e2f0',
 
 // ================================================================ caméra
 const CAM_OPEN = [[0.6, 10.6, 9.4], [0, 0, -.2]];
+// ---------------------------------------------------------------- l'envers du décor : pièces montrées dans l'atelier (./diorama coulisses)
+bal.userData.coulisses = { nom: 'Le Réveillon', note: 'Enveloppe tournée en fuseaux bleus et or, posée gonflée juste avant le départ.', t: 20.6 };
+cage.userData.coulisses = { nom: 'La cage d’osier et ses passagers', note: 'Le mouton, le coq et le canard : les premiers voyageurs aériens.', t: 20.6 };
+stage.userData.coulisses = { nom: 'Le théâtre octogone', note: 'L’estrade et ses tentures, d’où s’élève le ballon.' };
+gunner.g.userData.coulisses = { nom: 'Le canonnier', note: 'Pantin en tricorne, son boutefeu à la main.' };
+
 run({
   title: meta.titre, subtitle: meta.sousTitre,
   shots: [

@@ -417,6 +417,7 @@ for (const [i, cx] of [-2.75, -1.55, 1.55, 2.75].entries()) {
   const fr = puppet({ body: '#f2eee5', body2: '#f2eee5', legs: '#f2eee5', skin: '#f2eee5', hair: '#e6e0d4', shirt: '#f2eee5', shoes: '#f2eee5', dress: true, scale: .55 });
   fr.g.position.y = .13; dm.lantern.add(fr.g); posePuppet(fr, 0, 'wave'); fr.g.rotation.y = -Math.PI / 2; fr.arms[1].rotation.z = 2.8;
   blockers.push({ x: 0, z: -2.72, r: .5 });
+  dc.userData.coulisses = { nom: 'Le Dôme central', note: 'Socle à porche, coupole en fuseaux or et brique, et la France de Delaplanche, bras levé, au sommet.' };
 }
 
 // ---------------------------------------------------------------- palais des Beaux-Arts (à gauche) et des Arts libéraux (à droite) — Formigé
@@ -485,6 +486,7 @@ const jetMat = paperMat('#eef3f5', { emissive: new THREE.Color('#ffffff'), emiss
     const hb = Math.max(.002, on * .42 * (.9 + .1 * osc(ts, 2.2))); big.visible = on > 0; big.scale.y = hb; big.position.set(-.03, .27 + hb / 2 - .02, 0);
   });
   blockers.push({ x: 0, z: FZ, r: .8 });
+  fg.userData.coulisses = { nom: 'La fontaine de Coutan', note: 'Le navire de la Ville de Paris, ses statues de plâtre en pantins blancs, des jets en tubes de calque.' };
 }
 
 // ---------------------------------------------------------------- arbres : marronniers en alignement, quelques platanes
@@ -812,6 +814,7 @@ const BX = -4.85, BZ = .8;
     bal.position.set(BX + sway, G + .02 + y, BZ); bal.rotation.z = -sway * .4;
     cable.visible = y > .02; const top = G + .02 + y + .02; cable.scale.y = Math.max(.001, top - G - .03); cable.position.set(BX + sway / 2 + .065, G + .03 + (top - G - .03) / 2, BZ); cable.rotation.z = Math.atan2(-sway + .065, top - G);
   });
+  bal.userData.coulisses = { nom: 'Le ballon captif', note: 'Douze fuseaux jaune et or, un filet de fils, une nacelle d’osier en carton.' };
 }
 
 // ---------------------------------------------------------------- candélabres de l'allée centrale (allumés un à un par l'allumeur)
@@ -886,6 +889,7 @@ actor(puppet({ body: '#1f2433', body2: '#1f2433', legs: '#1f2433', hat: 'kepi', 
   const canvas = cardPiece(rect(-.045, .07, .045, .14), '#f1ead8', .005); canvas.position.z = .01; canvas.rotation.x = -.15; ez.add(canvas);
   const sketch = cardPiece(shapeOf([[-.012, .076], [.012, .076], [.003, .132], [-.003, .132]]), '#8b3c2a', .002, null, { cut: false }); sketch.position.z = .014; sketch.rotation.x = -.15; ez.add(sketch);   // la tour, à contrecœur
   bake(ez); rise(ez, 13.9, .5);
+  ez.userData.coulisses = { nom: 'Le chevalet du peintre', note: 'Trois baguettes, une toile de carte, et la tour esquissée en rouge, à contrecœur.' };
 }
 // la fillette au cerceau et le chien qui la poursuit
 {
@@ -931,6 +935,7 @@ for (let k = 0; k < 9; k++) {
   const fx = track([[0, -5.4], [15.0, -5.4], [25.5, -.55]], x => x);
   onUpdate(t => { const p = life(t, 12.6, 13.1), x = fx(t), moving = t > 15 && t < 25.5; cab.visible = p > 0; cab.scale.y = Math.max(.01, spring(p));
     cab.position.set(x, G + .018, SZ + .36); wheels.forEach(w => w.rotation.z = -x / .03); posePuppet(horse, moving ? t : 0, moving ? 'walk' : 'idle'); });
+  cab.userData.coulisses = { nom: 'Le fiacre', note: 'Caisse noire, capote de carte cintrée, roues à rayons de fil, un cheval et son cocher en haut-de-forme.' };
 }
 // pigeons en origami autour de la tour
 for (let i = 0; i < 4; i++) {
@@ -984,6 +989,10 @@ const look = t => {
 };
 
 // ---------------------------------------------------------------- caméra
+// ---------------------------------------------------------------- l'envers du décor : pièces montrées dans l'atelier (./diorama coulisses)
+top.userData.coulisses = { nom: 'Le sommet de la tour de 300 mètres', note: 'La dernière plate-forme, le campanile, le phare et le tricolore : la tour entière ne tiendrait pas sur l’établi.' };
+train[0].g.userData.coulisses = { nom: 'La locomotive Decauville', note: 'Chaudière en tube vert bagué de laiton, roues rouges, cheminée noire : la voie de 60.', t: 20 };
+boats[0].g.userData.coulisses = { nom: 'Le vapeur de la Seine', note: 'Coque en carte, cabine aux hublots qui s’allument, cheminée cerclée de rouge.' };
 run({
   title: meta.titre, subtitle: meta.sousTitre,
   look,

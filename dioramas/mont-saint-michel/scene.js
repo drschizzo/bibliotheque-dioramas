@@ -294,6 +294,7 @@ const GATE = { x: gateP[0], z: gateP[1] };
   const pc = portcullis(); hinge.c.add(pc); pc.position.set(L / 2, 0, -th / 2 - .004); pc.scale.set(1.75, 2.6, 1);
   onUpdate(t => { const down = easeInOut(prog(t, 25.9, 26.8)); pc.position.y = lerp(hh - .02, .012, down); pc.visible = t > 9.9; });
   blockers.push({ x: GATE.x, z: GATE.z, r: .2 });
+  g.userData.coulisses = { nom: 'La porte du Roi', note: 'Carte percée d’un arc et crénelée, l’écu aux fleurs de lis ; la herse coulisse derrière, descendue au crépuscule.' };
 }
 // escalier de granit qui descend de la porte sur la grève
 const RAMP = { len: .34, rise: A0 - G, w: .12 };
@@ -322,6 +323,7 @@ const yWalk = (x, z) => {
   [[-.13, .0], [.13, .3]].forEach(([da, rr], i) => {
     const a = inA + da, [x, z] = onRock(a, rIn - .01), b = bombard(.15, .017);
     b.position.set(x, A0, z); b.rotation.y = -a + Math.PI / 2 + rr; world.add(b);
+    if (i === 0) b.userData.coulisses = { nom: 'Une Michelette', note: 'Bombarde anglaise de 1434 : un tube de fer cerclé de sept anneaux, la bouche noire, posé sur deux cales de bois.' };
     dropIn(b, 10.2 + i * .15, .4, .4, .02);
   });
 }
@@ -402,6 +404,7 @@ const spireTip = V3(TOWER.x, spireBase - .012 + .62, TZ);
   m.material[0].metalness = .6; m.material[0].roughness = .35; g.add(m);
   const sw = cardPiece(rect(-.0012, .03, .0012, .085), '#e0c060', .0016); sw.rotation.z = -.5; sw.position.x = .012; g.add(sw);
   onUpdate(t => { const p = life(t, 13.5, 14.0); g.visible = p > 0; g.scale.y = Math.max(.01, spring(p)); g.rotation.y = -.6; });
+  g.userData.coulisses = { nom: 'L’archange de la flèche', note: 'Une petite carte de feuille d’or, ailes ouvertes et épée levée, dressée tout en haut de la flèche.' };
 }
 // nef romane (à l'ouest de la croisée, vers le fond)
 const NAVE = { L: .46, w: .19, h: .26, rh: .12 };
@@ -454,6 +457,7 @@ batisse({ x: MV.x, z: MV.z, y: mvY, w: MV.w, d: MV.L, h: PY - mvY + .25, rh: .1,
     uvScale(1);
     bake(g); dropIn(g, 12.1, .5, .5, .02);
     blockers.push({ x: cx, z: cz, r: .2 });
+    g.userData.coulisses = { nom: 'Le cloître', note: 'Un préau d’herbe, une galerie de colonnettes en fil roulé et des toits de tuiles en bandes posées dessus.' };
   }
 }
 // le logis abbatial, au sud de l'église
@@ -572,6 +576,7 @@ boatSpots.forEach(([path, u, off, col], i) => {
     N.g.rotation.x = .3 * (1 - k) + k * .03 * osc(ts, 2.4);
     N.g.position.y = .02 * (1 - k);
   });
+  g.userData.coulisses = { nom: 'La nef', note: 'Coque bombée en deux bordés cintrés, château arrière, voile ferlée sur sa vergue et fanion à croix blanche.' };
 }
 
 // ---------------------------------------------------------------- les pèlerins
@@ -705,6 +710,11 @@ onUpdate(t => {
   m.emissiveIntensity *= 1 - .7 * n;
   if (sky.sun) { const s = smooth(prog(t, 20.5, 25.8)) * (1 - smooth(prog(t, 30.4, 33))); sky.sun.position.y = lerp(sky.sun.position.y, .45, s); sky.sun.position.x -= .5 * s; }
 });
+
+// ---------------------------------------------------------------- l'envers du décor : pièces montrées dans l'atelier (./diorama coulisses)
+guide.g.userData.coulisses = { nom: 'Le guide des grèves', note: 'Pantin de miquelot barbu : grand chapeau orné de coquilles, bourdon ferré et sa gourde, besace au dos.' };
+pilgrims[5].p.g.userData.coulisses = { nom: 'L’enfant aux coquilles', note: 'Le même patron à l’échelle trois quarts : il traîne sur la grève et doit courir pour passer la porte.' };
+houses[0].b.g.userData.coulisses = { nom: 'Une maison de la Grande Rue', note: 'Rez-de-chaussée de granit, étage à colombages, pignons qui se dressent sur charnières et toit en tuiles découpées.' };
 
 // ---------------------------------------------------------------- caméra
 const gx = GATE.x, gz = GATE.z;

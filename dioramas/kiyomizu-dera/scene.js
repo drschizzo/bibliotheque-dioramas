@@ -399,11 +399,13 @@ const VERM = '#c5452d', WHITE = '#efe7d6', TILE = '#5c6067';
     y += H[i] + .055;
   }
   world.add(pag);
+  pag.userData.coulisses = { nom: 'La pagode Sanjūnotō', note: 'Trois étages vermillon, toits en cartes cintrées, flèche de feuille de bronze.' };
 }
 
 // ---------------------------------------------------------------- la porte Niōmon, au bas de l'allée
 {
   const gx = -2.62, gz = 1.6, g = group(); g.position.set(gx, G, gz);
+  g.userData.coulisses = { nom: 'La porte Niōmon', note: 'Piliers vermillon et ses deux gardiens découpés.' };
   blockers.push({ x: gx - .27, z: gz, r: .14 }, { x: gx + .27, z: gz, r: .14 });
   const st = group(g); block(st, -.34, 0, -.16, .34, .02, .16, '#a8a296'); bake(st); dropIn(st, 10.0, .4, .4, .02);
   const posts = group(g);
@@ -430,6 +432,7 @@ const VERM = '#c5452d', WHITE = '#efe7d6', TILE = '#5c6067';
 let bellBeam, BELL_TOP = 0;
 {
   const bx = -1.78, bz = -.62, g = group(); g.position.set(bx, groundUnder(bx, bz, .4), bz); g.rotation.y = .3; BELL_TOP = g.position.y + .045;
+  g.userData.coulisses = { nom: 'Le clocher (shōrō)', note: 'La cloche suspendue sous un toit à quatre pans, sur son socle de pierre.' };
   blockers.push({ x: bx, z: bz, r: .28 });
   const st = group(g); block(st, -.19, 0, -.19, .19, .045, .19, '#a19c91'); bake(st); dropIn(st, 10.4, .4, .4, .02);
   const fr = group(g);
@@ -488,6 +491,7 @@ const TEA = { x: 2.05, z: 1.6, rot: -.22 };
 const benches = [];
 {
   const g = group(); g.position.set(TEA.x, G, TEA.z); g.rotation.y = TEA.rot;
+  g.userData.coulisses = { nom: 'Le salon de thé', note: 'D’après Hiroshige : bancs, auvent de paille et lanternes.' };
   blockers.push({ x: TEA.x, z: TEA.z, r: .38 });
   const fl = flatPiece(rect(-.24, -.15, .24, .15), '#b29a74', .012); g.add(fl); dropIn(fl, 10.3, .4, .4, .02);
   walls(g, { w: .48, d: .3, h: .2, t0: 10.5, col: '#a9875d', skip: ['front'], step: .1, deco: (side, c, L, w, h) => {
@@ -717,6 +721,10 @@ onUpdate(t => {
 });
 
 // ---------------------------------------------------------------- caméra
+// ---------------------------------------------------------------- l'envers du décor : pièces montrées dans l'atelier (./diorama coulisses)
+lady.g.userData.coulisses = { nom: 'La jeune femme à l’ombrelle', note: 'Kimono rose à motifs, obi bleu nuit.', t: 18 };
+parasol.userData.coulisses = { nom: 'L’ombrelle rouge (wagasa)', note: 'Baleines de bambou et papier huilé ; le vent l’emporte.', t: 22 };
+
 run({
   title: meta.titre, subtitle: meta.sousTitre, look: lookAt,
   shots: [

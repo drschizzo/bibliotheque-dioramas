@@ -1,0 +1,103 @@
+{
+ "id": "apollo-11",
+ "titre": "Premier pas sur la Lune",
+ "genere": "2026-12-13",
+ "pieces": [
+  {
+   "fichier": "01-le-module-lunaire-eagle.glb",
+   "nom": "Le module lunaire Eagle",
+   "note": "Feuille d’or froissée, quatre jambes sur charnières, l’étage de remontée en carton gris.",
+   "t": 26.9,
+   "page": 1,
+   "taille": [
+    1.032,
+    0.647,
+    0.997
+   ]
+  },
+  {
+   "fichier": "02-le-drapeau.glb",
+   "nom": "Le drapeau",
+   "note": "Toile imprimée sur une barre qui ne s’allonge jamais tout à fait.",
+   "t": 26.9,
+   "page": 1,
+   "taille": [
+    0.12,
+    0.225,
+    0.034
+   ]
+  },
+  {
+   "fichier": "03-la-voile-du-vent-solaire.glb",
+   "nom": "La voile du vent solaire",
+   "note": "Une feuille d’aluminium déroulée sous un mât télescopique.",
+   "t": 26.9,
+   "page": 1,
+   "taille": [
+    0.035,
+    0.16,
+    0.019
+   ]
+  },
+  {
+   "fichier": "04-le-sismometre-passif.glb",
+   "nom": "Le sismomètre passif",
+   "note": "Coffre en papier doré, deux ailes de cellules solaires qui se déplient.",
+   "t": 26.9,
+   "page": 1,
+   "taille": [
+    0.118,
+    0.09,
+    0.201
+   ]
+  },
+  {
+   "fichier": "05-le-reflecteur-laser.glb",
+   "nom": "Le réflecteur laser",
+   "note": "Cent coins de cube : cent petits disques noirs collés un à un.",
+   "t": 26.9,
+   "page": 1,
+   "taille": [
+    0.082,
+    0.038,
+    0.082
+   ]
+  },
+  {
+   "fichier": "06-la-camera-de-television.glb",
+   "nom": "La caméra de télévision",
+   "note": "Une boîte de carton sur un trépied de fil métallique.",
+   "t": 26.9,
+   "page": 1,
+   "taille": [
+    0.058,
+    0.113,
+    0.064
+   ]
+  },
+  {
+   "fichier": "07-neil-armstrong.glb",
+   "nom": "Neil Armstrong",
+   "note": "Pantin à attaches parisiennes, visière relevée, caméra Hasselblad sur la poitrine.",
+   "t": 26.9,
+   "page": 1,
+   "taille": [
+    0.065,
+    0.158,
+    0.062
+   ]
+  },
+  {
+   "fichier": "08-buzz-aldrin.glb",
+   "nom": "Buzz Aldrin",
+   "note": "Le même patron que Neil, visière dorée baissée.",
+   "t": 26.9,
+   "page": 1,
+   "taille": [
+    0.068,
+    0.158,
+    0.049
+   ]
+  }
+ ]
+}

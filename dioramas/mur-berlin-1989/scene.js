@@ -420,6 +420,7 @@ const quad = group(gate); quad.position.y = STEP + COLH + .162 + .196;
   const wreath = new THREE.Mesh(new THREE.TorusGeometry(.018, .005, 6, 14), paperMat(PAT)); wreath.position.set(.051, .385, .07); quad.add(wreath);
   uvScale(1);
   bake(quad); dropIn(quad, 11.2, .7, .8, .05);
+  quad.userData.coulisses = { nom: 'Le quadrige', note: 'Quatre chevaux cabrés en carton vert-de-gris, le char et la Victoire ailée, tournés vers l’est.' };
 }
 // le drapeau de la RDA hissé sur la porte (noir-rouge-or ; le compas et le marteau ne se lisent pas à cette échelle)
 {
@@ -499,6 +500,7 @@ function sign(x, z, w, h, postH, draw, t0, rot = 0) {
   uvScale(1);
   rise(g, t0, .5);
   blockers.push({ x, z, r: w * .6 });
+  if (x > 0) g.userData.coulisses = { nom: 'Le panneau « Achtung ! »', note: 'Une carte imprimée sur deux poteaux de fil : « Sie verlassen jetzt West-Berlin ».' };
 }
 sign(1.32, .32, .26, .13, .1, (c, W, H) => {
   c.fillStyle = '#f4f1ea'; c.fillRect(0, 0, W, H); c.strokeStyle = '#c8322e'; c.lineWidth = H * .06; c.strokeRect(H * .05, H * .05, W - H * .1, H - H * .1);
@@ -556,6 +558,7 @@ function car({ L = .3, W = .14, body = '#e8dcb4', cabin = null, kind = 'merc' })
   const taxi = car({ L: .31, W: .14, body: '#e6d9b0' }); taxi.position.set(.72, G, 1.62); taxi.rotation.y = HALF * 1.04; world.add(taxi);
   const sign = cardPiece(rect(-.018, 0, .018, .014), '#f2c12e', .01, glowMat(0xffd25a)); sign.position.set(-.015, .024 + .05 + .045 + .002, 0); taxi.add(sign);
   dropIn(taxi, 12.3, .5, .6, .05);
+  taxi.userData.coulisses = { nom: 'Le taxi Mercedes', note: 'Deux boîtes de carton crème, vitres collées, roues en rondelles et lumignon « TAXI » jaune sur le toit.' };
   blockers.push({ x: .72, z: 1.62, r: .22 });
 }
 const trabis = [
@@ -566,6 +569,7 @@ const roadU = z => clamp((z - .3) / 2.95);
 for (const tb of trabis) {
   const c = car({ L: .29, W: .13, body: tb.col, cabin: tb.cab, kind: 'trabi' }); world.add(c);
   tb.g = c;
+  if (tb === trabis[0]) c.userData.coulisses = { nom: 'Une Trabant', note: 'Même patron que le taxi, plus court, caisse bleu pâle et toit blanc ; elle arrive à l’aube en klaxonnant.' };
   tb.pos = t => {
     const z = lerp(tb.z0, tb.z1, easeOut(prog(t, tb.t[0], tb.t[1]))), q = road.curve.getPointAt(roadU(z)), tg = road.curve.getTangentAt(roadU(z));
     return { x: q.x - tg.z * tb.lane, z, ang: Math.atan2(tg.z, tg.x) };
@@ -714,6 +718,7 @@ const MX = 1.82, MZ = zc(1.82) + WD / 2 + .085;
 {
   const p = civ(3, { body: '#2b5d9b', hat: 'cap', hatColor: '#3b3a40' });
   holdHammer(p);
+  p.g.userData.coulisses = { nom: 'Le pic-vert du mur', note: 'Pantin en anorak bleu et casquette, un marteau de bois et de fer à la main pour tailler des souvenirs.' };
   actor(p, [[0, [2.3, 1.2]], [19.0, [2.3, 1.2]], [20.0, [MX, MZ]]], 13.7, {
     face: () => [MX - .02, zc(MX)], pose: (t, m) => (m === 'idle' && t > 20.1 && t < 25.6 ? 'wave' : m),
   });
@@ -846,6 +851,11 @@ const dawn = t => smooth(prog(t, 23.0, 25.2)) * (1 - smooth(prog(t, 25.6, 26.9))
 const pls = nightLamps.slice(0, 3).map(p => { const l = new THREE.PointLight(0xfff0d6, 0, 3.2, 1.6); l.position.copy(p); scene.add(l); return l; });
 const candleLight = new THREE.PointLight(0xffb45a, 0, 2.2, 1.6); candleLight.position.set(0, G + WH + .25, zc(0) + .35); scene.add(candleLight);
 onUpdate(t => { const n = night(t); pls.forEach(l => l.intensity = 1.1 * n); candleLight.intensity = 1.0 * n; });
+
+// ================================================================ l'envers du décor : pièces montrées dans l'atelier (./diorama coulisses)
+cols[0].userData.coulisses = { nom: 'Une colonne de la porte', note: 'Un fût tourné, huit cannelures en bandes d’ombre collées, l’échine et l’abaque en petite boîte de carton.' };
+segs[13].userData.coulisses = { nom: 'Un pan du mur', note: 'Deux cartes et un dessus plat où l’on danse ; graffitis découpés dans des papiers de couleur, chacun sur sa couche.' };
+C1.g.userData.coulisses = { nom: 'Le premier grimpeur', note: 'Pantin en anorak rouge, une bouteille de mousseux à la main, debout sur le mur.' };
 
 // ================================================================ caméra
 run({

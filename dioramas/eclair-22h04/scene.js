@@ -225,6 +225,7 @@ houses.forEach(([x, z, rot, wall, roof], i) => {
   const top = group(g); [tank, bottom, lid, ball].forEach(m => top.add(m));
   dropIn(legs, 9.0, .6, .8, .05); dropIn(top, 9.5, .6, .9, .04);
   blockers.push({ x: wx, z: wz, r: .2 });
+  g.userData.coulisses = { nom: 'Le château d’eau', note: 'Quatre pieds de fil croisillonnés, une échelle, la cuve imprimée « CEDAR BEND » sous son couvercle conique.' };
 }
 
 // ---------------------------------------------------------------- la tour de l'horloge
@@ -881,6 +882,7 @@ onUpdate(t => {
 [-.62, -.5, -.36].forEach((x, i) => {
   const uw = (x + 1) / 2;
   const b = origamiBird(i === 1 ? '#d9d6d0' : '#b8bcc6', .3); world.add(b.g);
+  if (i === 1) b.g.userData.coulisses = { nom: 'Un pigeon', note: 'Origami : un carré plié, envolé du fil à la foudre et reposé sur le toit de la mairie.' };
   const w0 = V3(x, groundAt(-1, .11) + WIRE_Y + .018 - .05 * 4 * uw * (1 - uw) + .01, .11 + .055), dest = V3([-.45, -.3, .35][i], towerG.position.y + HALL.h + .008 + .01, HALL.z - .1 + (i % 2) * .08);
   onUpdate(t => {
     b.g.visible = t > 12.2;
@@ -956,6 +958,7 @@ actor(puppet({ body: '#e9e5da', legs: '#2d4e8a', hat: 'cap', hatColor: '#b8372c'
   const p = puppet({ body: '#7b6a54', legs: '#3a3a42', hat: 'cap', hatColor: '#4a3f33', hair: '#9a9590' });
   p.g.position.set(.45, groundAt(.45, 1.42) + .034, 1.4); p.g.rotation.y = HALF; world.add(p.g);
   const paper = cardPiece(rect(-.022, -.016, .022, .016), '#efe9dc', .0012); paper.position.set(.008, -.044, .008); paper.rotation.y = HALF * .9; p.arms[1].add(paper);
+  p.g.userData.coulisses = { nom: 'Le lecteur du banc', note: 'Pantin assis en casquette, son journal de papier à la main ; il le lève à la foudre.' };
   onUpdate(t => { const a = life(t, 13.7, 14.3); p.g.visible = a > 0; p.g.scale.y = Math.max(.01, spring(a)) * p.s; posePuppet(p, t, 'sit'); p.arms[1].rotation.z = t > T.strike + .1 && t < 23.0 ? 2.4 : 1.2; p.arms[0].rotation.z = 1.1; });
 }
 
@@ -974,6 +977,13 @@ function look(t) {
   if (fl > 0) { L.key = mixC(L.key, '#dfe6ff', .7); L.keyI += 3.2 * fl; L.hemiI += .25 * fl; L.keyDir = [1.5, 9, 2]; }
   return L;
 }
+
+// ---------------------------------------------------------------- l'envers du décor : pièces montrées dans l'atelier (./diorama coulisses)
+carG.userData.coulisses = { nom: 'La Comète', note: 'Coupé turquoise et crème découpé d’un profil, bobine de fil de cuivre sur le toit, mât à boule de laiton ; Edna au volant.' };
+towerG.userData.coulisses = { nom: 'La tour de l’horloge', note: 'Quatre murs de pierre levés sur charnières, toit d’ardoise replié en pyramide, aiguilles figées sur 22 h 04.' };
+kite.userData.coulisses = { nom: 'Le cerf-volant', note: 'Quatre triangles rouges et jaunes sur deux baguettes croisées, une queue de nœuds bleus et blancs.', t: 19 };
+light.userData.coulisses = { nom: 'Le feu tricolore', note: 'Boîte de carton vert suspendue au câble, douze pastilles qui s’allument tour à tour sous leurs visières.' };
+din.g.userData.coulisses = { nom: 'Le diner de Lou', note: 'Façade gris clair à bandes rouges, longue rangée de fenêtres lumineuses, enseigne en italique.' };
 
 // ---------------------------------------------------------------- caméra : découpage en plans (temps de scène)
 run({

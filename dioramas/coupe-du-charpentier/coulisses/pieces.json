@@ -1,0 +1,91 @@
+{
+ "id": "coupe-du-charpentier",
+ "titre": "La Coupe du Charpentier",
+ "genere": "2026-12-13",
+ "pieces": [
+  {
+   "fichier": "01-la-tente-du-camp.glb",
+   "nom": "La tente du camp",
+   "note": "Deux pans de toile écrue ourlés de rouge, une porte sombre, mâts et haubans de ficelle.",
+   "t": 26.8,
+   "page": 1,
+   "taille": [
+    0.583,
+    0.181,
+    0.588
+   ]
+  },
+  {
+   "fichier": "02-un-chameau-de-la-caravane.glb",
+   "nom": "Un chameau de la caravane",
+   "note": "Pattes longues aux genoux noueux, bosse découpée d’une pièce, selle bleue, rouge et or.",
+   "t": 26.8,
+   "page": 1,
+   "taille": [
+    0.198,
+    0.187,
+    0.041
+   ]
+  },
+  {
+   "fichier": "03-le-side-car.glb",
+   "nom": "Le side-car",
+   "note": "Cadre de fil, réservoir à deux joues de carton ; Max au guidon, le professeur dans le panier, carnet en main.",
+   "t": 26.8,
+   "page": 1,
+   "taille": [
+    0.2,
+    0.228,
+    0.23
+   ]
+  },
+  {
+   "fichier": "04-la-porte-aux-trois-lunes.glb",
+   "nom": "La porte aux trois lunes",
+   "note": "Dalle de carton rose à trois disques tournants : la lune claire en haut, le passage s’ouvre.",
+   "t": 50.7,
+   "page": 2,
+   "taille": [
+    0.2,
+    0.36,
+    0.031
+   ]
+  },
+  {
+   "fichier": "05-un-calice-d-or.glb",
+   "nom": "Un calice d’or",
+   "note": "Profil tourné en feuille d’or, serti de quatre gemmes de papier rouge, bleu ou vert.",
+   "t": 81,
+   "page": 3,
+   "taille": [
+    0.038,
+    0.054,
+    0.038
+   ]
+  },
+  {
+   "fichier": "06-la-coupe-de-bois.glb",
+   "nom": "La coupe de bois",
+   "note": "Un calice tourné dans du papier brun, cerclé de quatre fils sombres : le seul sans or.",
+   "t": 75,
+   "page": 3,
+   "taille": [
+    0.025,
+    0.032,
+    0.025
+   ]
+  },
+  {
+   "fichier": "07-le-vieux-chevalier.glb",
+   "nom": "Le vieux chevalier",
+   "note": "Pantin aux cheveux et à la barbe de papier blanc, croix rouge sur la poitrine, épée de fil au côté.",
+   "t": 81,
+   "page": 3,
+   "taille": [
+    0.052,
+    0.153,
+    0.023
+   ]
+  }
+ ]
+}

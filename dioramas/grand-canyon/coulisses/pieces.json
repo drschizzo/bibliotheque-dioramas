@@ -1,0 +1,103 @@
+{
+ "id": "grand-canyon",
+ "titre": "Le Grand Canyon",
+ "genere": "2026-12-13",
+ "pieces": [
+  {
+   "fichier": "01-le-sommet-de-la-tour-de-guet.glb",
+   "nom": "Le sommet de la tour de guet",
+   "note": "Le dernier tambour : moellons de carton collés un à un, créneaux, et la couronne de baies qui s’allument au couchant.",
+   "t": 26.9,
+   "page": 1,
+   "taille": [
+    0.239,
+    0.124,
+    0.238
+   ]
+  },
+  {
+   "fichier": "02-le-toit-de-la-kiva.glb",
+   "nom": "Le toit de la Kiva",
+   "note": "Disque de terre battue, rondins qui dépassent du bord, muret de pierres et l’échelle de bâtonnets qui sort de la trappe.",
+   "t": 26.9,
+   "page": 1,
+   "taille": [
+    0.687,
+    0.171,
+    0.656
+   ]
+  },
+  {
+   "fichier": "03-le-foyer-du-campement.glb",
+   "nom": "Le foyer du campement",
+   "note": "Sept galets en rond et deux bûches croisées, sur la plage, avant que la flamme de papier s’allume au crépuscule.",
+   "t": 21,
+   "page": 1,
+   "taille": [
+    0.048,
+    0.008,
+    0.049
+   ]
+  },
+  {
+   "fichier": "04-un-radeau.glb",
+   "nom": "Un radeau",
+   "note": "Boudin jaune en tube de papier, rameurs en gilets orange, avirons et sacs étanches de toutes les couleurs.",
+   "t": 26.9,
+   "page": 1,
+   "taille": [
+    0.214,
+    0.068,
+    0.286
+   ]
+  },
+  {
+   "fichier": "05-le-trepied-du-photographe.glb",
+   "nom": "Le trépied du photographe",
+   "note": "Trois fils de fer et un boîtier de carton noir, objectif braqué sur le canyon.",
+   "t": 26.9,
+   "page": 1,
+   "taille": [
+    0.037,
+    0.103,
+    0.044
+   ]
+  },
+  {
+   "fichier": "06-le-garde-forestier.glb",
+   "nom": "Le garde forestier",
+   "note": "Pantin en uniforme gris-vert, cravate, insigne doré et chapeau à quatre bosses découpé dans le carton.",
+   "t": 26.9,
+   "page": 1,
+   "taille": [
+    0.052,
+    0.158,
+    0.042
+   ]
+  },
+  {
+   "fichier": "07-le-condor-de-californie.glb",
+   "nom": "Le condor de Californie",
+   "note": "Origami noir aux plages blanches sous les ailes, tête rose et étiquette blanche sur l’aile ; posé sur sa butte.",
+   "t": 26.9,
+   "page": 1,
+   "taille": [
+    0.599,
+    0.299,
+    0.751
+   ]
+  },
+  {
+   "fichier": "08-un-corbeau.glb",
+   "nom": "Un corbeau",
+   "note": "Origami noir, ailes repliées, posé sur le toit de la Kiva à la fin du jour.",
+   "t": 26.9,
+   "page": 1,
+   "taille": [
+    0.176,
+    0.201,
+    0.178
+   ]
+  }
+ ]
+}

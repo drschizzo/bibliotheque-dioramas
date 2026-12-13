@@ -337,6 +337,7 @@ for (let d = 0; d < 8; d++) {
   inner.position.y = y0;
   bake(inner);
   dropIn(dg, 11.0 + d * .2, .42, .6, .015);
+  if (d === 7) dg.userData.coulisses = { nom: 'Le sommet de la tour de guet', note: 'Le dernier tambour : moellons de carton collés un à un, créneaux, et la couronne de baies qui s’allument au couchant.' };
 }
 uvScale(1);
 
@@ -368,6 +369,7 @@ uvScale(1);
   // muret du toit-terrasse
   for (let k = 0; k < 40; k++) { const a = k / 40 * Math.PI * 2; if (Math.hypot(KX + Math.cos(a) * KR - TX, KZ + Math.sin(a) * KR - TZ) < TR0 + .03) continue; const st = cardPiece(rect(-.022, 0, .022, R(.016, .024)), pick(STONE), .006); st.position.set(Math.cos(a) * (KR - .004), .012, Math.sin(a) * (KR - .004)); st.rotation.y = Math.PI / 2 - a; roof.add(st); }
   bake(roof); dropIn(roof, 10.85, .5, .6, .03);
+  roof.userData.coulisses = { nom: 'Le toit de la Kiva', note: 'Disque de terre battue, rondins qui dépassent du bord, muret de pierres et l’échelle de bâtonnets qui sort de la trappe.' };
   uvScale(1);
 }
 // parapet de pierres sèches au bord du vide, éboulis au pied de la tour
@@ -539,6 +541,7 @@ foldedPeak(camp.cx - .06, camp.cz, .045, .05, 4, ['#d9622b', '#e57a35'], 11.8, {
   const flame = cardPiece(shapeOf([[-.008, 0], [.008, 0], [.003, .016], [0, .026], [-.004, .014]]), '#f2a33a', .002, new THREE.MeshBasicMaterial({ color: new THREE.Color('#ffb040').multiplyScalar(2.2) }));
   flame.position.y = .004; flame.userData.noShadow = true; fire.add(flame);
   onUpdate(t => { const p = life(t, 12.0, 12.4); fire.visible = p > 0; const f = prog(t, 21.5, 22.5); flame.visible = f > 0; flame.scale.set(.7 + .3 * osc(step12(t), 9), f * (.8 + .3 * osc(step12(t), 13, 1)), 1); });
+  fire.userData.coulisses = { nom: 'Le foyer du campement', note: 'Sept galets en rond et deux bûches croisées, sur la plage, avant que la flamme de papier s’allume au crépuscule.', t: 21 };
   paperSmoke(t => V(camp.cx + .07, campY + .02, camp.cz + .01), { t0: 21.6, count: 6, rise: .32, size: .014, color: '#d8d2ca', cycles: 14, drift: [-.08, -.03], on: t => prog(t, 21.6, 22.4) });
   [[-.0, .07, 1.2], [.14, .03, 4]].forEach(([dx, dz, ph], i) => {
     actor(puppet({ body: ['#3f6f8f', '#8f3f4a'][i], legs: '#4a4640', hat: i ? 'cap' : undefined, hatColor: '#c8b27a', hair: '#3a2a20', scale: .45 }),
@@ -594,6 +597,7 @@ const lookStorm = [STORM.x, -2.8];
   const cam = new THREE.Mesh(new THREE.BoxGeometry(.022, .016, .014), paperMat('#232327')); cam.position.y = .094; tri.add(cam);
   const lens = new THREE.Mesh(new THREE.CylinderGeometry(.006, .007, .018, 14), paperMat('#18181b')); lens.rotation.x = Math.PI / 2; lens.position.set(0, .094, -.014); tri.add(lens);
   uvScale(1); bake(tri);
+  tri.userData.coulisses = { nom: 'Le trépied du photographe', note: 'Trois fils de fer et un boîtier de carton noir, objectif braqué sur le canyon.' };
   onUpdate(t => { const p = life(t, 13.2, 13.7); tri.visible = p > 0; tri.scale.y = Math.max(.01, spring(p)); });
   actor(puppet({ body: '#3f5f7f', legs: '#5a5248', hat: 'cap', hatColor: '#c9b98f', hair: '#4a3022', shirt: '#e8e2d4' }), [[0, [PX, PZ]]], 13.3, {
     face: () => [PX + .06, PZ - .4], pose: t => (t > 14.6 ? 'photo' : 'idle'),
@@ -621,6 +625,7 @@ const lookStorm = [STORM.x, -2.8];
   for (const s of [1, -1]) { const band = cardPiece(rect(-.013, .012, .013, .016), '#3a2a1e', .0008, null, { cut: false }); band.position.z = s * .003; rg.g.userData.head.add(band); }
   const badge = cardPiece(shapeOf([[-.004, .08], [.004, .08], [.004, .088], [0, .092], [-.004, .088]]), '#c9a74e', .0008, null, { cut: false }); badge.position.z = .0035; rg.body.add(badge);
   uvScale(1);
+  rg.g.userData.coulisses = { nom: 'Le garde forestier', note: 'Pantin en uniforme gris-vert, cravate, insigne doré et chapeau à quatre bosses découpé dans le carton.' };
   const RZ0 = topEdgeS(3.0) + .25;
   actor(rg, [[0, [3.05, RZ0 + .1]], [15.0, [3.05, RZ0 + .1]], [16.4, [2.95, RZ0 - .02]]], 13.7, {
     face: t => (t > 21.8 ? [-.6, -1] : [2.4, -1.5]), pose: (t, m) => (t > 22.2 && t < 24.2 ? 'point' : m), ph: 4,
@@ -673,6 +678,7 @@ onUpdate(t => {
 const KROOF = RIM_Y + KH + .024;
 [0, 1].forEach(i => {
   const b = origamiBird('#16151a', .85); world.add(b.g);
+  if (i === 0) b.g.userData.coulisses = { nom: 'Un corbeau', note: 'Origami noir, ailes repliées, posé sur le toit de la Kiva à la fin du jour.' };
   const perch = [KX - .08 + i * .14, KZ + .1 - i * .12];
   onUpdate(t => {
     const p = life(t, 13.4 + i * .3, 14.2 + i * .3), ts = step12(t), a = (t - 13) * (1.3 + i * .25) + i * 3;
@@ -709,6 +715,10 @@ function lookAt(t) {
   const f = flashAt(t); if (f > 0) { L.hemiI += 2.2 * f; L.hemi = mixHex(L.hemi, '#eef2ff', f); }
   return L;
 }
+
+// ---------------------------------------------------------------- l'envers du décor : pièces montrées dans l'atelier (./diorama coulisses)
+condor.g.userData.coulisses = { nom: 'Le condor de Californie', note: 'Origami noir aux plages blanches sous les ailes, tête rose et étiquette blanche sur l’aile ; posé sur sa butte.' };
+rafts[0].g.userData.coulisses = { nom: 'Un radeau', note: 'Boudin jaune en tube de papier, rameurs en gilets orange, avirons et sacs étanches de toutes les couleurs.' };
 
 // ---------------------------------------------------------------- caméra : découpage en plans
 const TTOP = TY + TH;

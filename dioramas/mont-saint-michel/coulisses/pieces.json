@@ -1,0 +1,103 @@
+{
+ "id": "mont-saint-michel",
+ "titre": "Le Mont-Saint-Michel",
+ "genere": "2026-12-13",
+ "pieces": [
+  {
+   "fichier": "01-la-porte-du-roi.glb",
+   "nom": "La porte du Roi",
+   "note": "Carte percée d’un arc et crénelée, l’écu aux fleurs de lis ; la herse coulisse derrière, descendue au crépuscule.",
+   "t": 26.9,
+   "page": 1,
+   "taille": [
+    0.236,
+    0.313,
+    0.239
+   ]
+  },
+  {
+   "fichier": "02-une-michelette.glb",
+   "nom": "Une Michelette",
+   "note": "Bombarde anglaise de 1434 : un tube de fer cerclé de sept anneaux, la bouche noire, posé sur deux cales de bois.",
+   "t": 26.9,
+   "page": 1,
+   "taille": [
+    0.199,
+    0.049,
+    0.106
+   ]
+  },
+  {
+   "fichier": "03-une-maison-de-la-grande-rue.glb",
+   "nom": "Une maison de la Grande Rue",
+   "note": "Rez-de-chaussée de granit, étage à colombages, pignons qui se dressent sur charnières et toit en tuiles découpées.",
+   "t": 26.9,
+   "page": 1,
+   "taille": [
+    0.219,
+    0.245,
+    0.218
+   ]
+  },
+  {
+   "fichier": "04-l-archange-de-la-fleche.glb",
+   "nom": "L’archange de la flèche",
+   "note": "Une petite carte de feuille d’or, ailes ouvertes et épée levée, dressée tout en haut de la flèche.",
+   "t": 26.9,
+   "page": 1,
+   "taille": [
+    0.062,
+    0.075,
+    0.044
+   ]
+  },
+  {
+   "fichier": "05-le-cloitre.glb",
+   "nom": "Le cloître",
+   "note": "Un préau d’herbe, une galerie de colonnettes en fil roulé et des toits de tuiles en bandes posées dessus.",
+   "t": 26.9,
+   "page": 1,
+   "taille": [
+    0.226,
+    0.058,
+    0.341
+   ]
+  },
+  {
+   "fichier": "06-la-nef.glb",
+   "nom": "La nef",
+   "note": "Coque bombée en deux bordés cintrés, château arrière, voile ferlée sur sa vergue et fanion à croix blanche.",
+   "t": 26.9,
+   "page": 1,
+   "taille": [
+    0.384,
+    0.403,
+    0.441
+   ]
+  },
+  {
+   "fichier": "07-le-guide-des-greves.glb",
+   "nom": "Le guide des grèves",
+   "note": "Pantin de miquelot barbu : grand chapeau orné de coquilles, bourdon ferré et sa gourde, besace au dos.",
+   "t": 26.9,
+   "page": 1,
+   "taille": [
+    0.071,
+    0.191,
+    0.04
+   ]
+  },
+  {
+   "fichier": "08-l-enfant-aux-coquilles.glb",
+   "nom": "L’enfant aux coquilles",
+   "note": "Le même patron à l’échelle trois quarts : il traîne sur la grève et doit courir pour passer la porte.",
+   "t": 26.9,
+   "page": 1,
+   "taille": [
+    0.04,
+    0.13,
+    0.066
+   ]
+  }
+ ]
+}

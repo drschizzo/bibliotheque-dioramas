@@ -1,0 +1,103 @@
+{
+ "id": "mur-berlin-1989",
+ "titre": "La chute du mur de Berlin",
+ "genere": "2026-12-13",
+ "pieces": [
+  {
+   "fichier": "01-un-pan-du-mur.glb",
+   "nom": "Un pan du mur",
+   "note": "Deux cartes et un dessus plat où l’on danse ; graffitis découpés dans des papiers de couleur, chacun sur sa couche.",
+   "t": 26.9,
+   "page": 1,
+   "taille": [
+    0.22,
+    0.211,
+    0.255
+   ]
+  },
+  {
+   "fichier": "02-une-colonne-de-la-porte.glb",
+   "nom": "Une colonne de la porte",
+   "note": "Un fût tourné, huit cannelures en bandes d’ombre collées, l’échine et l’abaque en petite boîte de carton.",
+   "t": 26.9,
+   "page": 1,
+   "taille": [
+    0.12,
+    0.608,
+    0.121
+   ]
+  },
+  {
+   "fichier": "03-le-quadrige.glb",
+   "nom": "Le quadrige",
+   "note": "Quatre chevaux cabrés en carton vert-de-gris, le char et la Victoire ailée, tournés vers l’est.",
+   "t": 26.9,
+   "page": 1,
+   "taille": [
+    0.24,
+    0.407,
+    0.21
+   ]
+  },
+  {
+   "fichier": "04-le-panneau-achtung.glb",
+   "nom": "Le panneau « Achtung ! »",
+   "note": "Une carte imprimée sur deux poteaux de fil : « Sie verlassen jetzt West-Berlin ».",
+   "t": 26.9,
+   "page": 1,
+   "taille": [
+    0.269,
+    0.236,
+    0.047
+   ]
+  },
+  {
+   "fichier": "05-le-taxi-mercedes.glb",
+   "nom": "Le taxi Mercedes",
+   "note": "Deux boîtes de carton crème, vitres collées, roues en rondelles et lumignon « TAXI » jaune sur le toit.",
+   "t": 26.9,
+   "page": 1,
+   "taille": [
+    0.171,
+    0.135,
+    0.333
+   ]
+  },
+  {
+   "fichier": "06-une-trabant.glb",
+   "nom": "Une Trabant",
+   "note": "Même patron que le taxi, plus court, caisse bleu pâle et toit blanc ; elle arrive à l’aube en klaxonnant.",
+   "t": 26.9,
+   "page": 1,
+   "taille": [
+    0.168,
+    0.134,
+    0.315
+   ]
+  },
+  {
+   "fichier": "07-le-premier-grimpeur.glb",
+   "nom": "Le premier grimpeur",
+   "note": "Pantin en anorak rouge, une bouteille de mousseux à la main, debout sur le mur.",
+   "t": 26.9,
+   "page": 1,
+   "taille": [
+    0.06,
+    0.152,
+    0.022
+   ]
+  },
+  {
+   "fichier": "08-le-pic-vert-du-mur.glb",
+   "nom": "Le pic-vert du mur",
+   "note": "Pantin en anorak bleu et casquette, un marteau de bois et de fer à la main pour tailler des souvenirs.",
+   "t": 26.9,
+   "page": 1,
+   "taille": [
+    0.022,
+    0.154,
+    0.053
+   ]
+  }
+ ]
+}

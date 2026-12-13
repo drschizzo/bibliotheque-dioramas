@@ -1,0 +1,67 @@
+{
+ "id": "montgolfiere-1783",
+ "titre": "La Montgolfière de Versailles",
+ "genere": "2026-12-13",
+ "pieces": [
+  {
+   "fichier": "01-le-theatre-octogone.glb",
+   "nom": "Le théâtre octogone",
+   "note": "L’estrade et ses tentures, d’où s’élève le ballon.",
+   "t": 26.9,
+   "page": 1,
+   "taille": [
+    0.867,
+    0.204,
+    0.867
+   ]
+  },
+  {
+   "fichier": "02-le-reveillon.glb",
+   "nom": "Le Réveillon",
+   "note": "Enveloppe tournée en fuseaux bleus et or, posée gonflée juste avant le départ.",
+   "t": 20.6,
+   "page": 1,
+   "taille": [
+    0.85,
+    1.103,
+    0.918
+   ]
+  },
+  {
+   "fichier": "03-la-cage-d-osier-et-ses-passagers.glb",
+   "nom": "La cage d’osier et ses passagers",
+   "note": "Le mouton, le coq et le canard : les premiers voyageurs aériens.",
+   "t": 20.6,
+   "page": 1,
+   "taille": [
+    0.176,
+    0.131,
+    0.176
+   ]
+  },
+  {
+   "fichier": "04-le-canonnier.glb",
+   "nom": "Le canonnier",
+   "note": "Pantin en tricorne, son boutefeu à la main.",
+   "t": 26.9,
+   "page": 1,
+   "taille": [
+    0.058,
+    0.18,
+    0.031
+   ]
+  },
+  {
+   "fichier": "05-un-pigeon.glb",
+   "nom": "Un pigeon",
+   "note": "Origami : un carré plié, posé sur la crête du toit.",
+   "t": 12,
+   "page": 1,
+   "taille": [
+    0.199,
+    0.086,
+    0.246
+   ]
+  }
+ ]
+}

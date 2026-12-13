@@ -443,6 +443,7 @@ for (const [i, x] of [[0, .96], [1, 1.09]]) {
     posePuppet(p, t, moving ? 'walk' : t > 24.2 && t < 25.6 ? 'point' : 'idle', .7);
     if (!(t > 24.2 && t < 25.6)) p.arms[1].rotation.z = .25;
   });
+  p.g.userData.coulisses = { nom: 'Le chef des travaux', note: 'Pagne long, collier d’or et bâton de baguette : il monte l’escalier de la rampe.' };
 }
 // tailleurs de pierre sur la plate-forme : maillet de bois, éclats de calcaire
 const chips = [];
@@ -510,6 +511,7 @@ const S2 = sledge({ block: '#f1ecdf' }); S2.g.position.set(XF - .32, groundAt(XF
   const mat = flatPiece(rect(-.09, -.08, .09, .08), '#c8ad74', .003); mat.position.y = .16; shade_.add(mat);
   for (let k = 0; k < 7; k++) { const l = flatPiece(rect(-.09 + k * .026, -.08, -.086 + k * .026, .08), '#9d8350', .0012, null, { cut: false }); l.position.y = .1632; shade_.add(l); }
   bake(shade_); dropIn(shade_, 12.3, .5, .5, .03);
+  p.g.userData.coulisses = { nom: 'Le scribe', note: 'Assis en tailleur, collier d’or, le rouleau de papyrus en main.' };
 }
 
 // ---------------------------------------------------------------- le quai, la barque de Toura, les dockers
@@ -569,6 +571,7 @@ mudHut({ x: 3.15, z: 1.55, w: .3, d: .24, h: .14, rot: .35, t0: 11.3, wall: '#a2
   for (let i = 0; i < 7; i++) { const m = breadMould('#9b4f2f', R(.9, 1.1)); const a = i / 7 * Math.PI * 2; m.position.set(Math.cos(a) * .045, .004, Math.sin(a) * .035); m.rotation.z = Math.PI; m.position.y = .034; g.add(m); }
   for (let i = 0; i < 3; i++) { const j = jar('#b56a3c', 1.25); j.position.set(.13 + i * .045, 0, -.07 + (i % 2) * .03); g.add(j); }
   uvScale(1); bake(g); dropIn(g, 12.1, .5, .5, .03);
+  g.userData.coulisses = { nom: 'Le foyer du boulanger', note: 'Braises en confettis, moules à pain en cloche posés à l’envers, trois jarres de bière.' };
   paperSmoke(() => V3(fx, groundAt(fx, fz) + .05, fz), { t0: 12.6, count: 7, rise: .5, size: .03, color: '#efe9de', cycles: 9, drift: [.22, -.08] });
   actor(man({ kilt: '#e9dfc7' }), [[0, [fx - .12, fz + .05]]], 12.8, { face: () => [fx, fz], pose: () => 'reach' });
 }
@@ -614,6 +617,7 @@ litter(120, [-1.0, 3.6, -3.4, .2], 12.6, { colors: ['#e9dfc8', '#d8c49a', '#c4a9
     pose: (t, m) => { p.arms[0].rotation.z = 2.7; p.arms[1].rotation.z = .3; return m === 'run' ? 'walk' : m; },
   });
   onUpdate(t => { p.arms[0].rotation.z = 2.75; });
+  p.g.userData.coulisses = { nom: 'Le porteur d’eau', note: 'Palanche de baguette sur l’épaule, deux jarres d’argile pendues à des fils.' };
 }
 
 // une seconde équipe tire sur le sable un bloc débarqué, du quai vers le pied de la rampe
@@ -668,10 +672,15 @@ for (let i = 0; i < 3; i++) {
     b.g.rotation.set(0, -a - Math.sign(n) * Math.PI / 2, -Math.sign(n) * .25);
     b.flap(t, i * 1.3, 7 + i);
   });
+  if (i === 1) b.g.userData.coulisses = { nom: 'Un ibis', note: 'Origami : un carré blanc plié, les ailes qui battent au-dessus du canal.' };
 }
 
 // ---------------------------------------------------------------- lumière : matinée claire, soleil haut et chaud
 Object.assign(LOOK, { key: '#ffe6bd', keyDir: [-5.5, 8.0, 6.0], hemi: '#e0e4ec', rim: '#c4d4ff', bg: '#14100c', keyI: 5.0, hemiI: .5, rimI: .9, glow: .2 });
+
+// ---------------------------------------------------------------- l'envers du décor : pièces montrées dans l'atelier (./diorama coulisses)
+S.g.userData.coulisses = { nom: 'Le traîneau et son bloc', note: 'Patins de bois, bloc de Toura blanc marqué à l’ocre rouge par son équipe.', t: 24.3 };
+boat.g.userData.coulisses = { nom: 'La barque de Toura', note: 'Proue en ombelle de papyrus, mât bipode, voile entre vergue et bôme, deux rames-gouvernails et deux marins.', t: 19 };
 
 // ---------------------------------------------------------------- découpage en plans (temps de scène)
 const SXa = sledX(17.4), SXb = sledX(19.8);

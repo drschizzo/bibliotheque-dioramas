@@ -1,7 +1,7 @@
 {
   "$schema": "../../schema/diorama.schema.json",
   "id": "mont-saint-michel",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "titre": "Le Mont-Saint-Michel",
   "sousTitre": "La marée montante, un soir de pèlerinage — vers 1530",
   "famille": "lieu",

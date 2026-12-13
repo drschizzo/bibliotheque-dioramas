@@ -345,6 +345,7 @@ const groundPts = []; for (let i = 0; i < 160; i++) { const a = i / 160 * Math.P
     for (const [x, z] of [[-.2, .2], [.2, .2], [-.2, -.2], [.2, -.2]]) rod(tent, [x * .9, Ht * .55, z * .7], [x * 1.1, 0, z * 1.15], .0008, '#cbb68a');
     uvScale(1); bake(tent); dropIn(tent, b + 5.2, .7, .8, .03);
     blockers.push({ x: 4.78, z: 1.98, r: .3 });
+    tent.userData.coulisses = { nom: 'La tente du camp', note: 'Deux pans de toile écrue ourlés de rouge, une porte sombre, mâts et haubans de ficelle.' };
   }
   crate(4.15, 2.7, .09, .06, .07, .3, b + 5.6); crate(4.3, 2.82, .08, .05, .06, -.2, b + 5.7, '#8f6a42'); crate(4.2, 2.74, .07, .045, .06, .4, b + 5.8, '#b8905a');
   campfire(3.85, 1.55, b + 5.9);
@@ -429,6 +430,9 @@ const groundPts = []; for (let i = 0; i < 160; i++) { const a = i / 160 * Math.P
   }
   // le dirigeable traverse le ciel
   flyingAirship(13.0, 27.0, 5.6, -2.2, 2.15, 1.1);
+  // ---------------------------------------------------------------- l'envers du décor : pièces montrées dans l'atelier (./diorama coulisses)
+  bike.g.userData.coulisses = { nom: 'Le side-car', note: 'Cadre de fil, réservoir à deux joues de carton ; Max au guidon, le professeur dans le panier, carnet en main.' };
+  camels[1].g.userData.coulisses = { nom: 'Un chameau de la caravane', note: 'Pattes longues aux genoux noueux, bosse découpée d’une pièce, selle bleue, rouge et or.' };
   skyTheatre({ t0: b + 1.2, skyGlow: .42, sky: ['#2f6aa8', '#5a92c6', '#9cc2dc', '#f0d9b0'], ranges: ['#c99a8a'], rangeH: [.9, 1.5], sun: { color: '#f6c25a', rays: '#eb9a46', pos: [3.6, 3.2] }, clouds: 3, cloudCol: ['#f6efe4', '#ffffff'] });
 }
 
@@ -643,6 +647,8 @@ const DOOR = { x: 0, z: -2.36 };
     const lz = lizard('#9a7a4a'); world.add(lz.g); lz.g.position.set(.66, groundAt(.66, -1.9) + .001, -1.9); lz.g.rotation.y = 2.4;
     onUpdate(t => { const p = life(t, b + 6.8, b + 7.0); lz.g.visible = p > 0; lz.body.position.y = .002 * Math.max(0, osc(step12(t), 5, 1)); lz.g.position.x = .66 + (t > 51 ? .25 * easeOut(prog(t, 51, 51.6)) : 0); });
   }
+  // ---------------------------------------------------------------- l'envers du décor : pièces montrées dans l'atelier (./diorama coulisses)
+  door.userData.coulisses = { nom: 'La porte aux trois lunes', note: 'Dalle de carton rose à trois disques tournants : la lune claire en haut, le passage s’ouvre.', t: 50.7 };
   skyTheatre({ t0: b + 1, skyGlow: .45, sky: ['#3a6aa0', '#6a96c0', '#e8b890', '#f4c890'], ranges: [], sun: { color: '#f4a04a', rays: '#e8803a', pos: [4.4, 3.6] }, clouds: 2, cloudCol: ['#f8e6d4', '#ffffff'] });
 }
 
@@ -759,6 +765,7 @@ const P3 = page(3, {
   const golds = [[-.5, .2, '#d9a53a', 3], [-.36, .26, '#e0b85a', 0], [-.22, .22, '#c99a3a', 5], [-.08, .3, '#d9a53a', 4], [.08, .24, '#d8c070', 0], [.22, .28, '#e0b04a', 3], [.36, .2, '#cfcfd6', 0], [.5, .25, '#d9a53a', 6]];
   golds.forEach(([x, h, col, gems], k) => {
     const c = chalice(h * .18, { color: col, gems }); c.position.set(x, CUP_Y, AZ - .05 + (k % 2 ? .05 : -.05)); world.add(c); dropIn(c, b + 3.4 + k * .12, .45, .5, .02);
+    if (k === 3) c.userData.coulisses = { nom: 'Un calice d’or', note: 'Profil tourné en feuille d’or, serti de quatre gemmes de papier rouge, bleu ou vert.' };
   });
   // plateaux d'argent (les « tailloirs ») et chandeliers sur la nappe
   for (const x of [-.58, .58]) { const pl = new THREE.Mesh(new THREE.CylinderGeometry(.04, .036, .004, 20), foilMat('#cfcfd6')); pl.position.set(x, CUP_Y + .002, AZ - .1); world.add(pl); popScale(pl, b + 4.4); }
@@ -888,6 +895,9 @@ const P3 = page(3, {
       bt.g.rotation.set(0, -a - Math.PI / 2, .4); bt.flap(t, i, 18);
     });
   });
+  // ---------------------------------------------------------------- l'envers du décor : pièces montrées dans l'atelier (./diorama coulisses)
+  knight.g.userData.coulisses = { nom: 'Le vieux chevalier', note: 'Pantin aux cheveux et à la barbe de papier blanc, croix rouge sur la poitrine, épée de fil au côté.' };
+  woodCup.userData.coulisses = { nom: 'La coupe de bois', note: 'Un calice tourné dans du papier brun, cerclé de quatre fils sombres : le seul sans or.', t: 75 };
 }
 
 // ================================================================ lumière : midi sur le défilé, soir doré au temple, chandelles dans la salle

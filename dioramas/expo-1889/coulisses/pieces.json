@@ -1,0 +1,103 @@
+{
+ "id": "expo-1889",
+ "titre": "Exposition universelle",
+ "genere": "2026-12-13",
+ "pieces": [
+  {
+   "fichier": "01-le-dome-central.glb",
+   "nom": "Le Dôme central",
+   "note": "Socle à porche, coupole en fuseaux or et brique, et la France de Delaplanche, bras levé, au sommet.",
+   "t": 26.9,
+   "page": 1,
+   "taille": [
+    0.81,
+    1.036,
+    0.81
+   ]
+  },
+  {
+   "fichier": "02-la-fontaine-de-coutan.glb",
+   "nom": "La fontaine de Coutan",
+   "note": "Le navire de la Ville de Paris, ses statues de plâtre en pantins blancs, des jets en tubes de calque.",
+   "t": 26.9,
+   "page": 1,
+   "taille": [
+    1.44,
+    0.591,
+    0.901
+   ]
+  },
+  {
+   "fichier": "03-le-sommet-de-la-tour-de-300-metres.glb",
+   "nom": "Le sommet de la tour de 300 mètres",
+   "note": "La dernière plate-forme, le campanile, le phare et le tricolore : la tour entière ne tiendrait pas sur l’établi.",
+   "t": 26.9,
+   "page": 1,
+   "taille": [
+    0.292,
+    0.5,
+    0.217
+   ]
+  },
+  {
+   "fichier": "04-la-locomotive-decauville.glb",
+   "nom": "La locomotive Decauville",
+   "note": "Chaudière en tube vert bagué de laiton, roues rouges, cheminée noire : la voie de 60.",
+   "t": 20,
+   "page": 1,
+   "taille": [
+    0.204,
+    0.122,
+    0.068
+   ]
+  },
+  {
+   "fichier": "05-le-vapeur-de-la-seine.glb",
+   "nom": "Le vapeur de la Seine",
+   "note": "Coque en carte, cabine aux hublots qui s’allument, cheminée cerclée de rouge.",
+   "t": 26.9,
+   "page": 1,
+   "taille": [
+    0.511,
+    0.166,
+    0.074
+   ]
+  },
+  {
+   "fichier": "06-le-ballon-captif.glb",
+   "nom": "Le ballon captif",
+   "note": "Douze fuseaux jaune et or, un filet de fils, une nacelle d’osier en carton.",
+   "t": 26.9,
+   "page": 1,
+   "taille": [
+    0.399,
+    0.55,
+    0.399
+   ]
+  },
+  {
+   "fichier": "07-le-chevalet-du-peintre.glb",
+   "nom": "Le chevalet du peintre",
+   "note": "Trois baguettes, une toile de carte, et la tour esquissée en rouge, à contrecœur.",
+   "t": 26.9,
+   "page": 1,
+   "taille": [
+    0.087,
+    0.171,
+    0.101
+   ]
+  },
+  {
+   "fichier": "08-le-fiacre.glb",
+   "nom": "Le fiacre",
+   "note": "Caisse noire, capote de carte cintrée, roues à rayons de fil, un cheval et son cocher en haut-de-forme.",
+   "t": 26.9,
+   "page": 1,
+   "taille": [
+    0.361,
+    0.222,
+    0.09
+   ]
+  }
+ ]
+}

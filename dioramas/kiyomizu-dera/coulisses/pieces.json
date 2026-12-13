@@ -1,0 +1,79 @@
+{
+ "id": "kiyomizu-dera",
+ "titre": "Kiyomizu-dera au printemps",
+ "genere": "2026-12-13",
+ "pieces": [
+  {
+   "fichier": "01-la-pagode-sanjunoto.glb",
+   "nom": "La pagode Sanjūnotō",
+   "note": "Trois étages vermillon, toits en cartes cintrées, flèche de feuille de bronze.",
+   "t": 26.9,
+   "page": 1,
+   "taille": [
+    0.744,
+    1.31,
+    0.744
+   ]
+  },
+  {
+   "fichier": "02-la-porte-niomon.glb",
+   "nom": "La porte Niōmon",
+   "note": "Piliers vermillon et ses deux gardiens découpés.",
+   "t": 26.9,
+   "page": 1,
+   "taille": [
+    0.831,
+    0.527,
+    0.431
+   ]
+  },
+  {
+   "fichier": "03-le-clocher-shoro.glb",
+   "nom": "Le clocher (shōrō)",
+   "note": "La cloche suspendue sous un toit à quatre pans, sur son socle de pierre.",
+   "t": 26.9,
+   "page": 1,
+   "taille": [
+    0.54,
+    0.434,
+    0.54
+   ]
+  },
+  {
+   "fichier": "04-le-salon-de-the.glb",
+   "nom": "Le salon de thé",
+   "note": "D’après Hiroshige : bancs, auvent de paille et lanternes.",
+   "t": 26.9,
+   "page": 1,
+   "taille": [
+    0.888,
+    0.37,
+    0.84
+   ]
+  },
+  {
+   "fichier": "05-la-jeune-femme-a-l-ombrelle.glb",
+   "nom": "La jeune femme à l’ombrelle",
+   "note": "Kimono rose à motifs, obi bleu nuit.",
+   "t": 18,
+   "page": 1,
+   "taille": [
+    0.063,
+    0.167,
+    0.053
+   ]
+  },
+  {
+   "fichier": "06-l-ombrelle-rouge-wagasa.glb",
+   "nom": "L’ombrelle rouge (wagasa)",
+   "note": "Baleines de bambou et papier huilé ; le vent l’emporte.",
+   "t": 22,
+   "page": 1,
+   "taille": [
+    0.132,
+    0.132,
+    0.129
+   ]
+  }
+ ]
+}

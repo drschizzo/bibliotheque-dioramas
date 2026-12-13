@@ -615,6 +615,16 @@ paperSmoke(() => V3(FIRST[0], groundAt(...FIRST), FIRST[1]), { t0: 16.55, count:
 Object.assign(LOOK, { key: '#fff4e2', keyDir: [9.5, 4.2, 2.6], hemi: '#a9b4c6', rim: '#9cb6ff', bg: '#0b0b0e', keyI: 5.2, hemiI: .42, rimI: .9, glow: 0 });
 
 // ---------------------------------------------------------------- caméra
+// ---------------------------------------------------------------- l'envers du décor : pièces montrées dans l'atelier (./diorama coulisses)
+lm.userData.coulisses = { nom: 'Le module lunaire Eagle', note: 'Feuille d’or froissée, quatre jambes sur charnières, l’étage de remontée en carton gris.' };
+neil.g.userData.coulisses = { nom: 'Neil Armstrong', note: 'Pantin à attaches parisiennes, visière relevée, caméra Hasselblad sur la poitrine.' };
+buzz.g.userData.coulisses = { nom: 'Buzz Aldrin', note: 'Le même patron que Neil, visière dorée baissée.' };
+flag.userData.coulisses = { nom: 'Le drapeau', note: 'Toile imprimée sur une barre qui ne s’allonge jamais tout à fait.' };
+psep.userData.coulisses = { nom: 'Le sismomètre passif', note: 'Coffre en papier doré, deux ailes de cellules solaires qui se déplient.' };
+lrrr.userData.coulisses = { nom: 'Le réflecteur laser', note: 'Cent coins de cube : cent petits disques noirs collés un à un.' };
+tri.userData.coulisses = { nom: 'La caméra de télévision', note: 'Une boîte de carton sur un trépied de fil métallique.' };
+swc.userData.coulisses = { nom: 'La voile du vent solaire', note: 'Une feuille d’aluminium déroulée sous un mât télescopique.' };
+
 run({
   title: meta.titre, subtitle: meta.sousTitre,
   // découpage en plans lents (temps de la scène ; le film est joué 1,6 fois plus lentement, voir timeline)

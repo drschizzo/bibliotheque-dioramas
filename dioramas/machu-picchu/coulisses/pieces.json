@@ -1,0 +1,103 @@
+{
+ "id": "machu-picchu",
+ "titre": "Machu Picchu",
+ "genere": "2026-12-13",
+ "pieces": [
+  {
+   "fichier": "01-le-torreon.glb",
+   "nom": "Le Torreón",
+   "note": "Mur courbe monté assise par assise sur une roche de granit froissé, la fenêtre du solstice à l’est.",
+   "t": 26.9,
+   "page": 1,
+   "taille": [
+    0.384,
+    0.228,
+    0.361
+   ]
+  },
+  {
+   "fichier": "02-le-temple-des-trois-fenetres.glb",
+   "nom": "Le temple des Trois Fenêtres",
+   "note": "Murs de pierre qui se relèvent sur charnières, trois baies trapézoïdales et un toit de chaume d’ichu.",
+   "t": 26.9,
+   "page": 1,
+   "taille": [
+    0.35,
+    0.239,
+    0.231
+   ]
+  },
+  {
+   "fichier": "03-l-intihuatana.glb",
+   "nom": "L’Intihuatana",
+   "note": "Butte de quatre gradins d’herbe, son escalier, et la pierre taillée dressée au sommet.",
+   "t": 26.9,
+   "page": 1,
+   "taille": [
+    0.75,
+    0.273,
+    0.622
+   ]
+  },
+  {
+   "fichier": "04-l-inca-sur-sa-litiere.glb",
+   "nom": "L’Inca sur sa litière",
+   "note": "Brancards de bois, drap rouge semé de plaques d’or, l’Inca assis sous sa cape grenat.",
+   "t": 26.9,
+   "page": 1,
+   "taille": [
+    0.215,
+    0.197,
+    0.302
+   ]
+  },
+  {
+   "fichier": "05-un-lama-de-la-caravane.glb",
+   "nom": "Un lama de la caravane",
+   "note": "Toison découpée aux ciseaux cranteurs, pompons de laine aux oreilles, deux sacs tissés à rayures.",
+   "t": 26.9,
+   "page": 1,
+   "taille": [
+    0.149,
+    0.196,
+    0.044
+   ]
+  },
+  {
+   "fichier": "06-la-viscache.glb",
+   "nom": "La viscache",
+   "note": "Petit rongeur gris aux longues oreilles et à la queue enroulée, guetteur du mur d’enceinte.",
+   "t": 26.9,
+   "page": 1,
+   "taille": [
+    0.074,
+    0.051,
+    0.031
+   ]
+  },
+  {
+   "fichier": "07-l-ours-a-lunettes.glb",
+   "nom": "L’ours à lunettes",
+   "note": "Carton noir aux pattes sur attaches parisiennes, les « lunettes » crème collées autour des yeux.",
+   "t": 26.9,
+   "page": 1,
+   "taille": [
+    0.042,
+    0.109,
+    0.145
+   ]
+  },
+  {
+   "fichier": "08-le-condor-des-andes.glb",
+   "nom": "Le condor des Andes",
+   "note": "Origami noir, plages blanches sur les ailes et collerette en anneau ; posé sur le Rocher sacré.",
+   "t": 26.9,
+   "page": 1,
+   "taille": [
+    0.601,
+    0.547,
+    0.358
+   ]
+  }
+ ]
+}

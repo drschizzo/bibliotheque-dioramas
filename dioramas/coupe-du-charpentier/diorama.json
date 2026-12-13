@@ -1,7 +1,7 @@
 {
   "$schema": "../../schema/diorama.schema.json",
   "id": "coupe-du-charpentier",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "titre": "La Coupe du Charpentier",
   "sousTitre": "Une aventure au temple rose — 1938",
   "famille": "fiction",

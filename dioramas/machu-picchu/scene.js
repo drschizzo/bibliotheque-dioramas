@@ -645,6 +645,7 @@ onUpdate(t => { const e = step12(t); const s = 1 - Math.floor(prog(e, 22.2, 24.0
     if (kind === 'llama') {
       const L = llama({ body: ['#e8dcc4', '#6e4a32', '#d9c4a0'][k % 3], load: true, tassels: [['#d13b5c', '#e7a52e'], ['#2f6fb0', '#e7c24a'], ['#c8343a', '#3d8a54']][k % 3] });
       actor(L, keys, 13.5 + k * .1, { face: () => [-1.5, STAIR_Z], pose: (t, m) => (m === 'run' ? 'walk' : m), ph: k });
+      if (k === 1) L.g.userData.coulisses = { nom: 'Un lama de la caravane', note: 'Toison découpée aux ciseaux cranteurs, pompons de laine aux oreilles, deux sacs tissés à rayures.' };
     } else {
       const p = puppet(incaPuppet({ unku: k ? '#6a4a2a' : '#3e5a8c' }));
       dressInca(p, { unku: k ? '#6a4a2a' : '#3e5a8c', trim: '#efe8d8', bag: '#c9a35a', llautu: '#2f2f3a' });
@@ -694,6 +695,7 @@ onUpdate(t => { const e = step12(t); const s = 1 - Math.floor(prog(e, 22.2, 24.0
 // la viscache sur le mur d'enceinte : elle se dresse, regarde, puis file le long du mur
 {
   const v = vizcacha(); world.add(v.g);
+  v.g.userData.coulisses = { nom: 'La viscache', note: 'Petit rongeur gris aux longues oreilles et à la queue enroulée, guetteur du mur d’enceinte.' };
   const WT = PLAT + .1;
   onUpdate(t => {
     const a = life(t, 13.6, 14.0), run = smooth(prog(t, 24.6, 25.6)), ts = step12(t);
@@ -721,11 +723,13 @@ onUpdate(t => { const e = step12(t); const s = 1 - Math.floor(prog(e, 22.2, 24.0
 // l'ours à lunettes descend boire à la rivière
 {
   const b = spectacledBear({ scale: 1.1 });
+  b.g.userData.coulisses = { nom: 'L’ours à lunettes', note: 'Carton noir aux pattes sur attaches parisiennes, les « lunettes » crème collées autour des yeux.' };
   actor(b, [[0, [-3.55, 1.55]], [20.6, [-3.55, 1.55]], [23.2, [-3.86, 2.18]]], 13.0, { face: () => [-3.95, 2.6], pose: (t, m) => (m === 'run' ? 'walk' : m), ph: 2 });
 }
 // le condor tourne au-dessus de la vallée puis se pose sur le Rocher sacré
 {
   const c = andeanCondor(2.3); world.add(c.g);
+  c.g.userData.coulisses = { nom: 'Le condor des Andes', note: 'Origami noir, plages blanches sur les ailes et collerette en anneau ; posé sur le Rocher sacré.' };
   const C = { cx: .2, cz: .9, r: 2.1, y: 1.95 };
   const at = t => { const a = (t - 19) * .5; return [C.cx + Math.cos(a) * C.r, C.y + .15 * Math.sin(a * .8), C.cz + Math.sin(a) * C.r * .55, Math.atan2(Math.cos(a) * .55, -Math.sin(a))]; };
   onUpdate(t => {
@@ -761,6 +765,12 @@ function lookAt(t) {
   L = mixLook(L, PH.pm, smooth(prog(t, 23.5, 26.5)));
   return L;
 }
+
+// ---------------------------------------------------------------- l'envers du décor : pièces montrées dans l'atelier (./diorama coulisses)
+tor.g.userData.coulisses = { nom: 'Le Torreón', note: 'Mur courbe monté assise par assise sur une roche de granit froissé, la fenêtre du solstice à l’est.' };
+houseObj[2].g.userData.coulisses = { nom: 'Le temple des Trois Fenêtres', note: 'Murs de pierre qui se relèvent sur charnières, trois baies trapézoïdales et un toit de chaume d’ichu.' };
+inti.g.userData.coulisses = { nom: 'L’Intihuatana', note: 'Butte de quatre gradins d’herbe, son escalier, et la pierre taillée dressée au sommet.' };
+LITTER.userData.coulisses = { nom: 'L’Inca sur sa litière', note: 'Brancards de bois, drap rouge semé de plaques d’or, l’Inca assis sous sa cape grenat.' };
 
 // ---------------------------------------------------------------- caméra : découpage en plans
 run({

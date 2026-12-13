@@ -1,0 +1,91 @@
+{
+ "id": "kheops-2560",
+ "titre": "La Grande Pyramide",
+ "genere": "2026-12-13",
+ "pieces": [
+  {
+   "fichier": "01-le-traineau-et-son-bloc.glb",
+   "nom": "Le traîneau et son bloc",
+   "note": "Patins de bois, bloc de Toura blanc marqué à l’ocre rouge par son équipe.",
+   "t": 24.3,
+   "page": 1,
+   "taille": [
+    0.201,
+    0.099,
+    0.087
+   ]
+  },
+  {
+   "fichier": "02-le-chef-des-travaux.glb",
+   "nom": "Le chef des travaux",
+   "note": "Pagne long, collier d’or et bâton de baguette : il monte l’escalier de la rampe.",
+   "t": 26.9,
+   "page": 1,
+   "taille": [
+    0.052,
+    0.166,
+    0.022
+   ]
+  },
+  {
+   "fichier": "03-le-scribe.glb",
+   "nom": "Le scribe",
+   "note": "Assis en tailleur, collier d’or, le rouleau de papyrus en main.",
+   "t": 26.9,
+   "page": 1,
+   "taille": [
+    0.057,
+    0.122,
+    0.08
+   ]
+  },
+  {
+   "fichier": "04-la-barque-de-toura.glb",
+   "nom": "La barque de Toura",
+   "note": "Proue en ombelle de papyrus, mât bipode, voile entre vergue et bôme, deux rames-gouvernails et deux marins.",
+   "t": 19,
+   "page": 1,
+   "taille": [
+    0.985,
+    0.503,
+    0.275
+   ]
+  },
+  {
+   "fichier": "05-le-foyer-du-boulanger.glb",
+   "nom": "Le foyer du boulanger",
+   "note": "Braises en confettis, moules à pain en cloche posés à l’envers, trois jarres de bière.",
+   "t": 26.9,
+   "page": 1,
+   "taille": [
+    0.337,
+    0.063,
+    0.165
+   ]
+  },
+  {
+   "fichier": "06-le-porteur-d-eau.glb",
+   "nom": "Le porteur d’eau",
+   "note": "Palanche de baguette sur l’épaule, deux jarres d’argile pendues à des fils.",
+   "t": 26.9,
+   "page": 1,
+   "taille": [
+    0.168,
+    0.156,
+    0.158
+   ]
+  },
+  {
+   "fichier": "07-un-ibis.glb",
+   "nom": "Un ibis",
+   "note": "Origami : un carré blanc plié, les ailes qui battent au-dessus du canal.",
+   "t": 26.9,
+   "page": 1,
+   "taille": [
+    0.227,
+    0.151,
+    0.269
+   ]
+  }
+ ]
+}
