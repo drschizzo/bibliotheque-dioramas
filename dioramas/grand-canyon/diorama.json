@@ -1,0 +1,42 @@
+{
+  "$schema": "../../schema/diorama.schema.json",
+  "id": "grand-canyon",
+  "version": "1.0.0",
+  "titre": "Le Grand Canyon",
+  "sousTitre": "Desert View, rive sud — une journée d'été",
+  "famille": "lieu",
+  "date": "Aujourd'hui, un jour de mousson d'été",
+  "annee": 2026,
+  "lieu": "Desert View, rive sud du Grand Canyon, Arizona",
+  "resume": "Les strates du canyon s'empilent en cartons de couleur, du schiste noir de Vishnu au calcaire crème du Kaibab, le Colorado vert jade se déroule au fond et la tour de guet de Mary Colter monte assise par assise sur la rive sud. De l'aube au couchant, un orage de mousson passe sur la rive nord, un arc-en-ciel se déplie, des radeaux descendent le fleuve et un condor tourne au-dessus du gouffre.",
+  "auteur": "drschizzo",
+  "licence": "MIT",
+  "langue": "fr",
+  "moteur": "1.0.0",
+  "livre": {
+    "toile": "#5e2a1e",
+    "or": "#d9b468"
+  },
+  "affiche": {
+    "t": 39
+  },
+  "traductions": {
+    "en": {
+      "titre": "The Grand Canyon",
+      "sousTitre": "Desert View, South Rim — a summer day",
+      "resume": "The canyon's strata stack up in coloured card, from the black Vishnu schist to the cream Kaibab limestone, the jade-green Colorado unrolls along the bottom and Mary Colter's watchtower rises course by course on the South Rim. From dawn to sunset, a monsoon storm crosses the North Rim, a rainbow unfolds, rafts drift down the river and a condor circles above the abyss.",
+      "date": "Today, on a summer monsoon day",
+      "lieu": "Desert View, South Rim of the Grand Canyon, Arizona",
+      "tags": ["Grand Canyon", "Arizona", "geology", "Colorado River", "Mary Colter", "condor", "national park"]
+    }
+  },
+  "tags": ["Grand Canyon", "Arizona", "géologie", "Colorado", "Mary Colter", "condor", "parc national"],
+  "sources": [
+    "NPS, « The story of Desert View Watchtower » : https://www.nps.gov/articles/000/the-story-of-desert-view-watchtower.htm",
+    "Wikipédia (en), « Desert View Watchtower » (photographie de la tour, description de la base et de la salle Kiva) : https://en.wikipedia.org/wiki/Desert_View_Watchtower",
+    "NPS, « Geologic Formations » (Grand Canyon) : https://www.nps.gov/grca/learn/nature/geologicformations.htm",
+    "NPS, « Numeric Ages of Grand Canyon Rocks » : https://www.nps.gov/articles/000/grcatime-numeric-ages.htm",
+    "NPS, « Condor Reintroduction and Recovery » : https://www.nps.gov/grca/learn/nature/condor-reintroduction-and-recovery.htm",
+    "Wikimedia Commons, photographies du Colorado vu de Desert View (fleuve vert jade, plages, tamaris, pentes violettes du Dox)"
+  ]
+}
