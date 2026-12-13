@@ -163,11 +163,11 @@ popupBook({
   emblem: emblemCell, frontispiece: engraveMicroscope,
   fin: {
     title: 'Comment ça marche ?',
-    text: `Le noyau garde l’ADN. Pour fabriquer une protéine, il en recopie un gène en ARN messager, qui sort par l’un de ses quelque 2 000 pores. Un ribosome lit ce message trois lettres à la fois et enchaîne les acides aminés, quatre à huit par seconde ; la protéine passe dans le réticulum, puis dans l’appareil de Golgi, qui l’emballe dans une vésicule livrée à la membrane.
+    text: `Le noyau garde l’ADN. Pour fabriquer une protéine, il en recopie un gène en ARN messager, qui sort par un pore. Un ribosome lit ce message trois lettres à la fois et enchaîne les acides aminés ; la protéine traverse le réticulum, puis l’appareil de Golgi l’emballe dans une vésicule livrée à la membrane.
 
-La maquette est agrandie environ 10 000 fois : la cellule mesure ici 18 micromètres, la taille d’une cellule ordinaire. Les ribosomes et les protéines sont bien plus agrandis encore, les organites beaucoup moins nombreux qu’en vrai (des millions de ribosomes, des centaines de mitochondries), et leurs couleurs sont conventionnelles : à cette échelle, rien n’a de couleur.
+La maquette est agrandie dix mille fois, ribosomes et protéines bien plus encore. Une vraie cellule compte des millions de ribosomes, et rien n’y a de couleur.
 
-George Palade a suivi ce trajet dans les années 1960, au microscope électronique, dans des cellules du pancréas ; il a reçu le prix Nobel en 1974 avec Albert Claude et Christian de Duve. Votre corps compte environ 30 000 milliards de cellules.`,
+George Palade a suivi ce trajet au microscope électronique dans les années 1960 : prix Nobel 1974.`,
     caption: 'Le chemin d’une protéine à exporter, du noyau à la membrane.',
     illustration: engravePath,
   },
@@ -879,11 +879,6 @@ const NUC = [NU.cx, .1, NU.cz];
 // le livre (fermé, ouverture, introduction, double page qui se dresse ; page de fin, gravure, fermeture) est cadré
 // par bookShots() ; les plans de la scène vont de livre.opening.at(-1).t[1] (6,4) à TL.read[0] (29,6)
 const livre = bookShots();
-// la page de fin est longue (trois paragraphes) : la lecture s'approche moins et vise un peu plus bas, pour que la
-// dernière ligne reste dans l'image jusqu'au bout
-const [lecture, ...finLivre] = livre.ending;
-const recul = ([c, q], k, dy) => [[q[0] + (c[0] - q[0]) * k, q[1] + (c[1] - q[1]) * k - dy, q[2] + (c[2] - q[2]) * k], [q[0], q[1] - dy, q[2]]];
-lecture.from = recul(lecture.from, 1.08, .14); lecture.to = recul(lecture.to, 1.1, .14);
 run({
   title: meta.titre, subtitle: meta.sousTitre,
   shots: [
@@ -909,6 +904,6 @@ run({
     // coupe : de profil, la page se relève et presse le décor
     { t: [27.4, TL.read[0]], from: [[10.2, 3.2, .6], [-.4, 1.3, -2.6]], to: [[10.6, 3.4, .1], [-.4, 1.5, -2.8]] },
     // la page de fin, sa gravure, la couverture qui revient
-    lecture, ...finLivre,
+    ...livre.ending,
   ],
 });
