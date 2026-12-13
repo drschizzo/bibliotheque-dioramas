@@ -1,0 +1,52 @@
+{
+  "$schema": "../../schema/diorama.schema.json",
+  "id": "cassini-huygens",
+  "version": "1.0.0",
+  "titre": "Cassini-Huygens",
+  "sousTitre": "Le voyage vers Saturne et Titan — 1997-2017",
+  "famille": "science",
+  "date": "1997-2017",
+  "annee": 1997,
+  "lieu": "Du Soleil à Saturne et Titan",
+  "resume": "Sur une table d'astronome bleu nuit, la sonde en feuille d'or s'assemble près de la Terre, puis suit son ruban de route : deux fois Vénus, la Terre, Jupiter. Elle franchit le plan des anneaux de Saturne en allumant son moteur, largue Huygens qui descend sous parachute jusqu'au sol de Titan, traverse les geysers d'Encelade et termine en plongeant dans Saturne, sous les lunettes de Cassini et de Huygens, les deux astronomes du XVIIe siècle qui lui ont donné leur nom.",
+  "auteur": "drschizzo",
+  "licence": "MIT",
+  "langue": "fr",
+  "moteur": "1.1.0",
+  "livre": {
+    "toile": "#2f2338",
+    "or": "#d9b45e"
+  },
+  "affiche": {
+    "t": 37
+  },
+  "tags": [
+    "espace",
+    "Saturne",
+    "sonde",
+    "astronomie"
+  ],
+  "sources": [
+    "NASA/JPL — Cassini Mission Overview, Quick Facts et « Cassini by the Numbers »",
+    "NASA/JPL — Cassini Saturn Arrival press kit (2004)",
+    "ESA — Cassini-Huygens enters orbit around the ringed planet (2 juillet 2004)",
+    "ESA — Huygens descent timeline ; Highlights of ESA's Huygens mission",
+    "NASA — Cassini interplanetary trajectory (VVEJGA) et Grand Finale orbit guide",
+    "Wikimedia Commons — Cassini Saturn Orbit Insertion (NASA/JPL), Cassini spacecraft, Huygens probe schematic diagram"
+  ],
+  "traductions": {
+    "en": {
+      "titre": "Cassini-Huygens",
+      "sousTitre": "The voyage to Saturn and Titan — 1997-2017",
+      "date": "1997-2017",
+      "lieu": "From the Sun to Saturn and Titan",
+      "resume": "On a midnight-blue astronomer's table, the gold-foil probe assembles beside the Earth and follows its paper ribbon: Venus twice, Earth, Jupiter. It crosses Saturn's ring plane with its engine lit, releases Huygens, which parachutes down to the surface of Titan, flies through the geysers of Enceladus and ends by diving into Saturn, watched through the spyglasses of Cassini and Huygens, the two 17th-century astronomers it was named after.",
+      "tags": [
+        "space",
+        "Saturn",
+        "probe",
+        "astronomy"
+      ]
+    }
+  }
+}

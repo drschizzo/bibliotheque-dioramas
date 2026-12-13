@@ -1,0 +1,103 @@
+{
+ "id": "cassini-huygens",
+ "titre": "Cassini-Huygens",
+ "genere": "2026-12-13",
+ "pieces": [
+  {
+   "fichier": "01-le-soleil-du-planetaire.glb",
+   "nom": "Le Soleil du planétaire",
+   "note": "Colonne de laiton, globe imprimé, couronne de seize flammes de papier.",
+   "t": 28.9,
+   "page": 1,
+   "taille": [
+    0.68,
+    0.64,
+    0.68
+   ]
+  },
+  {
+   "fichier": "02-saturne.glb",
+   "nom": "Saturne",
+   "note": "Globe en vingt-quatre fuseaux imprimés, l’hexagone au pôle nord.",
+   "t": 28.9,
+   "page": 1,
+   "taille": [
+    2.402,
+    2.276,
+    1.884
+   ]
+  },
+  {
+   "fichier": "03-titan.glb",
+   "nom": "Titan",
+   "note": "Globe orange ; la brume est une coque de calque ouverte au cutter.",
+   "t": 28.9,
+   "page": 1,
+   "taille": [
+    0.495,
+    0.468,
+    0.495
+   ]
+  },
+  {
+   "fichier": "04-encelade.glb",
+   "nom": "Encelade",
+   "note": "Boule de papier blanc, rayures de tigre au pôle sud, tenue par un fil coudé.",
+   "t": 28.9,
+   "page": 1,
+   "taille": [
+    0.201,
+    0.201,
+    0.15
+   ]
+  },
+  {
+   "fichier": "05-la-sonde-cassini.glb",
+   "nom": "La sonde Cassini",
+   "note": "Réservoirs en feuille d’or rapiécée, baie à douze pans, antenne blanche à trépied, trois RTG à ailettes.",
+   "t": 16,
+   "page": 1,
+   "taille": [
+    0.194,
+    0.183,
+    0.194
+   ]
+  },
+  {
+   "fichier": "06-la-sonde-huygens.glb",
+   "nom": "La sonde Huygens",
+   "note": "Trois pièces qui se séparent : bouclier conique, module de descente, couvercle doré.",
+   "t": 13.9,
+   "page": 1,
+   "taille": [
+    0.052,
+    0.047,
+    0.049
+   ]
+  },
+  {
+   "fichier": "07-jean-dominique-cassini.glb",
+   "nom": "Jean-Dominique Cassini",
+   "note": "Habit rouge sombre, jabot de dentelle, perruque bouclée.",
+   "t": 28.9,
+   "page": 1,
+   "taille": [
+    0.022,
+    0.153,
+    0.077
+   ]
+  },
+  {
+   "fichier": "08-christiaan-huygens.glb",
+   "nom": "Christiaan Huygens",
+   "note": "Habit noir, rabat blanc à la hollandaise, perruque longue.",
+   "t": 28.9,
+   "page": 1,
+   "taille": [
+    0.023,
+    0.153,
+    0.078
+   ]
+  }
+ ]
+}
