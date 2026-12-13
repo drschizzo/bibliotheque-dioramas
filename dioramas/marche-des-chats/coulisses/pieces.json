@@ -1,0 +1,103 @@
+{
+ "id": "marche-des-chats",
+ "titre": "Le Marché des chats",
+ "genere": "2026-12-13",
+ "pieces": [
+  {
+   "fichier": "01-le-clocher.glb",
+   "nom": "Le clocher",
+   "note": "Quatre faces de pierre levées sur charnières, beffroi en plein cintre, cadran à chiffres romains, cloche de bronze et coq doré.",
+   "t": 20,
+   "page": 1,
+   "taille": [
+    0.483,
+    2.095,
+    0.483
+   ]
+  },
+  {
+   "fichier": "02-le-reverbere.glb",
+   "nom": "Le réverbère",
+   "note": "Fût de tourillon vert bouteille, lanterne de calque allumée, barre d’appui de l’allumeur.",
+   "t": 29.9,
+   "page": 1,
+   "taille": [
+    0.085,
+    0.46,
+    0.085
+   ]
+  },
+  {
+   "fichier": "03-le-coq-sur-la-charrette.glb",
+   "nom": "Le coq sur la charrette",
+   "note": "Charrette à bras aux roues à rayons de tourillon, caisse de choux en boulettes ; le coq lance l’aube.",
+   "t": 27,
+   "page": 1,
+   "taille": [
+    0.461,
+    0.248,
+    0.314
+   ]
+  },
+  {
+   "fichier": "04-monsieur-anselme.glb",
+   "nom": "Monsieur Anselme",
+   "note": "Chemise de nuit, bonnet rouge, moustache grise et bougeoir de laiton ; il se penche, lève sa bougie et ne voit rien.",
+   "t": 22.8,
+   "page": 1,
+   "taille": [
+    0.124,
+    0.197,
+    0.037
+   ]
+  },
+  {
+   "fichier": "05-neige.glb",
+   "nom": "Neige",
+   "note": "Chatte blanche à collier rouge et grelot de laiton, queue en S ; elle dort sur ses caisses sous la fenêtre.",
+   "t": 18.5,
+   "page": 1,
+   "taille": [
+    0.117,
+    0.088,
+    0.014
+   ]
+  },
+  {
+   "fichier": "06-le-poissonnier.glb",
+   "nom": "Le poissonnier",
+   "note": "Grand tigré roux, rayures découpées une à une, attaches parisiennes aux épaules et aux cuisses.",
+   "t": 22,
+   "page": 1,
+   "taille": [
+    0.143,
+    0.103,
+    0.017
+   ]
+  },
+  {
+   "fichier": "07-le-chat-violoneux.glb",
+   "nom": "Le chat violoneux",
+   "note": "Chat smoking à plastron blanc, violon de carton sous le menton, archet de tourillon dans la patte.",
+   "t": 22,
+   "page": 1,
+   "taille": [
+    0.128,
+    0.092,
+    0.019
+   ]
+  },
+  {
+   "fichier": "08-minuit-le-chat-noir.glb",
+   "nom": "Minuit, le chat noir",
+   "note": "D’après Manet : silhouette noire, queue en point d’interrogation en cinq cartes articulées, œil jaune.",
+   "t": 22,
+   "page": 1,
+   "taille": [
+    0.064,
+    0.09,
+    0.115
+   ]
+  }
+ ]
+}

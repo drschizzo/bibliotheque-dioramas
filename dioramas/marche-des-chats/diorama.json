@@ -1,0 +1,41 @@
+{
+  "$schema": "../../schema/diorama.schema.json",
+  "id": "marche-des-chats",
+  "version": "1.0.0",
+  "titre": "Le Marché des chats",
+  "sousTitre": "Sur les toits, de minuit à l’aube",
+  "famille": "fiction",
+  "date": "une nuit de pleine lune",
+  "annee": null,
+  "lieu": "les toits d’une vieille ville",
+  "resume": "Quand l’horloge sonne minuit, les chats de la ville sortent par les lucarnes et les gouttières et tiennent leur marché aux lanternes sur un toit de zinc : poisson, pelotes de laine et clair de lune en bocaux. Un volet s’ouvre, un bourgeois en bonnet de nuit lève sa bougie et tout le marché se fige. Il ne voit rien et se recouche, et au chant du coq chacun rentre chez soi.",
+  "auteur": "drschizzo",
+  "licence": "MIT",
+  "langue": "fr",
+  "moteur": "1.2.1",
+  "livre": {
+    "toile": "#2a2f57",
+    "or": "#d9b45e"
+  },
+  "affiche": {
+    "t": 31.5
+  },
+  "traductions": {
+    "en": {
+      "titre": "The Cats’ Market",
+      "sousTitre": "On the rooftops, from midnight to dawn",
+      "resume": "When the clock strikes midnight, the town’s cats slip out through dormers and gutters and hold a lantern market on a zinc rooftop: fish, balls of wool and moonlight in jars. A shutter opens, a man in a nightcap raises his candle and the whole market freezes. He sees nothing and goes back to bed, and at cockcrow everyone heads home.",
+      "date": "one full-moon night",
+      "lieu": "the rooftops of an old town",
+      "tags": ["cats", "tale", "night", "rooftops", "market", "original story"]
+    }
+  },
+  "tags": ["chats", "conte", "nuit", "toits", "marché", "histoire originale"],
+  "sources": [
+    "Édouard Manet, Le Rendez-vous des chats, lithographie, 1868 (affiche pour Les Chats de Champfleury) — Museum of Fine Arts, Boston ; NYPL",
+    "Théophile-Alexandre Steinlen, Apothéose des chats, huile sur toile, 1905",
+    "Théophile-Alexandre Steinlen, Tournée du Chat Noir de Rodolphe Salis, affiche, 1896",
+    "Utagawa Hiroshige, Asakusa Ricefields and Torinomachi Festival, Cent vues célèbres d’Edo n° 101, 1857 — Metropolitan Museum of Art",
+    "Hey Diddle Diddle (« the cat and the fiddle »), comptine anglaise, illustrée par Randolph Caldecott, 1882"
+  ]
+}
