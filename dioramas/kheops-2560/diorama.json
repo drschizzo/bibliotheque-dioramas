@@ -1,0 +1,42 @@
+{
+  "$schema": "../../schema/diorama.schema.json",
+  "id": "kheops-2560",
+  "version": "1.0.0",
+  "titre": "La Grande Pyramide",
+  "sousTitre": "Le chantier de Khéops — Gizeh, vers 2560 av. J.-C.",
+  "famille": "evenement",
+  "date": "vers 2560 av. J.-C.",
+  "annee": -2560,
+  "lieu": "Gizeh, Égypte",
+  "resume": "Sur le plateau de Gizeh, la pyramide de Khéops monte assise par assise. Une équipe hisse un bloc sur la rampe pendant qu'un homme mouille le sable devant le traîneau et qu'un autre donne la cadence ; sur le canal, un bateau apporte le calcaire blanc de Toura.",
+  "auteur": "drschizzo",
+  "licence": "MIT",
+  "langue": "fr",
+  "moteur": "1.0.0",
+  "livre": {
+    "toile": "#1f3b4a",
+    "or": "#d9b65e"
+  },
+  "affiche": {
+    "t": 28.8
+  },
+  "traductions": {
+    "en": {
+      "titre": "The Great Pyramid",
+      "sousTitre": "Khufu's building site — Giza, around 2560 BC",
+      "resume": "On the Giza plateau, Khufu's pyramid rises course by course. A gang hauls a block up the ramp while one man wets the sand in front of the sledge and another beats time; on the canal, a boat brings white limestone from Tura.",
+      "date": "around 2560 BC",
+      "lieu": "Giza, Egypt",
+      "tags": ["ancient Egypt", "pyramid", "construction", "Khufu", "Nile"]
+    }
+  },
+  "tags": ["Égypte ancienne", "pyramide", "chantier", "Khéops", "Nil"],
+  "sources": [
+    "Pierre Tallet, papyrus de Ouadi el-Jarf (journal de Merer), 2013-2017 — https://en.wikipedia.org/wiki/Diary_of_Merer",
+    "Mark Lehner, AERA, la ville des bâtisseurs de Heit el-Ghurab — https://www.aeraweb.org/lost-city/",
+    "Fall et al., « Sliding Friction on Wet and Dry Sand », Physical Review Letters, 2014 — https://iop.uva.nl/content/news/2014/00/prl-egyptian-pyramids.html",
+    "Peinture du colosse de Djehoutihotep, Deir el-Bersha, vers 1880 av. J.-C. (relevé de 1864) — https://commons.wikimedia.org/wiki/File:The_foundations_of_history_(1864)_(14796272623).jpg",
+    "Barque de Khéops, Grand Musée égyptien — https://commons.wikimedia.org/w/index.php?search=Khufu+ship",
+    "Rampe de Hatnoub à escaliers et trous de poteaux (IFAO / Université de Liverpool, 2018)"
+  ]
+}
