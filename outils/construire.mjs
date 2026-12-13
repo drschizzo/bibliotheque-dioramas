@@ -5,8 +5,8 @@
 //
 // Pour chaque dioramas/<id>/ : vérifie le paquet avec les règles de l'atelier (fiche, moteur figé et intact, fichiers
 // autorisés, code sans réseau ni import externe), puis écrit son lecteur (iframe isolée + politique de sécurité).
-// Le site ne contient que : la page de l'atelier (etagere/), lire.html, les paquets, les moteurs figés utilisés et
-// les versions de three dont ils ont besoin.
+// Le site ne contient que : la page de l'atelier (etagere/), son « envers du décor » (coulisses.html, les pièces des
+// livres qui en ont), lire.html, les paquets, les moteurs figés utilisés et les versions de three dont ils ont besoin.
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
@@ -41,6 +41,9 @@ function vendor(v) {
   }
   for (const f of ['three.module.js', 'three.core.js']) { fs.mkdirSync(path.join(dest, 'build'), { recursive: true }); fs.copyFileSync(path.join(src, 'build', f), path.join(dest, 'build', f)); }
   fs.cpSync(path.join(src, 'examples/jsm'), path.join(dest, 'examples/jsm'), { recursive: true, filter: s => !s.includes(`${path.sep}jsm${path.sep}libs`) });
+  // de libs/, seulement le décodeur des pièces compressées de l'atelier (meshopt, JavaScript + WebAssembly embarqué)
+  const meshopt = path.join(src, 'examples/jsm/libs/meshopt_decoder.module.js');
+  if (fs.existsSync(meshopt)) { fs.mkdirSync(path.join(dest, 'examples/jsm/libs'), { recursive: true }); fs.copyFileSync(meshopt, path.join(dest, 'examples/jsm/libs/meshopt_decoder.module.js')); }
   fs.copyFileSync(path.join(src, 'LICENSE'), path.join(dest, 'LICENSE'));
   threes.add(v);
 }
@@ -61,6 +64,7 @@ for (const id of fs.readdirSync(path.join(ici, 'dioramas')).sort()) {
   const img = n => `dioramas/${id}/apercu/${n}`;
   const { $schema, ...publique } = fiche;
   livres.push({ ...publique, url: `lire.html?id=${encodeURIComponent(id)}`, duree: infos.duree ?? null, pages: infos.pages ?? 1,
+    coulisses: fs.existsSync(path.join(dir, 'coulisses/pieces.json')) ? `dioramas/${id}/coulisses/pieces.json` : null,
     images: { couverture: img('couverture.jpg'), or: img('couverture-or.png'), relief: img('couverture-relief.png'), affiche: img('affiche.jpg') } });
 }
 if (erreurs.length) { erreurs.forEach(e => console.log('  ✘', e)); console.log(`✘ ${erreurs.length} problème(s) : site non construit`); process.exit(1); }
@@ -68,7 +72,8 @@ if (erreurs.length) { erreurs.forEach(e => console.log('  ✘', e)); console.log
 // la page : celle de l'atelier (index.html + etagere/), avec three pris dans vendor/, et lire.html
 const v3site = R.versions[R.courante].three; vendor(v3site);
 copie(path.join(atelier, 'etagere'), path.join(out, 'etagere'));
-fs.writeFileSync(path.join(out, 'index.html'), fs.readFileSync(path.join(atelier, 'index.html'), 'utf8').replaceAll('./node_modules/three', `./vendor/three@${v3site}`));
+for (const page of ['index.html', 'coulisses.html']) if (fs.existsSync(path.join(atelier, page)))
+  fs.writeFileSync(path.join(out, page), fs.readFileSync(path.join(atelier, page), 'utf8').replaceAll('./node_modules/three', `./vendor/three@${v3site}`));
 for (const f of fs.readdirSync(path.join(ici, 'site'))) copie(path.join(ici, 'site', f), path.join(out, f));
 fs.writeFileSync(path.join(out, 'catalogue.json'), JSON.stringify({ version: 1, genere: new Date().toISOString(), livres, erreurs: [] }) + '\n');
 fs.writeFileSync(path.join(out, '.nojekyll'), '');

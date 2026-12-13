@@ -10,7 +10,7 @@ puis s'envoient ici avec `./diorama publier <nom>`, qui ouvre une pull request.
 ## Contenu
 
 ```
-dioramas/<id>/          un paquet par livre : diorama.json, scene.js, [briques.js], apercu/
+dioramas/<id>/          un paquet par livre : diorama.json, scene.js, [briques.js], apercu/, [coulisses/]
 site/lire.html          page de lecture : le diorama dans une iframe isolée
 outils/construire.mjs   construit _site/ (vérifie chaque paquet avec les règles de l'atelier)
 outils/controle-pr.mjs  contrôle d'une pull request : auteur, version, fichiers touchés
@@ -25,7 +25,8 @@ apparaîtront ici. Ce dépôt ne contient que les paquets publiés, la page de l
 ## Ce que garantit la construction
 
 - **Fiche** valide (schéma de l'atelier), **moteur** figé et intact (empreinte sha256 du registre de l'atelier).
-- **Fichiers** : seulement `diorama.json`, `scene.js`, `briques.js`, `apercu/` ; code de moins de 1 Mo, aperçus de moins de 3 Mo.
+- **Fichiers** : seulement `diorama.json`, `scene.js`, `briques.js`, `apercu/`, `coulisses/` ; code de moins de 1 Mo, aperçus de moins de 3 Mo,
+  pièces de l'atelier de moins de 6 Mo (`.glb` autonomes listés dans `pieces.json` : ni fichier ni adresse externe, extensions glTF connues).
 - **Code** : imports limités à `diorama`, `three`, `three/addons/…`, `./briques.js`, `./diorama.json` ; ni réseau, ni
   stockage, ni `eval`, ni adresse externe.
 - **Lecteur** régénéré ici depuis la fiche (le paquet n'en apporte pas), avec une politique de sécurité (CSP) qui
