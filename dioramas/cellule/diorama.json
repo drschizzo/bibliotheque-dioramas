@@ -1,0 +1,50 @@
+{
+  "$schema": "../../schema/diorama.schema.json",
+  "id": "cellule",
+  "version": "1.0.0",
+  "titre": "L’Intérieur d’une cellule",
+  "sousTitre": "Comment une cellule fabrique et livre une protéine",
+  "famille": "science",
+  "date": "en ce moment même, dans votre corps",
+  "annee": null,
+  "lieu": "dans une cellule animale, agrandie dix mille fois",
+  "resume": "Une cellule animale s’ouvre en coupe comme une maquette d’école : noyau et ses pores, réticulum plissé couvert de ribosomes, appareil de Golgi en piles de disques, mitochondries à crêtes, cytosquelette tendu. Un ARN messager sort du noyau, un ribosome lit le message et enchaîne une protéine, que le réticulum puis le Golgi emballent dans une vésicule ; un moteur moléculaire la porte jusqu’à la membrane, qui s’ouvre et la libère.",
+  "auteur": "drschizzo",
+  "licence": "MIT",
+  "langue": "fr",
+  "moteur": "1.1.0",
+  "livre": {
+    "toile": "#2e3a5c",
+    "or": "#d9b45e"
+  },
+  "affiche": {
+    "t": 34
+  },
+  "tags": [
+    "biologie",
+    "cellule",
+    "ribosome",
+    "ARN messager",
+    "protéine",
+    "appareil de Golgi",
+    "sécrétion"
+  ],
+  "sources": [
+    "Prix Nobel de physiologie ou médecine 1974 (Claude, de Duve, Palade) : communiqué de presse et conférence Nobel de George E. Palade, nobelprize.org",
+    "BioNumbers (Harvard) : vitesse d’élongation des ribosomes eucaryotes (4 à 8 acides aminés par seconde), nombre de pores nucléaires",
+    "Wikipedia, « Nuclear pore complex » : environ 2 000 pores par noyau de vertébré, environ 120 nm de diamètre",
+    "Sender, Fuchs et Milo, « Revised Estimates for the Number of Human and Bacteria Cells in the Body », PLOS Biology, 2016 (≈ 30 000 milliards de cellules)",
+    "Mariana Ruiz Villarreal, « Animal cell structure », Wikimedia Commons (disposition des organites, réticulum attaché à l’enveloppe du noyau, centrosome à deux centrioles)",
+    "David S. Goodsell, « Insulin Release » (2022), PDB-101 Molecular Landscapes, CC-BY-4.0 (densité du cytoplasme, protéines de membrane)"
+  ],
+  "traductions": {
+    "en": {
+      "titre": "Inside a Cell",
+      "sousTitre": "How a cell makes and ships a protein",
+      "date": "right now, inside your body",
+      "lieu": "inside an animal cell, magnified ten thousand times",
+      "resume": "An animal cell opens in cross-section like a school model: the nucleus and its pores, the pleated reticulum studded with ribosomes, the Golgi apparatus in stacks of discs, mitochondria with their cristae, a taut cytoskeleton. A messenger RNA leaves the nucleus, a ribosome reads it and strings together a protein, which the reticulum and then the Golgi pack into a vesicle; a molecular motor carries it to the membrane, which opens and releases it.",
+      "tags": ["biology", "cell", "ribosome", "messenger RNA", "protein", "Golgi apparatus", "secretion"]
+    }
+  }
+}

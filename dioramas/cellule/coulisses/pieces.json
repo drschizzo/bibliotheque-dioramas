@@ -1,0 +1,67 @@
+{
+ "id": "cellule",
+ "titre": "L’Intérieur d’une cellule",
+ "genere": "2026-12-13",
+ "pieces": [
+  {
+   "fichier": "01-un-sac-du-reticulum.glb",
+   "nom": "Un sac du réticulum",
+   "note": "Paroi plissée bleue, tranche claire, et ses ribosomes collés un à un.",
+   "t": 26.9,
+   "page": 1,
+   "taille": [
+    2.191,
+    0.089,
+    1.181
+   ]
+  },
+  {
+   "fichier": "02-une-mitochondrie.glb",
+   "nom": "Une mitochondrie",
+   "note": "Double paroi coupée au cutter, sept crêtes en cartes pliées, et son petit anneau d’ADN.",
+   "t": 26.9,
+   "page": 1,
+   "taille": [
+    0.616,
+    0.1,
+    0.967
+   ]
+  },
+  {
+   "fichier": "03-le-ribosome.glb",
+   "nom": "Le ribosome",
+   "note": "Deux boulettes de papier froissé, la petite et la grande sous-unité, et le col par où sort la protéine.",
+   "t": 18.5,
+   "page": 1,
+   "taille": [
+    0.218,
+    0.134,
+    0.218
+   ]
+  },
+  {
+   "fichier": "04-la-vesicule-de-secretion.glb",
+   "nom": "La vésicule de sécrétion",
+   "note": "Une bulle de calque et ses protéines jaunes, avec leur brin de sucres.",
+   "t": 24.8,
+   "page": 1,
+   "taille": [
+    0.183,
+    0.172,
+    0.183
+   ]
+  },
+  {
+   "fichier": "05-le-moteur-kinesine.glb",
+   "nom": "Le moteur kinésine",
+   "note": "Deux pieds froissés qui marchent sur le microtubule, un fil qui tient la vésicule.",
+   "t": 25,
+   "page": 1,
+   "taille": [
+    0.121,
+    0.104,
+    0.06
+   ]
+  }
+ ]
+}
