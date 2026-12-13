@@ -1,0 +1,91 @@
+{
+ "id": "modele-de-langage",
+ "titre": "La Machine à deviner les mots",
+ "genere": "2026-12-13",
+ "pieces": [
+  {
+   "fichier": "01-la-machine-a-deviner.glb",
+   "nom": "La machine à deviner",
+   "note": "Socle rose du plongement, six plateaux-couches (bord orange de l’attention, boîtes bleues du réseau, molettes de laiton), tablette verte des probabilités, cartes-vecteurs recto verso.",
+   "t": 29,
+   "page": 1,
+   "taille": [
+    2.5,
+    3.362,
+    0.662
+   ]
+  },
+  {
+   "fichier": "02-le-tableau-de-l-erreur.glb",
+   "nom": "Le tableau de l’erreur",
+   "note": "Chevalet en tourillons, papier quadrillé imprimé, trois attaches parisiennes rouges reliées par un fil : l’erreur baisse à chaque lecture.",
+   "t": 30.8,
+   "page": 1,
+   "taille": [
+    0.875,
+    0.904,
+    0.612
+   ]
+  },
+  {
+   "fichier": "03-la-savante.glb",
+   "nom": "La savante",
+   "note": "Robe bordeaux : elle pique sur le tableau un point plus bas à chaque lecture.",
+   "t": 29,
+   "page": 1,
+   "taille": [
+    0.223,
+    0.45,
+    0.135
+   ]
+  },
+  {
+   "fichier": "04-la-machine-a-ecrire-geante.glb",
+   "nom": "La machine à écrire géante",
+   "note": "Carton noir, rouleau et molettes, vingt-quatre touches sur leurs tiges : c’est là qu’on tape la question.",
+   "t": 69.4,
+   "page": 2,
+   "taille": [
+    0.821,
+    0.565,
+    0.624
+   ]
+  },
+  {
+   "fichier": "05-la-dactylo.glb",
+   "nom": "La dactylo",
+   "note": "Robe sarcelle et col crème, cheveux auburn : elle tape « Le chien dort sur le ».",
+   "t": 69.4,
+   "page": 2,
+   "taille": [
+    0.063,
+    0.45,
+    0.167
+   ]
+  },
+  {
+   "fichier": "06-la-roue-du-tirage.glb",
+   "nom": "La roue du tirage",
+   "note": "Trois disques imprimés empilés sur un axe de laiton, un par mot tiré : chaque secteur a la taille de sa probabilité.",
+   "t": 69.4,
+   "page": 2,
+   "taille": [
+    0.923,
+    1.316,
+    0.784
+   ]
+  },
+  {
+   "fichier": "07-le-chien-sur-son-tapis.glb",
+   "nom": "Le chien sur son tapis",
+   "note": "Pantin à attaches parisiennes, couché sur le flanc ; il se lève quand la roue tire « tapis ».",
+   "t": 69.4,
+   "page": 2,
+   "taille": [
+    0.209,
+    0.057,
+    0.266
+   ]
+  }
+ ]
+}

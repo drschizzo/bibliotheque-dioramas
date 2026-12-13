@@ -1,0 +1,48 @@
+{
+  "$schema": "../../schema/diorama.schema.json",
+  "id": "modele-de-langage",
+  "version": "1.0.0",
+  "titre": "La Machine à deviner les mots",
+  "sousTitre": "Comment fonctionne un grand modèle de langage",
+  "famille": "science",
+  "date": "depuis 2017, l’ère des Transformers",
+  "annee": null,
+  "lieu": "à l’intérieur d’un modèle de langage, en maquette",
+  "resume": "Un modèle de langage devient une machine de papier : une étagère de six couches où chaque mot est une carte de nombres colorés. Sur la première double page, la machine apprend en lisant des piles de livres : elle devine le mot caché, se trompe, et un signal rouge redescend tourner ses milliers de molettes. Sur la seconde, elle répond : la phrase est découpée en jetons, l’attention tend ses fils entre les mots, les probabilités se dressent, une roue tire le mot suivant, qui rejoint la phrase, et tout recommence.",
+  "auteur": "drschizzo",
+  "licence": "MIT",
+  "langue": "fr",
+  "moteur": "1.1.1",
+  "livre": {
+    "toile": "#2b3a4a",
+    "or": "#d6b35f"
+  },
+  "affiche": {
+    "t": 96
+  },
+  "tags": [
+    "intelligence artificielle",
+    "modèle de langage",
+    "Transformer",
+    "attention",
+    "jetons",
+    "apprentissage",
+    "probabilités"
+  ],
+  "sources": [
+    "Vaswani et al., « Attention Is All You Need », NeurIPS 2017, arXiv:1706.03762 (figure 1 : architecture et code couleur des blocs ; figures 3 à 5 : l’attention dessinée en traits entre les mots, épaisseur = poids, une couleur par tête ; attention masquée : un mot ne regarde que ceux qui le précèdent)",
+    "Brown et al., « Language Models are Few-Shot Learners » (GPT-3), 2020, arXiv:2005.14165 : 175 milliards de paramètres, 96 couches, vecteurs de 12 288 nombres, 300 milliards de jetons d’entraînement",
+    "Zhang et al., « OPT: Open Pre-trained Transformer Language Models », 2022, arXiv:2205.01068 (tableau des architectures, 175 B : 96 couches, 96 têtes, 12 288)",
+    "OpenAI, « What are tokens and how to count them », centre d’aide (un jeton ≈ 4 caractères ≈ trois quarts d’un mot en anglais)"
+  ],
+  "traductions": {
+    "en": {
+      "titre": "The Word-Guessing Machine",
+      "sousTitre": "How a large language model works",
+      "date": "since 2017, the age of Transformers",
+      "lieu": "inside a language model, as a paper model",
+      "resume": "A language model becomes a paper machine: a six-shelf stack of layers where every word is a card of coloured numbers. On the first spread, the machine learns by reading piles of books: it guesses the hidden word, gets it wrong, and a red signal runs back down to turn its thousands of little dials. On the second, it answers: the sentence is cut into tokens, attention stretches its threads between the words, the probabilities stand up, a wheel draws the next word, which joins the sentence, and it all starts again.",
+      "tags": ["artificial intelligence", "language model", "Transformer", "attention", "tokens", "training", "probabilities"]
+    }
+  }
+}
