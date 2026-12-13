@@ -1,0 +1,91 @@
+{
+ "id": "moteur-ford-t",
+ "titre": "Le Moteur de la Ford T",
+ "genere": "2026-12-13",
+ "pieces": [
+  {
+   "fichier": "01-la-bielle.glb",
+   "nom": "La bielle",
+   "note": "Une carte en os de chien renforcée d’une nervure, deux attaches parisiennes en laiton aux articulations.",
+   "t": 26.9,
+   "page": 1,
+   "taille": [
+    0.301,
+    1.56,
+    0.103
+   ]
+  },
+  {
+   "fichier": "02-le-piston.glb",
+   "nom": "Le piston",
+   "note": "Une demi-coquille de papier gris, trois segments sombres et l’axe qui tient le pied de bielle.",
+   "t": 26.9,
+   "page": 1,
+   "taille": [
+    0.805,
+    0.7,
+    0.392
+   ]
+  },
+  {
+   "fichier": "03-la-bougie-coupee-en-deux.glb",
+   "nom": "La bougie, coupée en deux",
+   "note": "Porcelaine blanche, âme de laiton et ses deux électrodes.",
+   "t": 26.9,
+   "page": 1,
+   "taille": [
+    0.15,
+    0.68,
+    0.077
+   ]
+  },
+  {
+   "fichier": "04-le-boitier-des-bobines.glb",
+   "nom": "Le boîtier des bobines",
+   "note": "Quatre bobines à trembleur dans leur caisse de bois, une par cylindre.",
+   "t": 26.9,
+   "page": 1,
+   "taille": [
+    0.681,
+    2.09,
+    0.401
+   ]
+  },
+  {
+   "fichier": "05-le-cadran-des-quatre-temps.glb",
+   "nom": "Le cadran des quatre temps",
+   "note": "Une volvelle de livre animé : l’aiguille fait un tour pendant que le vilebrequin en fait deux.",
+   "t": 26.9,
+   "page": 1,
+   "taille": [
+    1.1,
+    1.46,
+    0.526
+   ]
+  },
+  {
+   "fichier": "06-le-moulin-a-vent-de-la-ferme.glb",
+   "nom": "Le moulin à vent de la ferme",
+   "note": "Seize pales de carton crème sur une tour de baguettes.",
+   "t": 26.9,
+   "page": 1,
+   "taille": [
+    0.321,
+    0.795,
+    0.32
+   ]
+  },
+  {
+   "fichier": "07-la-petite-ford-t.glb",
+   "nom": "La petite Ford T",
+   "note": "Noire, radiateur en laiton, roues en bois à douze rayons et sa manivelle à l’avant.",
+   "t": 26.9,
+   "page": 1,
+   "taille": [
+    0.434,
+    0.206,
+    0.363
+   ]
+  }
+ ]
+}

@@ -1,0 +1,52 @@
+{
+  "$schema": "../../schema/diorama.schema.json",
+  "id": "moteur-ford-t",
+  "version": "1.0.0",
+  "titre": "Le Moteur de la Ford T",
+  "sousTitre": "Les quatre temps d’un moteur à explosion",
+  "famille": "science",
+  "date": "1908-1927",
+  "annee": 1908,
+  "lieu": "sous le capot d’une Ford T, dans la campagne du Michigan",
+  "resume": "Le moteur d’une Ford T se dresse au milieu des champs, ouvert en deux comme une maquette de musée : piston, bielle, vilebrequin, soupapes, arbre à cames et bougie. Au garage, un mécanicien lance la manivelle d’une petite Ford T ; le grand moteur fait un premier cycle au ralenti (admission, compression, explosion, échappement), puis accélère, et la voiture part jusqu’à la ferme.",
+  "auteur": "drschizzo",
+  "licence": "MIT",
+  "langue": "fr",
+  "moteur": "1.2.1",
+  "livre": {
+    "toile": "#24292f",
+    "or": "#d4ae5a"
+  },
+  "affiche": {
+    "t": 30
+  },
+  "tags": [
+    "moteur à explosion",
+    "quatre temps",
+    "Ford T",
+    "piston",
+    "soupapes",
+    "bougie",
+    "mécanique",
+    "automobile"
+  ],
+  "sources": [
+    "Ford Motor Company, « Ford Manual for Owners and Operators of Ford Cars and Trucks », 1919 (Project Gutenberg n° 46206) : ordre d’allumage 1-2-4-3, magnéto du volant et bobines à trembleur, thermosiphon, graissage par barbotage, poussoirs sous les soupapes",
+    "Victor W. Pagé, « The Model T Ford Car », 1917, figures 11 et 12 (Wikimedia Commons, domaine public) : coupe du groupe moteur, soupapes latérales toutes du côté droit, tubulure d’échappement au-dessus de l’admission, bougies alignées au-dessus des soupapes, chambres en forme de pique",
+    "The Henry Ford, « Ford Model T engine, cutaway, about 1927 » (objet 00.136.131) et articles « Model T, 1919 » et « Exposed Engines: 1909 Model T »",
+    "Science Museum Group, moteur de Ford T en coupe vers 1920 (co25142) : 4 cylindres, 2,9 litres, 20 ch",
+    "Wikipedia, « Ford Model T engine » : 177 pouces cubes (2,9 L), alésage × course 3¾ × 4 in, 20 ch à 1 600 tr/min, taux de compression 3,98:1",
+    "Grace’s Guide et Wikipedia, « Alphonse Beau de Rochas » (brevet du 16 janvier 1862) ; Wikipedia et Encyclopædia Universalis, « Nikolaus Otto » (moteur de 1876)",
+    "The Society of Automotive Historians in Britain, « Technical Talk 14 : the Ford Model T »"
+  ],
+  "traductions": {
+    "en": {
+      "titre": "The Ford Model T Engine",
+      "sousTitre": "The four strokes of an internal combustion engine",
+      "date": "1908-1927",
+      "lieu": "under the hood of a Model T, in the Michigan countryside",
+      "resume": "A Model T engine rises in the middle of the fields, cut open like a museum model: piston, connecting rod, crankshaft, valves, camshaft and spark plug. At the garage a mechanic swings the crank of a little Model T; the great engine runs one slow cycle (intake, compression, power, exhaust), then speeds up, and the car drives off to the farm.",
+      "tags": ["internal combustion engine", "four-stroke", "Ford Model T", "piston", "valves", "spark plug", "mechanics", "automobile"]
+    }
+  }
+}
