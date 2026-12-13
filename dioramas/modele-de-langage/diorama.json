@@ -1,7 +1,7 @@
 {
   "$schema": "../../schema/diorama.schema.json",
   "id": "modele-de-langage",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "titre": "La Machine à deviner les mots",
   "sousTitre": "Comment fonctionne un grand modèle de langage",
   "famille": "science",

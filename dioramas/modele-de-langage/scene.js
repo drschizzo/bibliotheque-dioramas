@@ -18,7 +18,7 @@
 //  - Brown et al., 2020 (GPT-3) : 175 milliards de paramètres, 96 couches, vecteurs de 12 288, 300 milliards de jetons.
 //  - OpenAI, centre d'aide : un jeton ≈ 4 caractères ≈ 3/4 de mot en anglais.
 //
-// SYNOPSIS DE BOUCLE — timeline({ pages: [30, 34] }) → 78,5 s de scène, ≈ 2 min 06 à l'écran (TL.slow = 1,6)
+// SYNOPSIS DE BOUCLE — timeline({ pages: [30, 36] }) → 80,5 s de scène, ≈ 2 min 09 à l'écran (TL.slow = 1,6)
 //  0.0 –  3.8  le livre fermé (toile bleu ardoise, titre à l'or), la couverture, la page de titre (gravure : l'étagère)
 //  PAGE 1 « Apprendre »            ouverture 3.9 · construction 5.6 – 14.5 · pressage 30.9 – 33.9
 //   construction : seconde couche du sol (vert tableau d'école), collage de papiers, le ciel de nuit étoilé ; quatre
@@ -31,14 +31,15 @@
 //   redescend la machine et fait tourner les molettes de chaque étage (rétropropagation) ; la savante pique un point
 //   plus bas sur la courbe de l'erreur. Lecture 1 : « pain » en tête, « lait » à 8 % ; lecture 2 : 31 % ; lecture 3 : 72 %.
 //   verso : « La machine a lu… » ; page de chapitre II « Répondre ».
-//  PAGE 2 « Répondre »             ouverture 38.5 · construction 40.2 – 49.1 · pressage 69.5 – 72.5
+//  PAGE 2 « Répondre »             ouverture 38.5 · construction 40.2 – 49.1 · pressage 71.5 – 74.5
 //   construction : sol violet ardoise, ciel d'aube ; la même machine (huit places) ; une machine à écrire géante ; la
 //   roue du tirage sur son chevalet ; le tapis du chien ; la corbeille de brouillons froissés ; les pantins.
 //   action : 49.2 la dactylo tape « Le chien dort sur le » : la bande sort de la machine à écrire, se découpe en
 //   jetons, qui volent à leurs places (52.4). Cycle A (52.7) : plongement, six couches, fils d'attention du dernier
 //   mot, barres (tapis 55 %, lit 18 %…), la roue tourne et s'arrête sur « tapis » ; le porteur l'apporte à la place 6.
 //   Cycle B (59.6) : seule la nouvelle colonne se calcule (les autres sont gardées en mémoire) → « du ».
-//   Cycle C (64.0) : → « jardin » (22 % seulement : on tire au sort, on ne prend pas toujours le plus probable).
+//   Cycle C (64.0) : → « couloir » (22 % seulement : on tire au sort, on ne prend pas toujours le plus probable).
+//   Chaque mot tiré est posé à la place suivante (6, 7, 8), au bout de la phrase.
 //  72.5 – 78.5  la page de fin « Comment ça marche ? », puis la couverture ramasse toutes les pages
 //
 // MICRO-ÉVÉNEMENTS : une grue de papier s'échappe du livre ouvert et tourne au-dessus des piles ; le bibliothécaire
@@ -56,7 +57,7 @@ import {
   INK, SERIF, printedMat, printedCard, standUp, label, tile, TILE, threadSet, shelf, SL, vectorCards, wheelDraw, disc, barStrip, numCol,
 } from './briques.js';
 
-timeline({ pages: [30, 34] });
+timeline({ pages: [30, 36] });
 seed(2017);
 const HALF = Math.PI / 2;
 // pantins agrandis (× 3, à l'échelle de la machine) : la tranche des cheveux du moteur affleure celle de la tête ;
@@ -451,7 +452,7 @@ const P2 = page(2, { ground: '#b4a9c2', title: 'Répondre', text: 'Un mot à la 
   appear(S.parts.frame, T2.rods, .7);
   S.parts.trays.forEach((tg, r) => dropIn(tg, T2.tray(r), .55, 1.2, 0));
   dropIn(S.parts.top, T2.top, .55, 1.0, 0);
-  const WORDS = ['Le', 'chien', 'dort', 'sur', 'le', 'tapis', 'du', 'jardin'];
+  const WORDS = ['Le', 'chien', 'dort', 'sur', 'le', 'tapis', 'du', 'couloir'];
   const C = vectorCards(S, WORDS, (r, k) => (r ? T2.tray(r - 1) + .45 : T2.base + .6) + k * .04);
   blockers.push({ x: 0, z: -1.55, r: 1.9 }, { x: 0, z: -.85, r: 1.6 });
   const slotP = (k, y = TY) => [S.worldX(k), y, -.88];
@@ -542,7 +543,7 @@ const P2 = page(2, { ground: '#b4a9c2', title: 'Répondre', text: 'Un mot à la 
   const CYCLES = [
     { c: 52.7, rows: .26, items: [['tapis', .55], ['lit', .18], ['canapé', .12], ['sol', .09], ['coussin', .06]], pick: 0, word: ['tapis', 21877] },
     { c: 59.6, rows: .18, items: [['du', .46], [',', .21], ['.', .17], ['de', .09], ['en', .07]], pick: 0, word: ['du', 1185] },
-    { c: 64.0, rows: .16, items: [['salon', .38], ['jardin', .22], ['voisin', .15], ['bureau', .14], ['garage', .11]], pick: 1, word: ['jardin', 17644] },
+    { c: 64.0, rows: .16, items: [['salon', .38], ['couloir', .22], ['bureau', .16], ['grenier', .13], ['garage', .11]], pick: 1, word: ['couloir', 17644] },
   ];
   // le jeton porté à bout de bras : il suit le porteur (même trajectoire), un peu devant lui et à hauteur de poitrine
   let carrierPos = null;
@@ -577,14 +578,16 @@ const P2 = page(2, { ground: '#b4a9c2', title: 'Répondre', text: 'Un mot à la 
     spins.push({ d, t0d, s0, s1, finalRot, prev: ci ? spins[ci - 1] : null });
     // le jeton tiré sort de la boîte, le porteur l'apporte à sa place
     const pop = s1 + .15, go = pop + .35, arrive = go + 1.25, put = arrive + .1, back = arrive + .6;
-    const dest = [S.worldX(k), -.55];
-    carrierKeys.push([go, HOME], [arrive, dest], [back, dest], [back + 1.0, HOME]);
+    const k1 = k + 1;                                  // le mot tiré s'ajoute au bout de la phrase, à la place suivante
+    const dest = [S.worldX(k1), -.55];
+    // après la pose, il rentre près de la roue ; la dernière fois, il s'écarte d'un pas pour laisser lire la phrase
+    carrierKeys.push([go, HOME], [arrive, dest], [back, dest], ci < 2 ? [back + 1.0, HOME] : [back + .7, [dest[0] + .5, -.42]]);
     const tk = tile(...cy.word);
     const boxTop = (() => { const v = V3(0, .11 + TILE.h / 2, .24).applyAxisAngle(V3(0, 1, 0), -.42); return [WH[0] + v.x, groundAt(...WH) + v.y, WH[1] + v.z]; })();
     flight(tk, [
       { t: [pop - .3, pop], A: [boxTop[0], boxTop[1] - .12, boxTop[2], 0, -.42], B: [...boxTop, 0, -.42] },
       { t: [go, arrive], A: [...boxTop, 0, -.42], B: [dest[0], .3, dest[1] - .05, 0, 0], fn: t => carried(t, go, boxTop, dest) },
-      { t: [put, put + .4], A: [dest[0], .3, dest[1] - .05, 0, 0], B: [...slotP(k), 0, 0], h: .05 },
+      { t: [put, put + .4], A: [dest[0], .3, dest[1] - .05, 0, 0], B: [...slotP(k1), 0, 0], h: .05 },
     ]);
     flash.userData.t = (flash.userData.t || []).concat([s1]);
     cy.times = { pop, s1, arrive };
@@ -601,8 +604,8 @@ const P2 = page(2, { ground: '#b4a9c2', title: 'Répondre', text: 'Un mot à la 
   });
   carrierPos = track(carrierKeys, x => x);
   actor(big(puppet({ body: '#a8452f', body2: '#94402c', legs: '#2f2b30', hair: '#1a1410', hat: 'cap', hatColor: '#2a3a52', scale: 3 })), carrierKeys, b + 7.3, {
-    face: t => (t > 70 ? [0, -1.5] : [WH[0], WH[1]]),
-    pose: (t, m) => (CYCLES.some(cy => t > cy.times.pop + .3 && t < cy.times.arrive + .05) ? 'carry' : t > 68.4 && t < 69.4 ? 'cheer' : m),
+    face: t => (t > CYCLES[2].times.arrive + .9 ? [S.worldX(4), -.88] : [WH[0], WH[1]]),
+    pose: (t, m) => (CYCLES.some(cy => t > cy.times.pop + .3 && t < cy.times.arrive + .05) ? 'carry' : t > CYCLES[2].times.arrive + 1.5 && t < CYCLES[2].times.arrive + 2.6 ? 'cheer' : m),
   });
   const curPos = track(curKeys, easeInOut);
   onUpdate(t => {
@@ -703,9 +706,9 @@ run({
     { t: [59.4, 63.8], from: [[0.4, 2.6, 5.8], [.3, 1.2, -1.2]], to: [[0.6, 2.4, 5.2], [.5, 1.1, -1.2]] },
     // cycle C : contrechamp sur la roue, puis le porteur au ras du sol
     { t: [63.8, 66.6], from: [[3.6, 1.4, 1.9], [1.8, 1.2, -1.0]], to: [[3.4, 1.2, 1.7], [2.2, .9, -.7]] },
-    { t: [66.6, 69.6], from: [[1.9, .55, 1.3], [.9, .35, -.8]], to: [[0.9, .6, 1.4], [.3, .4, -.9]], ease: x => x },
-    { t: [69.6, 72.9], from: [[10.2, 3.2, .6], [-.4, 1.3, -2.6]], to: [[10.6, 3.4, .1], [-.4, 1.5, -2.8]] },
-    { t: [72.9, TL.close[0] - .6], from: [[0.3, 4.4, 9.6], [0, 4.0, -4.4]], to: [[0.2, 4.6, 8.4], [0, 4.4, -4.6]] },
+    { t: [66.6, P2.press[0] + .1], from: [[2.3, .62, 1.5], [1.6, .36, -.7]], to: [[1.4, .75, 1.9], [.5, .34, -.85]] },     // le porteur pose « couloir », puis la phrase entière
+    { t: [P2.press[0] + .1, P2.press[1] + .4], from: [[10.2, 3.2, .6], [-.4, 1.3, -2.6]], to: [[10.6, 3.4, .1], [-.4, 1.5, -2.8]] },
+    { t: [P2.press[1] + .4, TL.close[0] - .6], from: [[0.3, 4.4, 9.6], [0, 4.0, -4.4]], to: [[0.2, 4.6, 8.4], [0, 4.4, -4.6]] },
     { t: [TL.close[0] - .6, TL.D], from: [[0.2, 4.6, 8.4], [0, 4.4, -4.6]], to: CLOSED },
   ],
 });
