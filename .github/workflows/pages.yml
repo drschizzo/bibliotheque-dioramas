@@ -1,0 +1,69 @@
+# Pull request : contrôle de la publication (qui touche quoi, auteur, version) et construction d'essai.
+# main : construction et mise en ligne sur GitHub Pages.
+name: Bibliothèque
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  construire:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Version de l'atelier
+        id: atelier
+        run: |
+          echo "depot=$(jq -r .depot atelier.json)" >> "$GITHUB_OUTPUT"
+          echo "ref=$(jq -r .ref atelier.json)" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ steps.atelier.outputs.depot }}
+          ref: ${{ steps.atelier.outputs.ref }}
+          path: .cache/atelier
+      # les outils de contrôle et de construction sont pris dans la branche visée, jamais dans la pull request
+      - name: Outils de la branche principale
+        run: |
+          BASE="${{ github.event.pull_request.base.sha || github.sha }}"
+          mkdir -p "$RUNNER_TEMP/outils"
+          git show "$BASE:outils/controle-pr.mjs" > "$RUNNER_TEMP/outils/controle-pr.mjs"
+          git show "$BASE:outils/construire.mjs" > "$RUNNER_TEMP/outils/construire.mjs"
+          git show "$BASE:site/lire.html" > "$RUNNER_TEMP/lire.html"
+          cp "$RUNNER_TEMP/lire.html" site/lire.html
+      - name: Contrôle de la pull request
+        if: github.event_name == 'pull_request'
+        run: node "$RUNNER_TEMP/outils/controle-pr.mjs" --auteur "${{ github.event.pull_request.user.login }}" --base "${{ github.event.pull_request.base.sha }}" --mainteneurs "${{ github.repository_owner }}"
+      - name: Construction
+        run: node "$RUNNER_TEMP/outils/construire.mjs" --racine . --atelier .cache/atelier
+      - uses: actions/upload-pages-artifact@v3
+        if: github.event_name != 'pull_request'
+        with:
+          path: _site
+
+  publier:
+    if: github.event_name != 'pull_request'
+    needs: construire
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploiement.outputs.page_url }}
+    steps:
+      - id: deploiement
+        uses: actions/deploy-pages@v4
