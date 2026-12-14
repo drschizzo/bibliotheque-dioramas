@@ -1,7 +1,7 @@
 {
   "$schema": "../../schema/diorama.schema.json",
   "id": "moteur-ford-t",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "titre": "Le Moteur de la Ford T",
   "sousTitre": "Les quatre temps d’un moteur à explosion",
   "famille": "science",
@@ -12,7 +12,7 @@
   "auteur": "drschizzo",
   "licence": "MIT",
   "langue": "fr",
-  "moteur": "1.2.1",
+  "moteur": "1.2.2",
   "livre": {
     "toile": "#24292f",
     "or": "#d4ae5a"

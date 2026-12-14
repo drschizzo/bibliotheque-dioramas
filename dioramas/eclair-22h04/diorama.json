@@ -1,7 +1,7 @@
 {
   "$schema": "../../schema/diorama.schema.json",
   "id": "eclair-22h04",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "titre": "L’Éclair de 22 h 04",
   "sousTitre": "Cedar Bend, un soir d’orage de 1955",
   "famille": "fiction",
@@ -12,7 +12,7 @@
   "auteur": "drschizzo",
   "licence": "MIT",
   "langue": "fr",
-  "moteur": "1.2.1",
+  "moteur": "1.2.2",
   "livre": {
     "toile": "#4a1d26",
     "or": "#d8b25c"

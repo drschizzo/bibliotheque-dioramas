@@ -1,7 +1,7 @@
 {
   "$schema": "../../schema/diorama.schema.json",
   "id": "marche-des-chats",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "titre": "Le Marché des chats",
   "sousTitre": "Sur les toits, de minuit à l’aube",
   "famille": "fiction",
@@ -12,7 +12,7 @@
   "auteur": "drschizzo",
   "licence": "MIT",
   "langue": "fr",
-  "moteur": "1.2.1",
+  "moteur": "1.2.2",
   "livre": {
     "toile": "#2a2f57",
     "or": "#d9b45e"
