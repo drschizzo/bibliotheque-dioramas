@@ -215,7 +215,8 @@ for (let k = 0; k < 5; k++) {
 }
 const onMeadow = (x, z) => z > zMeadow(x) + .04 && z < ovalZ(x) - .1;
 patches(22, [-4.4, 4.4, 1.5, 3.4], ['#6f8a45', '#87a05a', '#768f4a', '#94a862', '#6a8243'], 7.9, { accept: (x, z) => onMeadow(x, z) && Math.hypot(x - CROSS0[0], z - CROSS0[1]) > .25, size: [.12, .3] });
-scatter(90, [-4.4, 4.4, 1.5, 3.4], (x, z) => grassTuft(x, z, 9.2 + R(0, 1.2), { color: pick(['#8a6aa0', '#9a7ab0', '#7d5f93']), h: R(.022, .035), w: R(.03, .045) }), { minDist: .12, accept: onMeadow });   // lilas de mer
+const lilacs = [];
+scatter(90, [-4.4, 4.4, 1.5, 3.4], (x, z) => { const g = grassTuft(x, z, 9.2 + R(0, 1.2), { color: pick(['#8a6aa0', '#9a7ab0', '#7d5f93']), h: R(.022, .035), w: R(.03, .045) }); lilacs.push([g, x, z]); return g; }, { minDist: .12, accept: onMeadow });   // lilas de mer
 
 // ---------------------------------------------------------------- sables : collage, rides, laisse de mer
 const onSand = (x, z) => (x / 4.3) ** 2 + ((z + .1) / 3.0) ** 2 < 1 && z < zMeadow(x) - .05 && z > -2.45 && Math.hypot((x - C[0]) / 1.85, (z - C[1]) / 1.5) > 1 && Math.hypot(x - 3.5, z + .95) > .62;
@@ -294,9 +295,10 @@ const GATE = { x: gateP[0], z: gateP[1] };
     }
     return [];
   });
-  // herse : relevée le jour, elle descend au crépuscule derrière le guide
+  // herse : le jour, elle est repliée sous le linteau, derrière la carte (les pèlerins, hauts de 16 cm, passent sous un arc de 18) ;
+  // au crépuscule elle se déroule derrière le guide, le haut toujours caché au-dessus de l'arc
   const pc = portcullis(); hinge.c.add(pc); pc.position.set(L / 2, 0, -th / 2 - .004); pc.scale.set(1.75, 2.6, 1);
-  onUpdate(t => { const down = easeInOut(prog(t, 25.9, 26.8)); pc.position.y = lerp(hh - .02, .012, down); pc.visible = t > 9.9; });
+  onUpdate(t => { const down = easeInOut(prog(t, 25.9, 26.8)), sy = lerp(.04, 2.6, down); pc.scale.y = sy; pc.position.y = hh + .012 - .06 * sy; pc.visible = t > 9.9 && down > 0; });
   blockers.push({ x: GATE.x, z: GATE.z, r: .2 });
   g.userData.coulisses = { nom: 'La porte du Roi', note: 'Carte percée d’un arc et crénelée, l’écu aux fleurs de lis ; la herse coulisse derrière, descendue au crépuscule.' };
 }
@@ -315,12 +317,35 @@ const rampFoot = [GATE.x + outDir[0] * (RAMP.len + .05), GATE.z + outDir[1] * (R
   bake(g); dropIn(g, 9.9, .5, .4, .02);
   blockers.push({ x: rampFoot[0], z: rampFoot[1], r: .25 });
 }
-// hauteur d'un pantin : l'escalier en pente douce, sinon le sol
-const yWalk = (x, z) => {
-  const rx = x - GATE.x, rz = z - GATE.z, along = rx * outDir[0] + rz * outDir[1], lat = Math.abs(-rx * outDir[1] + rz * outDir[0]);
-  if (lat < RAMP.w * .7 && along > -.01 && along < RAMP.len + .05) return G + RAMP.rise * clamp(1 - (along - .03) / RAMP.len);
-  return groundAt(x, z);
+// hauteur sous un point : le dessus exact de la marche (nez de granit compris), sinon le sol
+const RAMP_BASE = onRock(GATE_A, edgeR(0, GATE_A) - .005), RAMP_L = RAMP.len / 6;
+const stairTop = (x, z) => {
+  const rx = x - RAMP_BASE[0], rz = z - RAMP_BASE[1], u = rx * outDir[0] + rz * outDir[1], lat = Math.abs(-rx * outDir[1] + rz * outDir[0]);
+  if (lat > RAMP.w / 2 + .002 || u < -.003 || u > RAMP.len + .003) return -1;
+  const k = clamp(Math.floor((u - .0015) / RAMP_L), 0, 5);
+  return G + RAMP.rise * (6 - k) / 6 + .002;
 };
+const yWalk = (x, z) => Math.max(stairTop(x, z), groundAt(x, z));
+// les pieds sur ce qui les porte : une fois le pantin posé (jambes, roulis du corps, bâton), on le relève
+// si un de ses points bas passe sous la marche ou le sol qu'il survole ; il monte l'escalier marche à marche
+const _v = new THREE.Vector3();
+function grounded(p) {
+  const fold = foldAtGate(p);
+  p.g.updateMatrixWorld(true);
+  const low = [];
+  p.g.traverse(o => { if (o.isMesh && new THREE.Box3().setFromObject(o).min.y < p.g.position.y + .03 * p.s) low.push(o); });
+  onUpdate(() => {
+    fold();
+    if (!p.g.visible) return;
+    p.g.updateMatrixWorld(true);
+    let lift = 0;
+    for (const o of low) {
+      const a = o.geometry.attributes.position;
+      for (let i = 0; i < a.count; i++) { _v.fromBufferAttribute(a, i).applyMatrix4(o.matrixWorld); lift = Math.max(lift, yWalk(_v.x, _v.z) + .0008 - _v.y); }
+    }
+    if (lift > 0) p.g.position.y += lift;
+  });
+}
 // les Michelettes, abandonnées par les Anglais en 1434, juste à l'intérieur de la porte
 {
   const inA = GATE_A, rIn = wallR(inA) - .1;
@@ -490,6 +515,18 @@ litter(160, [C[0] - 1.5, C[0] + 1.6, C[1] - 1.6, C[1] + 1.6], 12.2, { colors: ['
     dropIn(m, 12.0 + n * .03, .3, .2, .01); n++;
   }
 }
+// chemin des pèlerins : de la croix des grèves au pied de l'escalier, puis la porte
+const walkPath = [[CROSS0[0] - .35, CROSS0[1] + .25], [CROSS0[0] + .05, CROSS0[1] - .14], [-1.05, 1.6], [rampFoot[0] + outDir[0] * .25, rampFoot[1] + outDir[1] * .25], rampFoot, [GATE.x, GATE.z], [GATE.x - outDir[0] * .1, GATE.z - outDir[1] * .1]];
+// en deçà du départ, la file attend en ligne sur le prolongement du premier segment (s < 0 : voir polyline)
+const PATH_PRE = (() => { const [a, b] = walkPath, dx = a[0] - b[0], dz = a[1] - b[1], l = Math.hypot(dx, dz); return [a[0] + dx / l * .6, a[1] + dz / l * .6]; })();
+const distToPath = (x, z) => {
+  let d = Infinity;
+  for (let i = 0; i < walkPath.length; i++) {
+    const [ax, az] = i ? walkPath[i - 1] : PATH_PRE, [bx, bz] = walkPath[i], dx = bx - ax, dz = bz - az, u = clamp(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1));
+    d = Math.min(d, Math.hypot(x - ax - u * dx, z - az - u * dz));
+  }
+  return d;
+};
 // ---------------------------------------------------------------- arbres, touffes, jardins
 scatter(14, [C[0] - .3, C[0] + 1.6, C[1] - 1.6, C[1] - .3], (x, z) => popTree(x, z, pick(['round', 'round', 'pine']), 12.4 + R(0, .6), { h: R(.18, .28), colors: ['#5c7a45', '#6a8a4c', '#4f6d40'] }), {
   minDist: .13, accept: (x, z) => { const y = groundAt(x, z); return y > A0 + .01 && y < layerTop(5) && fits(x, z, .06, .06, 0) !== null; },
@@ -497,10 +534,13 @@ scatter(14, [C[0] - .3, C[0] + 1.6, C[1] - 1.6, C[1] - .3], (x, z) => popTree(x,
 scatter(170, [C[0] - 1.6, C[0] + 1.6, C[1] - 1.3, C[1] + 1.3], (x, z) => grassTuft(x, z, 12.6 + R(0, .8), { color: pick(['#6f8746', '#7d9450', '#5f7a3e']), h: R(.025, .045), w: R(.03, .05) }), {
   minDist: .055, accept: (x, z) => groundAt(x, z) > A0 && fits(x, z, .04, .04, 0) !== null,
 });
-scatter(240, [-4.4, 4.4, 1.5, 3.4], (x, z) => grassTuft(x, z, 8.4 + (x + 4.5) / 9 * 1.6 + R(0, .3), { color: pick(['#6d8a43', '#7b9750', '#8aa358', '#6a7f45', '#9a9b5a']), h: R(.03, .065), w: R(.04, .07) }), {
+// (le sentier des pèlerins est foulé : les touffes à moins de 9 cm du chemin sont retirées après coup, pour ne pas changer le tirage)
+const meadowTufts = [];   // touffes du pré : celles où broutent les moutons sont retirées plus bas (après le tirage)
+scatter(240, [-4.4, 4.4, 1.5, 3.4], (x, z) => { const g = grassTuft(x, z, 8.4 + (x + 4.5) / 9 * 1.6 + R(0, .3), { color: pick(['#6d8a43', '#7b9750', '#8aa358', '#6a7f45', '#9a9b5a']), h: R(.03, .065), w: R(.04, .07) }); if (distToPath(x, z) < .09) g.removeFromParent(); else meadowTufts.push([g, x, z]); return g; }, {
   minDist: .09, accept: onMeadow, pad: .02,
 });
-popTree(-3.7, 2.15, 'round', 9.4, { h: .34 }); popTree(-3.35, 2.45, 'pine', 9.5, { h: .38 }); popTree(3.75, 1.95, 'round', 9.6, { h: .3 });
+// (dans le pré, pas dans la bande du bord : hors de la couche « second » du sol, la page est 8 mm sous G et l'arbre y flottait)
+popTree(-3.7, 1.88, 'round', 9.4, { h: .34 }); popTree(-3.35, 2.2, 'pine', 9.5, { h: .38 }); popTree(3.75, 1.95, 'round', 9.6, { h: .3 });
 
 // ---------------------------------------------------------------- le rivage : croix des grèves, chaumière
 const CROSS = CROSS0;
@@ -512,13 +552,18 @@ const CROSS = CROSS0;
   blockers.push({ x: CROSS[0], z: CROSS[1], r: .12 });
 }
 const farm = batisse({ x: 3.25, z: 2.2, w: .2, d: .16, h: .12, rh: .11, rot: -.25, t0: 9.9, wall: '#d6c8ae', roof: '#9a8a5a', deco: colombage('#4a3426', GRANITE[2]), chimney: true, shingles: true });
-paperSmoke(t => farm.chimneyTop(), { t0: 12.2, count: 6, rise: .4, size: .022, color: '#ece8df', cycles: 8, drift: [.25, -.06] });
-houses.filter(h => h.b && h.b.chimneyTop && h.b.g).slice(0, 15).forEach((h, k) => { if (k % 3 === 0 && k < 9) paperSmoke(t => h.b.chimneyTop(), { t0: 12.5 + k * .1, count: 5, rise: .35, size: .018, color: '#e6e1d7', cycles: 7 + k % 3, drift: [.22, -.05] }); });
+// la fumée n'est pas un solide : ses flocons se croisent et sortent du conduit (./diorama contacts les ignore)
+const nonSolide = f => { const n0 = world.children.length, r = f(); world.children.slice(n0).forEach(o => o.userData.noContact = true); return r; };
+nonSolide(() => paperSmoke(t => farm.chimneyTop(), { t0: 12.2, count: 6, rise: .4, size: .022, color: '#ece8df', cycles: 8, drift: [.25, -.06] }));
+houses.filter(h => h.b && h.b.chimneyTop && h.b.g).slice(0, 15).forEach((h, k) => { if (k % 3 === 0 && k < 9) nonSolide(() => paperSmoke(t => h.b.chimneyTop(), { t0: 12.5 + k * .1, count: 5, rise: .35, size: .018, color: '#e6e1d7', cycles: 7 + k % 3, drift: [.22, -.05] })); });
 
 // ---------------------------------------------------------------- la marée : rubans d'eau qui se déroulent
 const tides = [];
 function tide(points, { y, w, col, t0, t1 }) {
+  // l'eau n'est pas un solide : barques et pantins y entrent, mais elle porte (./diorama contacts : userData.liquide)
+  const n0 = world.children.length;
   const r = ribbon(points, { width: w, color: col, t0, t1, waves: 22, flow: 3, y: G + y, thick: .006, waveCols: ['#cfe1e2', '#f1f5f1'], waveSide: .8 });
+  world.children.slice(n0).forEach(o => o.userData.liquide = true);
   r.t0 = t0; r.t1 = t1; tides.push(r); return r;
 }
 const front = [rampFoot[0] + .3, rampFoot[1] + .4];
@@ -561,7 +606,7 @@ boatSpots.forEach(([path, u, off, col], i) => {
     if (t < 13.3) return;
     const y = yf(t), ts = step12(t);
     const k = y === null ? 0 : smooth(prog(y, G, G + .02));
-    g.position.y = (y ?? G) + .002 + .003 * k * osc(ts, 4, i);
+    g.position.y = (y ?? G) + .002 * (1 - k) - .005 * k + .003 * k * osc(ts, 4, i);   // à flot, la coque s'enfonce de quelques mm (tirant d'eau) : elle ne survole pas l'eau
     b.rotation.x = side * .42 * (1 - k) + k * .04 * osc(ts, 3, i * 2);
     b.position.y = .016 * (1 - k) * .5;
   });
@@ -578,52 +623,71 @@ boatSpots.forEach(([path, u, off, col], i) => {
     const y = yf(t), ts = step12(t), k = y === null ? 0 : smooth(prog(y, G, G + .025));
     g.position.y = (y ?? G) - .012 * k + .003;
     N.g.rotation.x = .3 * (1 - k) + k * .03 * osc(ts, 2.4);
-    N.g.position.y = .02 * (1 - k);
+    N.g.position.y = .0095 * (1 - k);   // couchée, la quille et le bordé touchent le sable (mesuré : ./diorama contacts)
   });
   g.userData.coulisses = { nom: 'La nef', note: 'Coque bombée en deux bordés cintrés, château arrière, voile ferlée sur sa vergue et fanion à croix blanche.' };
 }
 
 // ---------------------------------------------------------------- les pèlerins
-// chemin : de la croix des grèves au pied de l'escalier, puis la porte
-const walkPath = [[CROSS[0] - .35, CROSS[1] + .25], [CROSS[0] + .05, CROSS[1] - .14], [-1.05, 1.6], [rampFoot[0] + outDir[0] * .25, rampFoot[1] + outDir[1] * .25], rampFoot, [GATE.x, GATE.z], [GATE.x - outDir[0] * .1, GATE.z - outDir[1] * .1]];
 function polyline(P) {
   const cum = [0]; for (let i = 1; i < P.length; i++) cum.push(cum[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]));
-  return { L: cum[cum.length - 1], cum, at(s) { s = clamp(s, 0, cum[cum.length - 1]); let i = 1; while (i < cum.length - 1 && cum[i] < s) i++; const u = (s - cum[i - 1]) / (cum[i] - cum[i - 1] || 1); return [lerp(P[i - 1][0], P[i][0], u), lerp(P[i - 1][1], P[i][1], u)]; } };
+  return { L: cum[cum.length - 1], cum, at(s) {
+    // s < 0 : sur le prolongement du premier segment (la file attend en ligne, pas entassée au départ)
+    if (s < 0) { const dx = P[0][0] - P[1][0], dz = P[0][1] - P[1][1], l = Math.hypot(dx, dz); return [P[0][0] - dx / l * s, P[0][1] - dz / l * s]; }
+    s = clamp(s, 0, cum[cum.length - 1]); let i = 1; while (i < cum.length - 1 && cum[i] < s) i++; const u = (s - cum[i - 1]) / (cum[i] - cum[i - 1] || 1); return [lerp(P[i - 1][0], P[i][0], u), lerp(P[i - 1][1], P[i][1], u)]; } };
 }
 const WP = polyline(walkPath), S_FOOT = WP.cum[4], S_GATE = WP.cum[5], S_IN = WP.L;
-// places à l'intérieur de l'enceinte, sur la ruelle au pied des maisons (à gauche et à droite de la porte)
-const innerSpot = k => { const a = GATE_A + (k % 2 ? 1 : -1) * (.09 + .07 * Math.floor(k / 2)); return onRock(a, wallR(a) - .075); };
-function walker(sKeys, final, dt = .2) {                  // [[t, s]] le long du chemin → images-clés [t, [x, z]]
+function walker(sKeys, dt = .2, side = null) {           // [[t, s]] le long du chemin → images-clés [t, [x, z]] ; side(t) : écart latéral
   const s = track(sKeys, x => x), t0 = sKeys[0][0], t1 = sKeys[sKeys.length - 1][0], keys = [];
-  for (let t = t0; t <= t1 + 1e-6; t += dt) keys.push([t, WP.at(s(t))]);
-  if (final) keys.push([t1 + Math.hypot(final[1][0] - WP.at(S_IN)[0], final[1][1] - WP.at(S_IN)[1]) / .2, final[1]]);
+  for (let t = t0; t <= t1 + 1e-6; t += dt) {
+    const q = WP.at(s(t)), o = side ? side(t) : 0;
+    if (!o) { keys.push([t, q]); continue; }
+    const a = WP.at(s(t) - .02), b = WP.at(s(t) + .02), l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+    keys.push([t, [q[0] - (b[1] - a[1]) / l * o, q[1] + (b[0] - a[0]) / l * o]]);
+  }
   return keys;
+}
+// derrière l'arc, le rocher monte aussitôt (la terrasse suivante commence à 1,5 cm du seuil) : il n'y a pas de ruelle
+// où se tenir. Chaque pantin se replie donc sur la dernière marche, comme il s'était levé sur la grève, et a disparu
+// avant que son avant (chapeau, bâton, tête du cheval) n'atteigne l'arc ; along = distance au seuil vers le large
+function foldAtGate(p) {
+  let half = 0; p.g.updateMatrixWorld(true);
+  p.g.traverse(o => { if (o.isMesh) { const b = new THREE.Box3().setFromObject(o); half = Math.max(half, Math.abs(b.min.x - p.g.position.x), Math.abs(b.max.x - p.g.position.x)); } });
+  const end = .012 + half, span = .12;
+  return () => {
+    const along = (p.g.position.x - GATE.x) * outDir[0] + (p.g.position.z - GATE.z) * outDir[1], k = smooth(clamp((along - end) / span));
+    if (k < 1) { p.g.scale.y *= Math.max(.01, k); if (k < .03) p.g.visible = false; }
+  };
 }
 const tuniques = [['#b33a2e', '#2f4f8a'], ['#2f4f8a', '#7a5a3a'], ['#8a2f2a', '#3e3a36'], ['#c9b48a', '#5a3a2a'], ['#3f5f9a', '#b33a2e'], ['#6a4a7a', '#3e3a36'], ['#a6452e', '#4a5a3a']];
 // le guide : bâton de sonde, il ouvre la marche, attend au pied de l'escalier et fait signe aux retardataires
 const guide = pilgrim({ body: '#2e3d55', body2: '#28344a', legs: '#3a3530', hatColor: '#2a2522', beard: '#6a5a4a', bag: '#5a4a35' });
 const gS0 = .62;
-actor(guide, walker([[0, gS0], [13.4, gS0], [13.4 + (S_FOOT - .1 - gS0) / .3, S_FOOT - .1], [24.4, S_FOOT - .1], [25.4, S_IN]], [0, innerSpot(0)]), 13.2, {
-  ph: .3, yAt: yWalk, face: t => (t < 23 ? [-1.2, 1.7] : [GATE.x, GATE.z]),
-  pose: (t, m) => (t > 21.0 && t < 23.9 && m === 'idle' ? 'wave' : t > 14.4 && t < 15.4 && m === 'walk' ? 'point' : m),
-});
 // les miquelots : départs décalés ; l'enfant traîne, ramasse des coquilles et doit courir
-const late = { 5: [17.6, 20.3], 6: [17.4, 19.6] };
-const pilgrims = [];
+// En file, sur un sentier qui finit en escalier de 12 cm de large, personne ne double : celui qui court rattrape la file
+// puis règle son pas sur celui de devant (gap = écart minimal entre centres, sur le chemin). Calculé, pas à l'œil.
+const late = { 5: [17.6, 20.3], 6: [17.4, 20.3] };
+const pilgrims = [], HORSE_GAP = .16;
+function follow(start, t0, prev, gap, vmax) {            // [[t, s]] : court à vmax sans jamais s'approcher à moins de gap de prev(t)
+  const keys = [[t0, start]]; let s = start, t = t0;
+  while (s < S_IN - 1e-4 && t < t0 + 30) { t += .05; const lim = prev(t) >= S_IN - 1e-3 ? S_IN : prev(t) - gap; s = Math.min(S_IN, s + vmax * .05, Math.max(s, lim)); keys.push([+t.toFixed(2), s]); }
+  return keys;
+}
 for (let i = 0; i < 7; i++) {
   const [c1, c2] = tuniques[i], child = i === 5, woman = i === 2 || i === 6;
   const p = pilgrim({ body: c1, body2: shade(c1, .85), legs: c2, dress: woman, hair: pick(['#3a2a20', '#6a4a30', '#2a1d16', '#8a6a48']), hatColor: pick(['#3d3530', '#5a4a3a', '#2e2a26']), beard: !woman && !child && i % 2 ? '#5a4a3a' : null, scale: child ? .72 : R(.95, 1.02), bag: pick(['#8b6b45', '#6f5a3e', '#9a7a52']) });
-  const s0 = gS0 - .13 * (i + 1), d = 13.7 + i * .32, v = .32;
+  const s0 = gS0 - .13 * (i + 1) - (i >= 4 ? HORSE_GAP : 0), d = 13.7 + i * .32, v = .32;   // le cheval marche derrière le 4e
   let sk;
   if (late[i]) {
-    const [tp, tr] = late[i], sp = s0 + (tp - d) * v;
-    sk = [[0, s0], [d, s0], [tp, sp], [tr, sp + .1], [tr + (S_IN - sp - .1) / .6, S_IN]];
+    const [tp, tr] = late[i], sp = s0 + (tp - d) * v, prev = track(pilgrims[i - 1].sk, x => x);
+    sk = [[0, s0], [d, s0], [tp, sp], ...follow(sp + .1, tr, prev, i === 5 ? .12 : .14, .6)];
   } else sk = [[0, s0], [d, s0], [d + (S_IN - s0) / v, S_IN]];
   const fin = sk[sk.length - 1][0];
-  actor(p, walker(sk, [0, innerSpot(i + 1)]), 13.3 + i * .08, {
+  actor(p, walker(sk), 13.3 + i * .08, {
     ph: i * 1.3, yAt: yWalk, face: () => [GATE.x, GATE.z],
     pose: (t, m) => (late[i] && t > late[i][0] && t < late[i][1] ? 'reach' : m),
   });
+  grounded(p);
   pilgrims.push({ p, sk, fin });
 }
 // le cheval bâté, mené par la main, au milieu de la file
@@ -632,8 +696,21 @@ for (let i = 0; i < 7; i++) {
   uvScale(5);
   for (const sg of [1, -1]) { const pack = cardPiece(shapeOf([[-.035, .085], [.025, .085], [.022, .118], [-.03, .12]]), '#b99b6a', .004); pack.position.z = sg * .012; h.body.add(pack); const strap = cardPiece(rect(-.004, .07, .004, .12), '#5a3a26', .0016); strap.position.z = sg * .015; h.body.add(strap); }
   uvScale(1);
-  const s0 = gS0 - .13 * 3.5 - .06, d = 13.7 + 3.5 * .32;
-  actor(h, walker([[0, s0], [d, s0], [d + (S_IN - s0) / .32, S_IN]], [0, innerSpot(9)]), 13.4, { ph: 2, yAt: yWalk, face: () => [GATE.x, GATE.z] });
+  // mené par la main : 15 cm derrière le 4e pèlerin (son centre ; le cheval fait 18 cm de long), à son pas
+  const s0 = gS0 - .13 * 4 - .15, d = 13.7 + 3 * .32;
+  actor(h, walker([[0, s0], [d, s0], [d + (S_IN - s0) / .32, S_IN]]), 13.4, { ph: 2, yAt: yWalk, face: () => [GATE.x, GATE.z] });
+  grounded(h);
+}
+// le guide attend à côté du chemin (10 cm), pas dessus : toute la file passe devant lui ; il ferme la marche
+// quand la dernière pèlerine a 18 cm d'avance, et la suit à ce pas
+{
+  const gArr = 13.4 + (S_FOOT - .1 - gS0) / .3, last = track(pilgrims[6].sk, x => x);
+  const gk = follow(S_FOOT - .1, 24.4, last, .18, .4), tg = gk.find(([, s]) => s > S_FOOT - .1 + 1e-3)[0] - .05;
+  actor(guide, walker([[0, gS0], [13.4, gS0], [gArr, S_FOOT - .1], ...gk], .1, t => .1 * smooth(prog(t, gArr - .8, gArr)) * (1 - smooth(prog(t, tg, tg + .5)))), 13.2, {
+    ph: .3, yAt: yWalk, face: t => (t < 23 ? [-1.2, 1.7] : [GATE.x, GATE.z]),
+    pose: (t, m) => (t > 21.0 && t < 23.9 && m === 'idle' ? 'wave' : t > 14.4 && t < 15.4 && m === 'walk' ? 'point' : m),
+  });
+  grounded(guide);
 }
 footprints(walkPath.slice(0, 6), 15.0, { span: 7.5, color: '#a8956c' });
 
@@ -664,8 +741,26 @@ for (let i = 0; i < 7; i++) {
   });
   sheep.push([x, z]);
 }
+// les moutons broutent sur une boucle de 4 × 3 cm ; le corps fait 15 cm : pas de touffe ni de lilas dans leur pré carré
+for (const [g, x, z] of [...meadowTufts, ...lilacs]) if (sheep.some(([sx, sz]) => Math.hypot(x - sx, z - sz) < .16)) g.removeFromParent();
+// le pêcheur remonte jusqu'au pré (dernier tronçon dégagé) ; une touffe ne pousse pas dans un pied de lilas
+{
+  const seg = (x, z, [ax, az], [bx, bz]) => { const dx = bx - ax, dz = bz - az, k = clamp(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz)); return Math.hypot(x - ax - k * dx, z - az - k * dz); };
+  for (const [g, x, z] of [...meadowTufts, ...lilacs]) if (seg(x, z, [-2.85, 1.62], [-2.95, 1.85]) < .1) g.removeFromParent();
+  for (const [g, x, z] of meadowTufts) if (lilacs.some(([l, lx, lz]) => l.parent && Math.hypot(x - lx, z - lz) < .07)) g.removeFromParent();
+}
+// le chien file entre les moutons sans les traverser : sa course est écartée de 13 cm de chacun (boucle comprise)
+const dogKeys = (() => {
+  const tr = track([[0, [2.2, 2.05]], [21.8, [2.2, 2.05]], [22.4, [1.6, 1.88]], [23.2, [1.25, 1.86]], [24.2, [1.6, 1.9]], [25.0, [1.3, 1.87]], [26.0, [2.1, 2.05]]], x => x), out = [[0, [2.2, 2.05]]];
+  for (let t = 21.8; t <= 26.0 + 1e-6; t += .1) {
+    let [x, z] = tr(t);
+    for (let it = 0; it < 4; it++) for (const [sx, sz] of sheep) { const dx = x - sx, dz = z - sz, d = Math.hypot(dx, dz); if (d < .13) { x = sx + dx / (d || 1) * .13; z = sz + dz / (d || 1) * .13; } }
+    out.push([+t.toFixed(2), [x, z]]);
+  }
+  return out;
+})();
 actor(puppet({ body: '#6a5a3a', body2: '#5a4a32', legs: '#3e3630', hat: 'cap', hatColor: '#4a3a2a', beard: '#8a7a6a' }), [[0, [2.55, 2.42]]], 13.4, { face: () => [1.9, 2.1], ph: 1 });
-actor(puppet({ body: '#3a3330', legs: '#e8e0d0' }, 'dog'), [[0, [2.2, 2.05]], [21.8, [2.2, 2.05]], [22.4, [1.6, 1.88]], [23.2, [1.25, 1.86]], [24.2, [1.6, 1.9]], [25.0, [1.3, 1.87]], [26.0, [2.1, 2.05]]], 13.6, { face: () => [1.0, 1.4], ph: 3 });
+actor(puppet({ body: '#3a3330', legs: '#e8e0d0' }, 'dog'), dogKeys, 13.6, { face: () => [1.0, 1.4], ph: 3 });
 // le moine sur la terrasse de l'Ouest, qui montre la mer
 actor(puppet({ body: '#211d1c', body2: '#1b1817', legs: '#211d1c', dress: true, hat: 'bonnet', hatColor: '#1b1817', skin: '#e2c09c' }), [[0, [TOWER.x - .04, TZ - .64]]], 13.6, {
   face: () => [-1, -3.5], pose: t => (t > 20.4 && t < 22.6 ? 'point' : 'idle'),
@@ -674,7 +769,7 @@ actor(puppet({ body: '#211d1c', body2: '#1b1817', legs: '#211d1c', dress: true, 
 // ---------------------------------------------------------------- mouettes en origami autour de la flèche
 for (let i = 0; i < 4; i++) {
   const b = origamiBird(i % 2 ? '#f6f2ea' : '#e8e3d8', .7); world.add(b.g);
-  const n = i % 2 ? -2 : 2 + (i > 1 ? 1 : 0), r = .55 + i * .22, y0 = 1.25 + i * .14;
+  const n = i % 2 ? -2 : 2 + (i > 1 ? 1 : 0), r = .55 + i * .22, y0 = 1.265 + i * .14;   // 1,265 : la première frôlait le toit du logis voisin
   onUpdate(t => {
     const p = life(t, 13.4 + i * .3, 14.4 + i * .3), a = cyc(t, n) * Math.PI * 2 + i * 1.7;
     b.g.visible = p > 0;

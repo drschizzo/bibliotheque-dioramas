@@ -159,6 +159,26 @@ Vers 1180, Chrétien de Troyes raconte dans le Conte du Graal comment le jeune P
 
 // ================================================================ outils communs
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
+// la bande du bord : hors de la couche « second » du sol, la page n'est qu'à G − 0,008 (le sol de base fait 14 mm,
+// la couche 8 mm de plus). Un palmier, un arbre ou une touffe posé là avec groundAt flottait de 8 mm (./diorama contacts) :
+// on le pose à la vraie hauteur ; à cheval sur le bord déchiré de la couche, on le rentre dedans (sinon il s'y enfonce).
+// Après coup, sans toucher au tirage. Sur une colline (groundAt > G), rien à faire.
+const inPoly = (x, z, pts) => { let a = false; for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) { const [xi, zi] = pts[i], [xj, zj] = pts[j]; if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) a = !a; } return a; };
+function onSecond(pieces, sec, foot = .045) {
+  let cx = 0, cz = 0; sec.forEach(([x, z]) => { cx += x; cz += z; }); cx /= sec.length; cz /= sec.length;
+  const ring = (x, z) => Array.from({ length: 8 }, (_, k) => [x + foot * Math.cos(k * Math.PI / 4), z + foot * Math.sin(k * Math.PI / 4)]);
+  for (const g of pieces) {
+    if (!g) continue;
+    let { x, z } = g.position; if (groundAt(x, z) > G) continue;
+    const n = ring(x, z).filter(([a, b]) => inPoly(a, b, sec)).length;
+    if (n === 8) continue;
+    if (n === 0 && !inPoly(x, z, sec)) { g.position.y = G - .008; continue; }
+    for (let k = 0; k < 40 && ring(x, z).some(([a, b]) => !inPoly(a, b, sec)); k++) { x += (cx - x) * .01; z += (cz - z) * .01; }
+    g.position.x = x; g.position.z = z;
+  }
+}
+// marque « pas un solide » (./diorama contacts) pour ce qu'un bâtisseur ajoute au monde sans le renvoyer
+const nonSolide = f => { const n0 = world.children.length, r = f(); world.children.slice(n0).forEach(o => o.userData.noContact = true); return r; };
 const mixHex = (a, b, k) => '#' + new THREE.Color(a).lerp(new THREE.Color(b), clamp(k)).getHexString();
 // carte qui se redresse vers l'avant (elle était couchée vers le spectateur, jamais dans le décor derrière elle)
 function standUp(obj, t0, dur = .7) {
@@ -243,7 +263,7 @@ function campfire(x, z, t0, { kettle = true, smokeOn = () => 1, flameOn = () => 
   }
   uvScale(1); bake(fire);
   const flame = cardPiece(shapeOf([[-.01, 0], [.01, 0], [.004, .02], [0, .032], [-.005, .017]]), '#f2a33a', .002, new THREE.MeshBasicMaterial({ color: new THREE.Color('#ffb040').multiplyScalar(2.2) }));
-  flame.position.y = .004; flame.userData.noShadow = true; fire.add(flame);
+  flame.position.y = .004; flame.userData.noShadow = true; flame.userData.noContact = true; fire.add(flame);   // la flamme n'est pas un solide : elle lèche la bouilloire et les bûches
   const flame2 = flame.clone(); flame2.rotation.y = Math.PI / 2; flame2.scale.setScalar(.7); fire.add(flame2);
   onUpdate(t => { const p = life(t, t0, t0 + .4); fire.visible = p > 0; const ts = step12(t), f = flameOn(t); flame.visible = flame2.visible = f > 0; flame.scale.set(.8 + .25 * osc(ts, 9), f * (.8 + .3 * osc(ts, 13, 1)), 1); flame2.scale.set(.6, f * (.6 + .25 * osc(ts, 11, 2)), .6); });
   paperSmoke(() => V(x + (kettle ? .02 : 0), groundAt(x, z) + .05, z), { t0: t0 + .4, count: 6, rise: .3, size: .012, color: '#e6e0d6', cycles: 20, drift: [-.06, -.03], on: smokeOn });
@@ -288,7 +308,8 @@ const P1 = page(1, { caption: 'Le défilé — avril 1938', end: { title: 'Au bo
 const groundPts = []; for (let i = 0; i < 160; i++) { const a = i / 160 * Math.PI * 2, c = Math.cos(a), s = Math.sin(a); groundPts.push([6.0 * Math.sign(c) * Math.pow(Math.abs(c), .2), 4.22 * Math.sign(s) * Math.pow(Math.abs(s), .2)]); }
 {
   const b = P1.build[0];
-  groundPiece({ pts: groundPts, color: '#c98f62', second: { pts: blob(.4, .6, 4.8, 3.2, 140, .8, 3.3), color: '#d9a673' }, t0: b });
+  const sec = blob(.4, .6, 4.8, 3.2, 140, .8, 3.3);
+  groundPiece({ pts: groundPts, color: '#c98f62', second: { pts: sec, color: '#d9a673' }, t0: b });
   const edgeL = z => -.6 - 2.3 * smooth(clamp((z + 4.1) / 3.6)) + .12 * Math.sin(2.1 * z) + .06 * Math.sin(5.3 * z + 1);
   const edgeR = z => .05 + 2.35 * smooth(clamp((z + 4.1) / 3.0)) + .1 * Math.sin(1.7 * z + .4);
   strataWall({ side: -1, edge: edgeL, zA: i => -4.1 + i * .01, zB: i => (i < 12 ? 3.6 - i * .24 + .16 * Math.sin(i * 1.7) : -1.9 - (i - 12) * .16 + .1 * Math.sin(i * 2.3)), n: 22, th: .062, rec: .014, t0: b + .3, cols: sandCols });
@@ -315,8 +336,8 @@ const groundPts = []; for (let i = 0; i < 160; i++) { const a = i / 160 * Math.P
     dropIn(m, b + 3.0, .5, .4, .03);
     for (let k = 0; k < 7; k++) { const a = k / 7 * Math.PI * 2 + .3; const rp = blob(-1.55 + Math.cos(a) * .3, 2.75 + Math.sin(a) * .15, .06, .02, 12, .8, k); const w = tornPiece(rp, pick(['#8fc2c4', '#b5dad6']), .002, { w: .001 }); w.position.y = G + .0068 + k * .0004; world.add(w); dropIn(w, b + 3.3 + k * .04, .3, .2, .01); }
     blockers.push({ x: -1.55, z: 2.75, r: .62 });
-    [[-2.25, 2.3, .55], [-.85, 3.25, .48], [-2.1, 3.35, .42], [-.95, 2.15, .38]].forEach(([x, z, h], i) => popTree(x, z, 'palm', b + 3.4 + i * .2, { h, colors: ['#4f7a3a', '#5f8a44', '#3f6a32'] }));
-    scatter(16, [-2.3, -.8, 2.3, 3.2], (x, z, i) => grassTuft(x, z, b + 3.6 + i * .03, { color: pick(['#6f8f4a', '#7f9a52', '#5f7f3f']), h: R(.05, .08), w: .05 }), { minDist: .08, accept: (x, z) => { const d = Math.hypot((x + 1.55) / .58, (z - 2.75) / .33); return d > 1 && d < 1.35; } });
+    onSecond([[-2.25, 2.3, .55], [-.85, 3.25, .48], [-2.1, 3.35, .42], [-.95, 2.15, .38]].map(([x, z, h], i) => popTree(x, z, 'palm', b + 3.4 + i * .2, { h, colors: ['#4f7a3a', '#5f8a44', '#3f6a32'] })), sec);
+    onSecond(scatter(16, [-2.3, -.8, 2.3, 3.2], (x, z, i) => grassTuft(x, z, b + 3.6 + i * .03, { color: pick(['#6f8f4a', '#7f9a52', '#5f7f3f']), h: R(.05, .08), w: .05 }), { minDist: .08, accept: (x, z) => { const d = Math.hypot((x + 1.55) / .58, (z - 2.75) / .33); return d > 1 && d < 1.35; } }), sec, .03);
   }
   // tombeaux taillés dans les parois, face à la piste
   tombFront(edgeR(-1.5) - .07, -1.5, -Math.PI / 2, b + 3.2, .95);
@@ -329,7 +350,7 @@ const groundPts = []; for (let i = 0; i < 160; i++) { const a = i / 160 * Math.P
   const plain = (x, z, m = .2) => !inWalls(x, z, .15) && track.dist(x, z) > m && Math.hypot(x + 1.55, z - 2.75) > .7;
   patches(40, [-2.8, 5.6, -3.8, 4.0], ['#c48a5a', '#d29b68', '#b9805a', '#dcae7a', '#cf9a6e'], b + 4.0, { size: [.14, .34], accept: (x, z) => plain(x, z, .3) });
   litter(60, [-2.8, 5.6, -3.8, 4.0], b + 5.6, { colors: ['#b98a6a', '#8a6a58', '#d9b896', '#a47a62', '#e3c8a8'], size: [.008, .022], accept: (x, z) => plain(x, z, .17) });
-  scatter(46, [-2.8, 5.6, -3.6, 4.0], (x, z, i) => grassTuft(x, z, b + 6.0 + i * .025, { color: pick(['#8a8a52', '#a09a5c', '#6f7a48', '#9a8f5a']), h: R(.035, .06), w: R(.04, .07) }), { minDist: .22, accept: (x, z) => plain(x, z, .25) });
+  onSecond(scatter(46, [-2.8, 5.6, -3.6, 4.0], (x, z, i) => grassTuft(x, z, b + 6.0 + i * .025, { color: pick(['#8a8a52', '#a09a5c', '#6f7a48', '#9a8f5a']), h: R(.035, .06), w: R(.04, .07) }), { minDist: .22, accept: (x, z) => plain(x, z, .25) }), sec, .035);
   // genévriers sur le haut des parois
   scatter(14, [-5.7, 5.7, -4.0, 3.6], (x, z, i) => popTree(x, z, 'round', b + 6.2 + i * .05, { h: R(.12, .2), colors: ['#5d6f44', '#4f6038', '#6a7a4a'] }), { minDist: .5, accept: (x, z) => groundAt(x, z) > .3 && (x < edgeL(z) - .35 || x > edgeR(z) + .35) });
   // le camp : tente, caisses, feu et bouilloire, théodolite, fanion
@@ -351,9 +372,10 @@ const groundPts = []; for (let i = 0; i < 160; i++) { const a = i / 160 * Math.P
     blockers.push({ x: 4.78, z: 1.98, r: .3 });
     tent.userData.coulisses = { nom: 'La tente du camp', note: 'Deux pans de toile écrue ourlés de rouge, une porte sombre, mâts et haubans de ficelle.' };
   }
-  crate(4.15, 2.7, .09, .06, .07, .3, b + 5.6); crate(4.3, 2.82, .08, .05, .06, -.2, b + 5.7, '#8f6a42'); crate(4.2, 2.74, .07, .045, .06, .4, b + 5.8, '#b8905a');
+  // les caisses, 15 cm plus loin de la piste qu'avant : le side-car les traversait en démarrant (./diorama contacts)
+  crate(4.24, 2.58, .09, .06, .07, .3, b + 5.6); crate(4.39, 2.7, .08, .05, .06, -.2, b + 5.7, '#8f6a42'); crate(4.29, 2.62, .07, .045, .06, .4, b + 5.8, '#b8905a');
   campfire(3.85, 1.55, b + 5.9);
-  paperFlag(5.05, 2.4, b + 6.0, { colors: ['#a8322c', '#efe6d3'], vertical: false, w: .12, h: .07, pole: .34, cycles: 34, dir: Math.PI });
+  onSecond([paperFlag(5.05, 2.4, b + 6.0, { colors: ['#a8322c', '#efe6d3'], vertical: false, w: .12, h: .07, pole: .34, cycles: 34, dir: Math.PI })], sec, .01);   // dans la bande du bord : posé à G − 0,008
   {
     const tri = group(); tri.position.set(3.3, groundAt(3.3, 3.15), 3.15);
     uvScale(5);
@@ -448,7 +470,8 @@ const P2 = page(2, {
 const DOOR = { x: 0, z: -2.36 };
 {
   const b = P2.build[0];
-  groundPiece({ pts: groundPts, color: '#d6a07a', second: { pts: blob(-.3, .9, 4.6, 2.8, 140, .8, 8.8), color: '#e2b48c' }, t0: b });
+  const sec = blob(-.3, .9, 4.6, 2.8, 140, .8, 8.8);
+  groundPiece({ pts: groundPts, color: '#d6a07a', second: { pts: sec, color: '#e2b48c' }, t0: b });
   // décors de falaise : du fond vers l'avant, chaque carte se dresse ; le dernier est entaillé pour la niche du temple
   const FL = [
     { z: -3.95, H: x => 3.3 - .28 * (x / 3) ** 2 + .12 * Math.sin(x * 1.3), col: '#c99484', bands: ['#d6a596', '#b9828a'] },
@@ -496,14 +519,17 @@ const DOOR = { x: 0, z: -2.36 };
   patches(34, [-3.6, 3.6, -1.6, 3.9], ['#d29a74', '#dfae88', '#c98c68', '#e6bc96'], b + 3.0, { size: [.14, .32], accept: (x, z) => free(x, z) && path.dist(x, z) > .3 });
   litter(50, [-3.6, 3.6, -1.6, 3.9], b + 3.5, { colors: ['#c98c74', '#9c6a5a', '#e6c3a6', '#b07868', '#f0dcc4'], size: [.008, .02], accept: (x, z) => free(x, z) && path.dist(x, z) > .2 });
   ripples(1.4, 2.6, .8, 6, b + 3.6, { color: '#cf9c78', rot: .3 });
-  scatter(30, [-3.6, 3.6, -1.2, 3.9], (x, z, i) => grassTuft(x, z, b + 4 + i * .03, { color: pick(['#7f8f52', '#8f9a5c', '#6f7f46']), h: R(.035, .055), w: R(.04, .06) }), { minDist: .28, accept: (x, z) => free(x, z) && path.dist(x, z) > .3 && Math.abs(x) > .9 });
+  onSecond(scatter(30, [-3.6, 3.6, -1.2, 3.9], (x, z, i) => grassTuft(x, z, b + 4 + i * .03, { color: pick(['#7f8f52', '#8f9a5c', '#6f7f46']), h: R(.035, .055), w: R(.04, .06) }), { minDist: .28, accept: (x, z) => free(x, z) && path.dist(x, z) > .3 && Math.abs(x) > .9 }), sec, .035);
   // lauriers-roses au pied des massifs
+  const laurels = [];
   scatter(8, [-3.6, 3.6, -1.4, 3.6], (x, z, i) => {
-    popTree(x, z, 'round', b + 4.4 + i * .1, { h: R(.16, .24), colors: ['#4f6a3c', '#5d7a46'] });
+    const tr = popTree(x, z, 'round', b + 4.4 + i * .1, { h: R(.16, .24), colors: ['#4f6a3c', '#5d7a46'] });
     uvScale(6); const fl = group(); fl.position.set(x, groundAt(x, z), z);
     for (let k = 0; k < 9; k++) { const m = cardPiece(circle(.007), pick(['#e86a8a', '#f08aa4', '#d85a7a']), .002); const a = R(0, 6.28); m.position.set(Math.cos(a) * R(.04, .07), R(.08, .18), Math.sin(a) * R(.04, .07)); m.rotation.y = R(0, 3); fl.add(m); }
     uvScale(1); bake(fl); popScale(fl, b + 4.9 + i * .1);
+    laurels.push([tr, fl]);
   }, { minDist: .6, accept: (x, z) => (Math.abs(x - eL(z)) < .45 || Math.abs(x - eR(z)) < .45) && z > -1.2 && path.dist(x, z) > .35 });
+  for (const [tr, fl] of laurels) { onSecond([tr], sec); fl.position.copy(tr.position); }   // les fleurs suivent leur laurier
 
   // ---------------------------------------------------------------- la façade
   const FZ = -2.25, ROSE = '#dc947a', ROSE2 = '#e8ad90', ROSE3 = '#c27a62';
@@ -607,17 +633,20 @@ const DOOR = { x: 0, z: -2.36 };
   // trois pigeons nichés dans la tholos : ils s'envolent quand la porte s'ouvre et reviennent s'y poser
   [0, 1, 2].forEach(i => {
     const bd = origamiBird('#ecebe6', .55); world.add(bd.g);
-    const perch = V(-.12 + i * .12, RY + .03 + (i === 1 ? .02 : 0), -2.06 - (i === 1 ? .04 : 0));
+    // celui du milieu, devant le toit conique, plus haut : ses ailes repliées tombent de 8 cm et entraient dans l'anneau du toit
+    const perch = V(-.12 + i * .12, RY + .03 + (i === 1 ? .074 : 0), -2.06 - (i === 1 ? .028 : 0));
+    // (au décollage, un bond de 3 cm d'abord : les ailes qui se déplient entraient dans le toit)
     onUpdate(t => {
       const p = life(t, b + 7.3 + i * .1, b + 7.8 + i * .1), f = prog(t, 51.1 + i * .15, 53.0 + i * .1);
       bd.g.visible = p > 0;
       const a = f * Math.PI * 2, rad = .5 + i * .12, k = Math.sin(Math.PI * f);
-      bd.g.position.set(perch.x + Math.sin(a) * rad * k * (i % 2 ? -1 : 1), perch.y + .45 * k + .6 * (1 - easeOut(p)), perch.z + (1 - Math.cos(a)) * .35 * k);
+      bd.g.position.set(perch.x + Math.sin(a) * rad * k * (i % 2 ? -1 : 1), perch.y + .45 * k + .03 * Math.pow(Math.sin(Math.PI * f), .3) + .6 * (1 - easeOut(p)), perch.z + (1 - Math.cos(a)) * .35 * k);
       bd.g.rotation.y = f > 0 && f < 1 ? -a * (i % 2 ? -1 : 1) - Math.PI / 2 : Math.PI / 2;
-      if (f > 0 && f < 1) bd.flap(t, i, 14); else bd.g.children.filter(c => c.isGroup).forEach((wg, j) => wg.rotation.x = (j ? -1 : 1) * 1.2);
+      if (f > 0 && f < 1 && Math.sin(Math.PI * f) > .18) bd.flap(t, i, 14); else bd.g.children.filter(c => c.isGroup).forEach((wg, j) => wg.rotation.x = (j ? -1 : 1) * 1.2);   // il bondit ailes repliées, ne bat des ailes qu'une fois dégagé du toit
     });
   });
   // le campement du parvis : chameaux couchés, le guide et son thé, le side-car garé
+  const _inv = new THREE.Matrix4(), _m = new THREE.Matrix4(), _v = new THREE.Vector3();
   const c1 = camel({ body: '#c79a62', scale: .82 }), c2 = camel({ body: '#b98a58', saddle: ['#2f4f86', '#a8322c', '#e2b33a'], scale: .82 }), c3 = camel({ body: '#d2a874', load: false, scale: .82 });
   actor(c1, [[0, [-2.4, 2.75]]], b + 6.0, { face: () => [-1.6, 3.1], ph: 1 });
   actor(c2, [[0, [-3.0, 2.25]]], b + 6.15, { face: () => [-2.0, 2.0], ph: 2 });
@@ -627,6 +656,14 @@ const DOOR = { x: 0, z: -2.36 };
     const k1 = easeInOut(prog(t, 46.0, 46.8)), k2 = easeInOut(prog(t, 46.7, 47.5));
     c3.legs[2].rotation.z = c3.legs[3].rotation.z = -1.4 * k1; c3.legs[0].rotation.z = c3.legs[1].rotation.z = 1.4 * k2;
     c3.body.position.y = -.07 * Math.max(k1, k2) - .02 * k2; c3.body.rotation.z = .25 * k1 * (1 - k2);
+    // agenouillé, il se pose sur ses genoux : on relève le corps si un point passe sous le sol (il entrait de 7 mm
+    // dans le sable et de 11 mm sous la page, ./diorama contacts)
+    if (!c3.g.visible) return;
+    c3.g.updateMatrixWorld(true); _inv.copy(c3.g.parent.matrixWorld).invert();   // repère du monde de la page (celui de groundAt)
+    let lift = 0;
+    c3.g.traverse(o => { if (!o.isMesh) return; const a = o.geometry.attributes.position; _m.multiplyMatrices(_inv, o.matrixWorld);
+      for (let i = 0; i < a.count; i++) { _v.fromBufferAttribute(a, i).applyMatrix4(_m); lift = Math.max(lift, groundAt(_v.x, _v.z) + .0008 - _v.y); } });
+    if (lift > 0) c3.body.position.y += lift / c3.g.scale.y;
   });
   const guide2 = puppet({ body: '#e6dcc4', body2: '#e6dcc4', legs: '#5a4a3a', hat: 'turban', hatColor: '#f0ece2', hatBand: '#a8322c', beard: '#2a1d14', hair: '#2a1d14', dress: true, belt: '#a8322c', skin: '#c9946a' });
   actor(guide2, [[0, [-1.95, 3.35]]], b + 6.4, { face: () => [-1.7, 3.35], pose: t => (t > 47 && t < 50 ? 'carry' : 'sit') });
@@ -637,19 +674,25 @@ const DOOR = { x: 0, z: -2.36 };
   const max2 = makeMax(), prof2 = makeProf();
   const bk2 = notebook(); prof2.arms[1].add(bk2); bk2.position.set(.004, -.05, .008); bk2.rotation.set(.3, 0, -1.2);
   const inside = (p, t, tIn) => { if (t > tIn) p.g.visible = false; };
+  // sur les marches du podium : la hauteur de la plus haute marche sous l'empreinte des pieds (pas seulement sous le
+  // centre), sinon le pied avant entre dans la contremarche
+  const stepY = (x, z) => { let y = groundAt(x, z); for (let k = 0; k < 8; k++) y = Math.max(y, groundAt(x + .025 * Math.cos(k * Math.PI / 4), z + .025 * Math.sin(k * Math.PI / 4))); return y; };
   actor(max2, [[0, [-1.45, .35]], [44.4, [-1.45, .35]], [47.9, [.03, -1.74]], [52.3, [.03, -1.74]], [53.0, [.0, -2.3]]], b + 7.8, {
     face: () => [0, -2.4], pose: (t, m) => (t > 48.2 && t < 50.7 ? 'reach' : t > 51.6 && t < 52.2 ? 'cheer' : m === 'run' ? 'walk' : m), ph: 0,
-    yAt: (x, z) => groundAt(x, z),
+    yAt: stepY,
   });
-  actor(prof2, [[0, [-1.65, .5]], [44.6, [-1.65, .5]], [48.2, [-.24, -1.62]], [52.6, [-.24, -1.62]], [53.2, [-.04, -2.25]]], b + 7.9, {
+  // le professeur suit son fils par l'ouverture (la dalle ouverte occupe le côté gauche de la porte) : il passait en
+  // diagonale à travers la colonne de gauche et le bord de la dalle (./diorama contacts)
+  actor(prof2, [[0, [-1.65, .5]], [44.6, [-1.65, .5]], [48.2, [-.24, -1.62]], [52.6, [-.24, -1.62]], [52.95, [-.02, -1.8]], [53.4, [.01, -2.27]]], b + 7.9, {
     face: () => [0, -2.4], pose: (t, m) => (t > 48.4 && t < 50.8 ? 'photo' : m === 'run' ? 'walk' : m), ph: 2,
+    yAt: stepY,
   });
-  onUpdate(t => { inside(max2, t, 52.95); inside(prof2, t, 53.15); });
+  onUpdate(t => { inside(max2, t, 52.95); inside(prof2, t, 53.35); });
   footprints([[-1.45, .35], [-1.0, -.3], [-.5, -1.0], [-.1, -1.55]], 44.5, { color: '#c48c66', span: 3.4 });
   // le lézard sur la base d'une colonne
   {
     const lz = lizard('#9a7a4a'); world.add(lz.g); lz.g.position.set(.66, groundAt(.66, -1.9) + .001, -1.9); lz.g.rotation.y = 2.4;
-    onUpdate(t => { const p = life(t, b + 6.8, b + 7.0); lz.g.visible = p > 0; lz.body.position.y = .002 * Math.max(0, osc(step12(t), 5, 1)); lz.g.position.x = .66 + (t > 51 ? .25 * easeOut(prog(t, 51, 51.6)) : 0); });
+    onUpdate(t => { const p = life(t, b + 6.8, b + 7.0); lz.g.visible = p > 0; lz.body.position.y = .002 * Math.max(0, osc(step12(t), 5, 1)); lz.g.position.x = .66 - (t > 51 ? .25 * easeOut(prog(t, 51, 51.6)) : 0); });   // il file le long de la marche (vers +x, il sortait du podium et flottait à 2 cm)
   }
   // ---------------------------------------------------------------- l'envers du décor : pièces montrées dans l'atelier (./diorama coulisses)
   door.userData.coulisses = { nom: 'La porte aux trois lunes', note: 'Dalle de carton rose à trois disques tournants : la lune claire en haut, le passage s’ouvre.', t: 50.7 };
@@ -802,6 +845,7 @@ const P3 = page(3, {
   const halo = new THREE.Group(); uvScale(4);
   for (let k = 0; k < 16; k++) { const a = k / 16 * Math.PI * 2, r1 = k % 2 ? .05 : .075; const ray = cardPiece(shapeOf([[-.004, .018], [.004, .018], [0, r1]]), '#e8c35a', .0015, foilMat('#e8c35a', { metal: .8, rough: .25 })); ray.rotation.z = a; halo.add(ray); }
   uvScale(1); bake(halo, { metal: true }); world.add(halo); halo.userData.noShadow = true;
+  halo.userData.noContact = true;   // une auréole de lumière dessinée, pas un solide : ses rayons passent devant la main et la tête de Max
   // le banc et le vieux chevalier
   {
     const bench = group(); bench.position.set(.95, A_Y, -2.15); uvScale(4);
@@ -811,14 +855,17 @@ const P3 = page(3, {
   const knight = puppet({ body: '#ece6d6', body2: '#8d8f94', legs: '#8d8f94', shirt: '#8d8f94', hair: '#e8e4dc', beard: '#f0ece4', mustache: '#f0ece4', shoes: '#4a4a50', belt: '#6a4a2a', skin: '#e4c2a2' });
   uvScale(6);
   both(knight.body, rect(-.0025, .056, .0025, .1), '#b8302a', .0028, .0007); both(knight.body, rect(-.012, .081, .012, .086), '#b8302a', .0028, .0007);
-  const sword = new THREE.Group(); rod(sword, [0, 0, 0], [0, -.075, 0], .0016, '#cfcfd6', { metal: true }); rod(sword, [-.01, 0, 0], [.01, 0, 0], .0014, '#b8963e', { metal: true }); rod(sword, [0, 0, 0], [0, .012, 0], .0018, '#5a3a22');
+  // (lame de 6 cm au lieu de 7,5 : sa pointe entrait dans les dalles)
+  const sword = new THREE.Group(); rod(sword, [0, 0, 0], [0, -.06, 0], .0016, '#cfcfd6', { metal: true }); rod(sword, [-.01, 0, 0], [.01, 0, 0], .0014, '#b8963e', { metal: true }); rod(sword, [0, 0, 0], [0, .012, 0], .0018, '#5a3a22');
   sword.position.set(-.012, .066, -.008); sword.rotation.z = .4; knight.body.add(sword);
   uvScale(1);
-  actor(knight, [[0, [.95, -2.18]], [76.3, [.95, -2.18]], [77.0, [.72, -2.08]]], b + 5.0, {
+  // assis, il glisse au bord du banc avant de se lever : debout à sa place, ses jambes traversaient le banc (./diorama contacts)
+  actor(knight, [[0, [.95, -2.18]], [75.95, [.95, -2.18]], [76.3, [.93, -2.093]], [77.0, [.72, -2.08]]], b + 5.0, {
     face: t => (t < 76.3 ? [.0, -2.18] : [MX, MZ]), pose: (t, m) => (t < 76.3 ? 'sit' : t > 76.7 && t < 77.7 ? 'salute' : m), ph: 4,
   });
   onUpdate(t => {
-    if (t < 76.3) knight.g.position.y += .036;
+    if (t < 76.3) knight.g.position.y += .041;     // les jambes allongées SUR le banc (à .036, elles y entraient de 4 mm)
+    sword.rotation.z = t < 76.3 ? 1.45 : .4;      // assis, l'épée repose à plat à côté de lui au lieu de traverser le banc
     const bow = easeInOut(prog(t, 79.3, 79.9)) * (1 - easeInOut(prog(t, 80.3, 80.8)));
     if (bow > 0) { knight.body.rotation.z = -.55 * bow; knight.arms[1].rotation.z = .4 * bow; }
   });
@@ -844,20 +891,25 @@ const P3 = page(3, {
       uvScale(1); bake(g); return g;
     };
     const hinge = group(); hinge.position.set(BX, YL + .002 + (k % 2) * .0012, Z0 - k * PL); hinge.add(mk());
-    const pile = group(); pile.position.set(BX, YL + .0015 + (NPL - 1 - k) * .0092, Z0 + PL + .02); pile.add(mk());
+    // la pile attend à côté de l'entrée du pont, pas dessus : Max et son père la traversaient (./diorama contacts)
+    const pile = group(); pile.position.set(BX + BW + .22, YL + .0015 + (NPL - 1 - k) * .0092, Z0 + PL + .02); pile.add(mk());
     onUpdate(t => {
-      const p = easeInOut(prog(t, plankT(k), plankT(k) + .35));
+      const p = easeInOut(prog(t, plankT(k), plankT(k) + .25));   // dépliée avant que la suivante ne parte (à .35 elles se chevauchaient)
       pile.visible = t > b + 5.6 && t < plankT(k);
       hinge.visible = t >= plankT(k);
       hinge.rotation.x = (Math.PI - .08) * (1 - p);
+      hinge.position.y = YL + .002 + (k % 2) * .0012 + .0178 * Math.sqrt(Math.max(0, -Math.cos(hinge.rotation.x)));   // repliée (à l'envers), elle est posée SUR la précédente (elle y entrait de 5 mm)
     });
   }
   // Max et son père : entrée, traversée, la coupe
-  const onBridge = (x, z) => (z < Z0 + .02 && z > Z1 - .02 && Math.abs(x - BX) < BW + .05 ? YL + .01 : groundAt(x, z));
+  // au bord des rives, les cinq couches de dalles sont en retrait l'une sur l'autre (1,2 cm chacune) : groundAt y
+  // donne la couche du dessous, et les pantins y plongeaient de 5 cm en quittant ou en atteignant le pont. On marche sur le
+  // dessus de la rive jusqu'au tablier.
+  const onBridge = (x, z) => (Math.abs(x - BX) < BW + .05 && z < Z0 + .02 && z > Z1 - .02 ? YL + .01 : Math.abs(x - BX) < BW + .05 && z < Z0 + .07 && z > Z1 - .07 ? YL - .001 : groundAt(x, z));
   const max3 = makeMax(), prof3 = makeProf();
   const lantern = new THREE.Group(); { const body = new THREE.Mesh(new THREE.CylinderGeometry(.007, .007, .016, 8), glowMat(0xffc070)); lantern.add(body); const top = new THREE.Mesh(new THREE.ConeGeometry(.009, .008, 8), paperMat('#2a2420')); top.position.y = .012; lantern.add(top); rod(lantern, [0, .016, 0], [0, .026, 0], .0008, '#2a2420'); }
   prof3.arms[1].add(lantern); lantern.position.set(.002, -.062, .008);
-  actor(max3, [[0, [.05, 3.2]], [71.6, [.05, 3.2]], [72.9, [BX, Z0 + .1]], [75.9, [BX, Z1 - .1]], [77.3, [MX, MZ]]], b + 6.8, {
+  actor(max3, [[0, [.05, 3.2]], [71.6, [.05, 3.2]], [72.9, [BX, Z0 + .1]], [75.9, [BX, Z1 - .1]], [77.3, [MX, MZ + .02]]], b + 6.8, {   // à 6 cm du socle : à 4 cm, il entrait dedans
     face: t => (t < 77.5 ? [MX, MZ - 1] : t < 78.0 ? [-.3, -2.8] : [MX, MZ - 1]),
     pose: (t, m) => (t > 77.4 && t < 78.0 ? 'point' : t > 78.1 && t < 78.6 ? 'reach' : t >= 78.6 ? 'idle' : t < 75.9 && m === 'run' ? 'walk' : m), ph: 0, yAt: onBridge,
   });
@@ -880,6 +932,17 @@ const P3 = page(3, {
     const wp = cupHand.getWorldPosition(V(0, 0, 0)); halo.parent.worldToLocal(wp);
     halo.position.copy(wp); halo.position.y += .01; halo.scale.setScalar(Math.max(.01, h));
     halo.rotation.set(0, 0, cyc(step12(t), 3) * Math.PI * 2 / 16);
+  });
+  // les pieds sur ce qui les porte : une fois le pantin posé (pas, buste penché pour prendre la coupe), on le relève si
+  // un de ses points passe sous le sol ou le tablier (il entrait de 7 mm dans les dalles en se penchant vers la coupe)
+  const _gi = new THREE.Matrix4(), _gm = new THREE.Matrix4(), _gv = new THREE.Vector3();
+  for (const p of [max3, prof3, knight]) onUpdate(() => {     // (le chevalier aussi : quand il s'incline, ses jambes suivent le buste)
+    if (!p.g.visible || !p.g.parent) return;
+    p.g.updateMatrixWorld(true); _gi.copy(p.g.parent.matrixWorld).invert();
+    let lift = 0;
+    p.g.traverse(o => { if (!o.isMesh || !o.visible) return; const a = o.geometry.attributes.position; _gm.multiplyMatrices(_gi, o.matrixWorld);
+      for (let i = 0; i < a.count; i++) { _gv.fromBufferAttribute(a, i).applyMatrix4(_gm); if (_gv.y < p.g.position.y + .02) lift = Math.max(lift, onBridge(_gv.x, _gv.z) + .0008 - _gv.y); } });
+    if (lift > 0) p.g.position.y += lift;
   });
   // le rat qui longe le gouffre, les chauves-souris sous la voûte
   {

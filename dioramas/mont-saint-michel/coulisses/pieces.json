@@ -1,7 +1,7 @@
 {
  "id": "mont-saint-michel",
  "titre": "Le Mont-Saint-Michel",
- "genere": "2026-12-13",
+ "genere": "2026-12-16",
  "pieces": [
   {
    "fichier": "01-la-porte-du-roi.glb",
@@ -11,7 +11,7 @@
    "page": 1,
    "taille": [
     0.236,
-    0.313,
+    0.297,
     0.239
    ]
   },
@@ -34,9 +34,9 @@
    "t": 26.9,
    "page": 1,
    "taille": [
-    0.219,
-    0.245,
-    0.218
+    0.214,
+    0.261,
+    0.196
    ]
   },
   {
@@ -47,7 +47,7 @@
    "page": 1,
    "taille": [
     0.062,
-    0.075,
+    0.076,
     0.044
    ]
   },
@@ -73,30 +73,6 @@
     0.388,
     0.404,
     0.444
-   ]
-  },
-  {
-   "fichier": "07-le-guide-des-greves.glb",
-   "nom": "Le guide des grèves",
-   "note": "Pantin de miquelot barbu : grand chapeau orné de coquilles, bourdon ferré et sa gourde, besace au dos.",
-   "t": 26.9,
-   "page": 1,
-   "taille": [
-    0.071,
-    0.191,
-    0.04
-   ]
-  },
-  {
-   "fichier": "08-l-enfant-aux-coquilles.glb",
-   "nom": "L’enfant aux coquilles",
-   "note": "Le même patron à l’échelle trois quarts : il traîne sur la grève et doit courir pour passer la porte.",
-   "t": 26.9,
-   "page": 1,
-   "taille": [
-    0.027,
-    0.138,
-    0.052
    ]
   }
  ]

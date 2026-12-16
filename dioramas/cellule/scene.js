@@ -223,9 +223,12 @@ for (let i = 0; i < NSEG; i++) {
   const seg = new THREE.Group();
   const t0 = 6.8 + mod(am - 1.3, Math.PI * 2) / (Math.PI * 2) * 1.7;   // la membrane se lève en faisant le tour de la page
   if (i === iE) {                                     // la porte : deux battants qui s'ouvrent vers le dehors
+    // charnières sur la face externe (z = .034) : en s'ouvrant vers le dehors, le coin intérieur du battant s'écarte du segment voisin
     gateL = new THREE.Group(); gateR = new THREE.Group();
-    gateL.position.x = -L / 2; gateR.position.x = L / 2;
-    memSlab(gateL, 0, L / 2 - .002, h); memSlab(gateR, -L / 2 + .002, 0, h);
+    // charnières à 7 mm du joint : le segment voisin (rallongé de 2 mm et tourné de 6°) entre de 4 mm dans celui-ci
+    gateL.position.set(-L / 2 + .007, 0, .034); gateR.position.set(L / 2 - .007, 0, .034);
+    const gl = new THREE.Group(), gr = new THREE.Group(); gl.position.z = gr.position.z = -.034; gateL.add(gl); gateR.add(gr);
+    memSlab(gl, 0, L / 2 - .009, h); memSlab(gr, -L / 2 + .009, 0, h);
     bake(gateL); bake(gateR); seg.add(gateL, gateR);
   } else {
     memSlab(seg, -L / 2, L / 2, h);
@@ -256,7 +259,11 @@ uvScale(1);
     const on = life(t, 12.6, 12.9) > 0 && t < TL.press[0];
     ions.forEach((m, k) => {
       const u = mod(cyc(t, 22) + k / 4, 1);          // de +0,45 (dehors) à -0,35 (dedans), en passant par le canal
-      const d = lerp(.45, -.35, u), hy = u < .35 ? .14 - .06 * (u / .35) : u < .65 ? memH(am) + .01 : lerp(memH(am) + .01, .05, (u - .65) / .35);
+      // le tonneau dépasse la bicouche de 3 cm : l'ion passe par-dessus son rebord (h + .045), plonge dans sa bouche
+      // (rayon .018, l'ion .012) au milieu, puis ressort côté cytoplasme ; jamais au travers de la paroi
+      const hm = memH(am), top = hm + .045, mouth = hm + .0085;
+      const d = u < .35 ? lerp(.45, .17, u / .35) : u < .45 ? lerp(.17, 0, (u - .35) / .1) : u < .55 ? 0 : u < .65 ? lerp(0, -.07, (u - .55) / .1) : lerp(-.07, -.35, (u - .65) / .35);
+      const hy = u < .35 ? lerp(.14, top, u / .35) : u < .45 || (u >= .55 && u < .65) ? top : u < .55 ? lerp(top, mouth, Math.sin((u - .45) / .1 * Math.PI)) : lerp(top, .05, (u - .65) / .35);
       m.visible = on; m.position.set(x + nx * d, G + Math.max(.02, hy), z + nz * d);
     });
   });
@@ -310,8 +317,9 @@ for (let i = 0; i < NNS; i++) {
     const gap = .05; slab(-L / 2, -gap); slab(gap, L / 2);
     // complexe du pore : deux anneaux et huit baguettes (symétrie d'ordre 8), panier côté noyau
     for (const y of [.02, h - .02]) { const ring = new THREE.Mesh(new THREE.TorusGeometry(.05, .007, 6, 20), paperMat('#c9b45a')); ring.rotation.y = 0; ring.position.set(0, y + .02, 0); seg.add(ring); }
-    for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2; rod(seg, [Math.cos(a) * .05, .04, Math.sin(a) * .012], [Math.cos(a) * .05, h, Math.sin(a) * .012], .0035, '#b39f4a'); }
-    for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2; rod(seg, [Math.cos(a) * .05, .05, -.025], [Math.cos(a) * .02, .06, -.09], .0025, '#b39f4a'); }
+    // baguettes et panier à partir de 6 cm : l'ARN (qui descend du plancher du noyau, juste au bord du pore) et la sous-unité passent dessous
+    for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2; rod(seg, [Math.cos(a) * .05, .06, Math.sin(a) * .012], [Math.cos(a) * .05, h, Math.sin(a) * .012], .0035, '#b39f4a'); }
+    for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2; rod(seg, [Math.cos(a) * .05, .07, -.025], [Math.cos(a) * .02, .08, -.09], .0025, '#b39f4a'); }
     poreOf[i] = { th: am, x: (x0 + x1) / 2, z: (z0 + z1) / 2 };
   } else slab(-L / 2, L / 2);
   bake(seg);
@@ -321,6 +329,7 @@ for (let i = 0; i < NNS; i++) {
 }
 uvScale(1);
 // chromatine : l'ADN enroulé sur ses bobines (nucléosomes), en fils violets emmêlés couchés dans le noyau
+const NUC_OBST = [];   // chromatine et nucléole : ce sur quoi la sous-unité de ribosome passe (plus bas)
 {
   const chrom = group();
   for (let f = 0; f < 9; f++) {
@@ -334,13 +343,13 @@ uvScale(1);
     const tube = new THREE.Mesh(new THREE.TubeGeometry(curve, 80, .0055, 6), paperMat(f % 2 ? C.chrom : shade(C.chrom, 1.2))); chrom.add(tube);
     for (let k = 0; k < 30; k++) { const p = curve.getPointAt(k / 30); bead(chrom, p.x, p.y, p.z, .011, f % 3 ? '#5a3f82' : '#7656a3', 0); }
   }
-  bake(chrom); dropIn(chrom, 8.7, .6, .5, .04);
+  bake(chrom); dropIn(chrom, 8.7, .6, .5, .04); NUC_OBST.push(chrom);
   // le nucléole : boulette sombre froissée, sur son coussin
   const nl = group(); nl.position.set(NU.cx - .3, NUC_TOP, NU.cz + .12);
   const cush = floorPiece(blob(0, 0, .3, .24, 50, 1.2), '#8a72ae', .01); nl.add(cush);
   const ball = new THREE.Mesh(crumpleGeo(2), paperMat(C.nucleolus)); ball.scale.set(.2, .11, .17); ball.position.y = .07; nl.add(ball);
   for (let k = 0; k < 14; k++) { const a = R(0, 6.28), q = R(.12, .24); bead(nl, Math.cos(a) * q, .02, Math.sin(a) * q * .8, R(.012, .02), pick(['#4b3570', '#5c4482', '#2f2148']), 1); }
-  bake(nl); dropIn(nl, 9.0, .5, .5, .03);
+  bake(nl); dropIn(nl, 9.0, .5, .5, .03); NUC_OBST.push(nl);
 }
 
 // ================================================================ le réticulum endoplasmique rugueux : sacs plissés couverts de ribosomes
@@ -487,9 +496,12 @@ LYSO.forEach(([x, z, r], i) => {
   onUpdate(t => {
     const p = prog(t, 17.5, 19.2), on = life(t, 12.5, 12.8) > 0 && p < 1;
     deb.visible = on;
-    const e = easeInOut(p);
-    deb.position.set(lerp(P0[0], L.x, e), groundAt(lerp(P0[0], L.x, e), lerp(P0[1], L.z, e)) + .04 + .09 * Math.sin(prog(t, 18.7, 19.2) * Math.PI), lerp(P0[1], L.z, e));
-    deb.rotation.set(e * 9, e * 3, 0);
+    const e = easeInOut(p), x = lerp(P0[0], L.x, e), z = lerp(P0[1], L.z, e);
+    const hop = Math.sin(Math.PI * clamp((e - .45) / .55)), sc = 1 - smooth(clamp((e - .68) / .17));   // par-dessus la paroi, puis digéré en tombant dedans
+    deb.scale.setScalar(.04 * Math.max(.01, sc)); deb.rotation.set(e * 9, e * 3, 0);
+    if (sc < .05) deb.visible = false;   // digéré au-dessus du lysosome : il ne s'enfonce pas, réduit à un point, dans son contenu
+    deb.position.set(x, 0, z); deb.updateMatrixWorld(true);
+    deb.position.y = groundAt(x, z) + .0005 - new THREE.Box3().setFromObject(deb).min.y + .16 * hop;   // posé sur le sol (il roulait 1 cm au-dessus)
     const sw = smooth(prog(t, 19.1, 19.4)) * (1 - smooth(prog(t, 20.4, 21.6)));
     L.inner.scale.set(1 + .12 * sw, 1 + .1 * sw, 1 + .12 * sw);
   });
@@ -515,7 +527,7 @@ LYSO.forEach(([x, z, r], i) => {
 }
 // microtubules : tubes ivoire qui partent du centrosome vers la membrane, et passent entre les organites
 const TRACK = { a: [CS[0], CS[1]], b: onE(CE, TH_E, -.36) };
-const MT = [];
+const MT = [], MT0 = .18;   // .18 : au bord du coussin du centrosome (.17)
 {
   const cand = [];
   for (let k = 0; k < 40; k++) cand.push(k / 40 * Math.PI * 2);
@@ -526,33 +538,63 @@ const MT = [];
     if (end && clear(CS, end) && ends.every(e => Math.hypot(e[0] - end[0], e[1] - end[1]) > .85)) ends.push(end);
   }
   ends.forEach((end, k) => {
-    const g = group(), y = G + .03 + (k ? R(0, .02) : 0), L = Math.hypot(end[0] - CS[0], end[1] - CS[1]);
-    const m = new THREE.Mesh(new THREE.CylinderGeometry(.012, .012, L, 10, 1, false), paperMat(C.tub)); m.geometry.translate(0, L / 2, 0); m.geometry.rotateZ(-Math.PI / 2);
+    if (k) R(0, .02);   // ancienne hauteur tirée au hasard : le tirage est gardé pour ne pas changer le reste du décor
+    const L = Math.hypot(end[0] - CS[0], end[1] - CS[1]);
+    let gy = G; for (let u = MT0 / L; u <= 1; u += .01) gy = Math.max(gy, groundUnder(lerp(CS[0], end[0], u), lerp(CS[1], end[1], u), .012));
+    const g = group(), y = gy + .0128;   // posé sur le cytoplasme et son collage (il pendait de 1 à 3 cm au-dessus)
+    // le tube part du bord du centrosome (MT0 = .18), pas de son centre : sinon tous les tubes se traversent à leur racine commune
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(.012, .012, L - MT0, 10, 1, false), paperMat(C.tub)); m.geometry.translate(0, MT0 + (L - MT0) / 2, 0); m.geometry.rotateZ(-Math.PI / 2);
     g.add(m);
-    for (let j = 1; j < L / .06; j++) { const band = new THREE.Mesh(new THREE.CylinderGeometry(.0128, .0128, .006, 10), paperMat('#e4d9c0')); band.rotation.z = Math.PI / 2; band.position.x = j * .06; g.add(band); }   // dimères de tubuline en anneaux
+    for (let j = Math.ceil(MT0 / .06); j < L / .06; j++) { const band = new THREE.Mesh(new THREE.CylinderGeometry(.0128, .0128, .006, 10), paperMat('#e4d9c0')); band.rotation.z = Math.PI / 2; band.position.x = j * .06; g.add(band); }   // dimères de tubuline en anneaux
     bake(g);
     g.position.set(CS[0], y, CS[1]); g.rotation.y = -Math.atan2(end[1] - CS[1], end[0] - CS[0]);
     const t0 = 11.8 + k * .07, ph = R(0, 6);
-    onUpdate(t => { const p = easeOut(life(t, t0, t0 + .8)); g.visible = p > 0; g.scale.x = Math.max(.01, p); g.rotation.z = .006 * osc(step12(t), 3.2, ph) * p; });
-    MT.push({ g, end, y });
+    // frémissement : le bout bouge de ±4 mm quelle que soit la longueur (±.006 rad faisait plonger le bout d'un tube de 4 unités de 2,4 cm dans le cytoplasme)
+    onUpdate(t => { const p = easeOut(life(t, t0, t0 + .8)); g.visible = p > 0; g.scale.x = Math.max(.01, p); g.rotation.z = .004 / L * (1 + osc(step12(t), 3.2, ph)) / 2 * p; });   // il ne se soulève que vers le haut
+    MT.push({ g, end, y, L });
   });
 }
+const segDist = (x, z, a, b) => { const dx = b[0] - a[0], dz = b[1] - a[1], l2 = dx * dx + dz * dz, u = clamp(((x - a[0]) * dx + (z - a[1]) * dz) / l2); return Math.hypot(x - a[0] - u * dx, z - a[1] - u * dz); };
+const MT_SEG = MT.map(({ end, L }) => [[CS[0] + (end[0] - CS[0]) * MT0 / L, CS[1] + (end[1] - CS[1]) * MT0 / L], end]);
+// une mitochondrie est une gélule de .92 × .28 : sa réserve ronde (.4) laisse dépasser ses bouts
+const inMito = (x, z, r) => MITOS.some(([mx, mz, rot]) => { const dx = x - mx, dz = z - mz, lx = dx * Math.cos(rot) - dz * Math.sin(rot), lz = dx * Math.sin(rot) + dz * Math.cos(rot); return Math.hypot(Math.max(0, Math.abs(lx) - .32), lz) < .14 + r + .004; });
+const nearMT = (x, z, r) => MT_SEG.some(([a, b]) => segDist(x, z, a, b) < .012 + r + .004);
 TRACK.y = MT[0].y + .012;
 const trackAt = s => { const L = Math.hypot(TRACK.b[0] - TRACK.a[0], TRACK.b[1] - TRACK.a[1]); return [lerp(TRACK.a[0], TRACK.b[0], s / L), lerp(TRACK.a[1], TRACK.b[1], s / L)]; };
 const TRACK_L = Math.hypot(TRACK.b[0] - TRACK.a[0], TRACK.b[1] - TRACK.a[1]);
 
 // filaments d'actine : un réseau fin sous la membrane (cortex)
+const ACTIN = [];   // leurs segments posés (les rosettes de polysomes, tirées plus loin, ne s'y empalent pas)
 {
   const g = group(); g.position.y = G;
   for (let k = 0; k < 150; k++) {
     const a = R(0, 6.28), d = -R(.24, .42), [x, z] = onE(CE, a, d), tg = a + Math.PI / 2 + R(-.7, .7), l = R(.1, .22);
     if (ORG.some(o => Math.hypot(x - o.x, z - o.z) < o.r)) continue;
-    rod(g, [x - Math.cos(tg) * l / 2, .006 + R(0, .006), z - Math.sin(tg) * l / 2], [x + Math.cos(tg) * l / 2, .006 + R(0, .006), z + Math.sin(tg) * l / 2], .0032, k % 3 ? C.actin : '#c06050', { segs: 5 });
+    const y0 = .006 + R(0, .006), y1 = .006 + R(0, .006), e0 = [x - Math.cos(tg) * l / 2, z - Math.sin(tg) * l / 2], e1 = [x + Math.cos(tg) * l / 2, z + Math.sin(tg) * l / 2];
+    // tirage fait : on ne pose pas le filament s'il passe sous un microtubule ou si un bout entre dans un organite
+    if ([0, .25, .5, .75, 1].some(u => nearMT(lerp(e0[0], e1[0], u), lerp(e0[1], e1[1], u), .0032)) || [e0, e1].some(([ex, ez]) => ORG.some(o => Math.hypot(ex - o.x, ez - o.z) < o.r + .004) || inMito(ex, ez, .0032))) continue;
+    rod(g, [e0[0], y0, e0[1]], [e1[0], y1, e1[1]], .0032, k % 3 ? C.actin : '#c06050', { segs: 5 }); ACTIN.push([e0, e1]);
   }
   bake(g); dropIn(g, 12.1, .5, .4, .02);
 }
 
 // ================================================================ la foule moléculaire du cytoplasme (Goodsell : tout est bondé)
+// emprises à dégager APRÈS le tirage (le tirage ne change pas) : sous les microtubules et à la place du ribosome
+let RNA_PTS = [];   // le trajet de l'ARN messager (sa coiffe, rayon 1,6 cm, frôlait la foule)
+const RIB_XZ = (() => {   // la place du ribosome sur l'ARN, contre le dernier sac (même calcul que plus bas, sans tirage)
+  const th = poreOf[PORES[0]].th, P = [[NU.cx + .55, NU.cz - .25], [NU.cx + .95, NU.cz - .05], onE(NU, th, -.12), onE(NU, th, 0), onE(NU, th, .12)];
+  for (const [a, d] of [[.18, .3], [.17, .55], [.2, .82], [.32, .87], [.45, .86], [.55, .86], [.65, .86], [.78, .86], [.92, .87], [1.05, .9]]) P.push(onE(NU, a, d));
+  const pts = new THREE.CatmullRomCurve3(P.map(([x, z]) => V3(x, 0, z)), false, 'centripetal').getSpacedPoints(220), q = onE(NU, .62, .86); RNA_PTS = pts;
+  let best = pts[0]; for (const p of pts) if (Math.hypot(p.x - q[0], p.z - q[1]) < Math.hypot(best.x - q[0], best.z - q[1])) best = p;
+  const [nx, nz] = normE(NU, .62); return [best.x + nx * .055, best.z + nz * .055];
+})();
+const DEB_SEG = [[LYSO_G[1].x - .1, LYSO_G[1].z - .62], [LYSO_G[1].x, LYSO_G[1].z]];   // le débris qui roule jusqu'au lysosome
+const busy = (x, z, r) => MT_SEG.some(([a, b]) => segDist(x, z, a, b) < .012 + r + .012) || Math.hypot(x - RIB_XZ[0], z - RIB_XZ[1]) < .1 + r || inMito(x, z, r)
+  || segDist(x, z, ...DEB_SEG) < .03 + r || RNA_PTS.some(p => Math.hypot(x - p.x, z - p.z) < .02 + r);
+function clearBusy(g) {   // retire de g (avant bake) chaque pièce dont l'emprise touche une zone dégagée
+  g.updateMatrixWorld(true);
+  for (const c of [...g.children]) { const b = new THREE.Box3().setFromObject(c), ctr = b.getCenter(V3()), sz = b.getSize(V3()); if (busy(ctr.x, ctr.z, Math.max(sz.x, sz.z) / 2)) c.removeFromParent(); }
+}
 const crowd = (x, z) => insideCell(x, z, .9) && !ORG.some(o => Math.hypot(x - o.x, z - o.z) < o.r + .04) && Math.hypot(x - TRACK.b[0], z - TRACK.b[1]) > .3;
 // grosses molécules en relief (boulettes de papier de soie de toutes les couleurs), vésicules et endosomes, filaments intermédiaires
 {
@@ -560,20 +602,22 @@ const crowd = (x, z) => insideCell(x, z, .9) && !ORG.some(o => Math.hypot(x - o.
   scatter(18, [-4, 4, -2.8, 2.6], (x, z, i) => {
     const r = R(.05, .085); ORG.push({ x, z, r: r + .03 }); const col = pick([['#a9cbd6', '#d8ecf0'], ['#c7b6d8', '#ebe0f2'], ['#e3c7a0', '#f4e6cf']]), y = groundUnder(x, z, r * 2.4) + .0003;
     uvScale(5);
-    const w = wallPiece(ellipsePts(0, 0, r, r, 30), ellipsePts(0, 0, r - .01, r - .01, 30), .045, col[0], col[1]); w.position.set(x, y, z); g.add(w);
-    const f = floorPiece(ellipsePts(0, 0, r - .009, r - .009, 24), shade(col[1], .92), .003); f.position.set(x, y, z); g.add(f);
-    for (let k = 0; k < 3; k++) { const b = new THREE.Mesh(beadGeo(.011, 1), paperMat(shade(col[0], .7))); b.position.set(x + R(-r * .5, r * .5), y + .012, z + R(-r * .5, r * .5)); g.add(b); }
+    const it = new THREE.Group(); g.add(it);
+    const w = wallPiece(ellipsePts(0, 0, r, r, 30), ellipsePts(0, 0, r - .01, r - .01, 30), .045, col[0], col[1]); w.position.set(x, y, z); it.add(w);
+    const f = floorPiece(ellipsePts(0, 0, r - .009, r - .009, 24), shade(col[1], .92), .003); f.position.set(x, y, z); it.add(f);
+    for (let k = 0; k < 3; k++) { const b = new THREE.Mesh(beadGeo(.011, 1), paperMat(shade(col[0], .7))); b.position.set(x + R(-r * .5, r * .5), y + .012, z + R(-r * .5, r * .5)); it.add(b); }
     uvScale(1);
   }, { minDist: .5, accept: crowd });
-  bake(g); dropIn(g, 11.9, .5, .5, .04);
+  clearBusy(g); bake(g); dropIn(g, 11.9, .5, .5, .04);
 }
+const CRUMPLES = [];
 for (let q = 0; q < 4; q++) {
   const g = group();
   scatter(45, [-4.1, 4.1, -2.9, 2.7], (x, z) => {
     const m = new THREE.Mesh(crumpleGeo(Math.floor(R(0, 4))), paperMat(pick(['#b9695a', '#d48d63', '#8c6a9c', '#6f98b4', '#c9a55a', '#a1876b', '#d9b48c', '#7d9a6a'])));
-    const r = R(.014, .03); m.scale.set(r, r * .8, r); m.position.set(x, groundUnder(x, z, r * 2) + r * .6, z); m.rotation.set(R(0, 6), R(0, 6), R(0, 6)); g.add(m);
+    const r = R(.014, .03); m.scale.set(r, r * .8, r); m.position.set(x, groundUnder(x, z, r * 2) + r * .6, z); m.rotation.set(R(0, 6), R(0, 6), R(0, 6)); g.add(m); CRUMPLES.push([x, z, r * 1.2]);
   }, { minDist: .14, accept: crowd });
-  bake(g); dropIn(g, 12.3 + q * .2, .4, .35, .02);
+  clearBusy(g); bake(g); dropIn(g, 12.3 + q * .2, .4, .35, .02);
 }
 {
   const g = group();
@@ -581,12 +625,17 @@ for (let q = 0; q < 4; q++) {
     let x = R(-3.5, 3.5), z = R(-2.4, 2.2), a = R(0, 6.28); const pts = [];
     for (let j = 0; j < 14; j++) { a += R(-.35, .35); x += Math.cos(a) * .1; z += Math.sin(a) * .1; if (!insideCell(x, z, .9)) break; pts.push(V3(x, groundAt(x, z) + .012 + .004 * Math.sin(j), z)); }
     if (pts.length < 5 || pts.some(p => ORG.some(o => Math.hypot(p.x - o.x, p.z - o.z) < o.r))) continue;
+    if (pts.some(p => busy(p.x, p.z, .006))) continue;   // ne passe pas sous un microtubule
     g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 40, .0055, 5), paperMat(k % 2 ? '#c4a165' : '#d6b97c')));
   }
   bake(g); dropIn(g, 12.0, .5, .4, .02);
 }
 
-litter(380, [-4.2, 4.2, -3.0, 2.8], 12.0, { colors: ['#c98b6b', '#b06a5a', '#d9a77f', '#8f6a8f', '#7f9fb0', '#e0c090', '#a77d63'], size: [.009, .022], accept: crowd, span: 1.4 });
+const LITTER = [];
+{ const n0 = world.children.length;
+  litter(380, [-4.2, 4.2, -3.0, 2.8], 12.0, { colors: ['#c98b6b', '#b06a5a', '#d9a77f', '#8f6a8f', '#7f9fb0', '#e0c090', '#a77d63'], size: [.009, .022], accept: crowd, span: 1.4 });
+  world.children.slice(n0).forEach(m => { if (nearMT(m.position.x, m.position.z, .04)) m.removeFromParent(); else LITTER.push(m); });   // le microtubule couché ne passe pas dessus
+}
 // ribosomes libres et polysomes (rosettes de ribosomes sur un brin d'ARN)
 const POLY = [];
 for (let q = 0; q < 4; q++) {
@@ -601,9 +650,13 @@ for (let q = 0; q < 4; q++) {
       bake(ps); const ph = R(0, 6), t0 = 12.2 + q * .25;
       onUpdate(t => { ps.visible = life(t, t0, t0 + .3) > 0; ps.rotation.y = ph + cyc(step12(t), 2) * 6.28; });
       POLY.push(ps);
-    } else { bead(g, x, y, z, .0145, C.ribo, 1); bead(g, x + .01, y + .011, z, .0105, C.riboL, 1); }
+      const inNuc = ((x - NU.cx) / (NU.rx + .12)) ** 2 + ((z - NU.cz) / (NU.rz + .12)) ** 2 < 1;   // la réserve ronde du noyau laisse dépasser l'enveloppe (ellipse)
+      const clash = ACTIN.some(([a, b]) => segDist(x, z, a, b) < .07) || POLY.some(o => o !== ps && o.parent && Math.hypot(x - o.position.x, z - o.position.z) < .14);   // ni sur un filament, ni contre une autre rosette
+      if (inNuc || clash || busy(x, z, .065) || CRUMPLES.some(([cx, cz, cr]) => Math.hypot(x - cx, z - cz) < .065 + cr)) ps.removeFromParent();   // ni contre l'enveloppe, ni sous un microtubule, ni dans une molécule
+      else LITTER.forEach(m => { if (Math.hypot(m.position.x - x, m.position.z - z) < .09) m.removeFromParent(); });   // ni sur des miettes : la rosette tourne au ras du sol
+    } else { const it = new THREE.Group(); g.add(it); bead(it, x, y, z, .0145, C.ribo, 1); bead(it, x + .01, y + .011, z, .0105, C.riboL, 1); }
   }, { minDist: .2, accept: crowd });
-  bake(g); dropIn(g, 12.2 + q * .25, .4, .3, .02);
+  clearBusy(g); bake(g); dropIn(g, 12.2 + q * .25, .4, .3, .02);
 }
 
 // ================================================================ dehors : matrice extracellulaire (fibres de collagène) sur la page
@@ -621,7 +674,7 @@ for (let q = 0; q < 4; q++) {
 }
 
 // ================================================================ la protéine : de l'ARN messager à la sortie
-const T = { mrna: [13.6, 16.0], ribo: [15.6, 16.4], tr: [16.4, 19.0], fold: [19.0, 19.6], slide: [19.6, 20.1], bud: [20.0, 20.6], toG: [20.6, 21.8], fuse: [21.8, 22.1], hops: [22.1, 23.3], tbud: [23.3, 23.8], toK: [23.8, 24.2], walk: [24.2, 25.5], toE: [25.5, 25.85], exo: [25.85, 26.15], out: [26.05, 26.7], shut: [26.5, 26.9] };
+const T = { mrna: [13.6, 16.0], ribo: [15.6, 16.4], tr: [16.4, 19.0], fold: [19.0, 19.6], slide: [19.6, 20.1], bud: [20.0, 20.6], toG: [20.6, 21.8], fuse: [21.8, 22.1], hops: [22.1, 23.3], tbud: [23.3, 23.8], toK: [23.8, 24.2], walk: [24.2, 25.5], toE: [25.5, 25.85], exo: [25.85, 26.15], out: [26.05, 26.7], shut: [26.75, 26.95] };   // la porte se referme quand les protéines sont passées
 // ---- ① l'ARN messager : de la chromatine au pore, puis dehors le long du réticulum
 const PORE = poreOf[PORES[0]];
 const PTH = PORE.th;                                            // angle du pore de l'ARN
@@ -637,7 +690,8 @@ const rnaPath = (() => {
   const pts = curve.getSpacedPoints(220);
   // hauteur : posée sur le sol, lissée (pas de marche brusque au bord du plancher du noyau)
   const hs = pts.map(p => groundAt(p.x, p.z));
-  return pts.map((p, i) => { let m = 0; for (let k = -6; k <= 6; k++) m = Math.max(m, hs[clamp(i + k, 0, hs.length - 1)]); return V3(p.x, m + .004, p.z); });
+  // rampe de 12 mm par point (au lieu d'un palier) : au pore, le ruban est au ras du sol, sous les baguettes (qui partent de 4 cm)
+  return pts.map((p, i) => { let m = 0; for (let k = -6; k <= 6; k++) m = Math.max(m, hs[clamp(i + k, 0, hs.length - 1)] - Math.abs(k) * .012); return V3(p.x, Math.max(m, hs[i]) + .004, p.z); });
 })();
 // le pore de l'ARN doit être dans le passage du réticulum : on le vérifie à la construction (sinon on prévient)
 if (PTH > .35 || PTH < 0) console.warn('pore de l’ARN hors du passage du réticulum', PTH);
@@ -653,13 +707,13 @@ const rnaCap = bead(world, 0, 0, 0, .016, shade(C.rna, .8), 1);  // la coiffe en
 onUpdate(t => {
   const u = easeInOut(prog(t, ...T.mrna));
   rna.reveal(u); rnaCap.visible = u > 0;
-  const i = Math.min(rnaPath.length - 1, Math.floor(u * (rnaPath.length - 1))), p = rnaPath[i]; rnaCap.position.set(p.x, p.y + .006, p.z);
+  const i = Math.min(rnaPath.length - 1, Math.floor(u * (rnaPath.length - 1))), p = rnaPath[i]; rnaCap.position.set(p.x, p.y + .0125, p.z);   // posée sur le ruban, pas dedans
   rna.slide(.34 * smooth(prog(t, ...T.tr)));                 // pendant la traduction, l'ARN glisse dans le ribosome
 });
 // ---- ② le ribosome : petite sous-unité, puis grande, sur l'ARN contre le dernier sac du réticulum
 const outerSac = SACS.find(s => s.d === ER_D[3] && s.a > 0);
 const riboPos = (() => { const q = onE(NU, RIBO_TH, .86); let best = rnaPath[0]; for (const p of rnaPath) if (Math.hypot(p.x - q[0], p.z - q[1]) < Math.hypot(best.x - q[0], best.z - q[1])) best = p; return [best.x, best.z]; })();
-const RIB = group(); { const [nx, nz] = normE(NU, RIBO_TH); RIB.position.set(riboPos[0] + nx * .045, G, riboPos[1] + nz * .045); }
+const RIB = group(); { const [nx, nz] = normE(NU, RIBO_TH); RIB.position.set(riboPos[0] + nx * .055, G, riboPos[1] + nz * .055); }   // .055 : la grande sous-unité contre la paroi du sac, pas dedans (9 mm à .045)
 {
   const [nx, nz] = normE(NU, RIBO_TH); RIB.rotation.y = Math.atan2(nx, nz);      // +z local : vers le dehors ; le sac est en -z
   uvScale(5);
@@ -690,7 +744,10 @@ const RIB = group(); { const [nx, nz] = normE(NU, RIBO_TH); RIB.position.set(rib
 const NB = 12, PROT = group();
 const lumenAt = th => onE(NU, th, ER_D[3] + .022 * Math.sin(th * 11 + outerSac.ph));
 const chainPts = []; for (let k = 0; k < NB; k++) chainPts.push(lumenAt(RIBO_TH - .02 - k * .018));
-const ballPts = []; for (let k = 0; k < NB; k++) { const a = k * 2.4, r = .022 * Math.sqrt(k / NB) + .008; ballPts.push([Math.cos(a) * r, .02 + .018 * ((k * 5) % 3) / 2, Math.sin(a) * r]); }
+// pelote : le bas de ses perles est à 16 mm sous son centre (PROT.y) ; dans le sac (PROT.y = G + .02) elle repose sur le fond, elle ne flotte pas
+const ballPts = []; for (let k = 0; k < NB; k++) { const a = k * 2.4, r = .022 * Math.sqrt(k / NB) + .008; ballPts.push([Math.cos(a) * r, -.0035 + .018 * ((k * 5) % 3) / 2, Math.sin(a) * r]); }
+// la pelote (rayon .0425) est plus large que la lumière d'une citerne (.036) : elle passe d'une citerne à l'autre posée sur le haut de leurs parois
+const golgiTop = k => G + .09 + (k % 2) * .007 + .0165;
 const beads = []; uvScale(5);
 for (let k = 0; k < NB; k++) beads.push(bead(PROT, 0, 0, 0, .0125, k % 4 === 3 ? '#e2a91f' : C.prot, 1));
 // brin de sucres ajouté dans le Golgi
@@ -712,7 +769,7 @@ for (let q = 0; q < 4; q++) {
 }
 uvScale(1);
 // et la protéine que l'on a suivie, avec son brin de sucres
-const PROT_V = PROT.clone(); PROT_V.children.forEach(c => { c.visible = true; }); PROT_V.children.slice(0, NB).forEach((b, k) => b.position.set(...ballPts[k])); PROT_V.position.set(0, -.03, 0); VES2.add(PROT_V);
+const PROT_V = PROT.clone(); PROT_V.children.forEach(c => { c.visible = true; }); PROT_V.children.slice(0, NB).forEach((b, k) => b.position.set(...ballPts[k])); PROT_V.position.set(0, -.0065, 0); VES2.add(PROT_V);
 // positions clés
 const budPt = lumenAt(SACS.find(s => s === outerSac).a + .03);        // bout du sac, côté passage
 const cisIn = GOLGI[0].center, transOut = [GC[0] + GA[0] * .36, GC[1] + GA[1] * .36];
@@ -724,20 +781,20 @@ function protState(t) {                    // position de la protéine (repère 
   if (t < T.fold[1]) return { x: chainPts[0][0], y: G + .02, z: chainPts[0][1], ball: prog(t, ...T.fold), chain: true };
   if (t < T.slide[1]) { const u = easeInOut(prog(t, ...T.slide)), a = chainPts[4], b = budPt; return { x: lerp(a[0], b[0], u), y: G + .02, z: lerp(a[1], b[1], u), ball: 1 }; }
   if (t < T.toG[0]) { return { x: budPt[0], y: lerp(G + .02, VY - .02, easeInOut(prog(t, ...T.bud))), z: budPt[1], ball: 1 }; }
-  if (t < T.fuse[1]) { const u = easeInOut(prog(t, T.toG[0], T.fuse[0])); const x = lerp(budPt[0], cisIn[0], u), z = lerp(budPt[1], cisIn[1], u); return { x, y: VY - .02 - (VY - G - .04) * smooth(prog(t, ...T.fuse)) + .06 * Math.sin(u * Math.PI), z, ball: 1 }; }
+  if (t < T.fuse[1]) { const u = easeInOut(prog(t, T.toG[0], T.fuse[0])); const x = lerp(budPt[0], cisIn[0], u), z = lerp(budPt[1], cisIn[1], u); return { x, y: lerp(VY - .02, golgiTop(0), smooth(prog(t, ...T.fuse))) + .06 * Math.sin(u * Math.PI), z, ball: 1 }; }
   if (t < T.hops[1]) {                     // de citerne en citerne : petits sauts par-dessus les parois
     const u = prog(t, ...T.hops) * 4, k = Math.min(3, Math.floor(u)), f = easeInOut(u - k), a = cisterna(k), b = cisterna(k + 1);
-    return { x: lerp(a[0], b[0], f), y: G + .02 + .1 * Math.sin(f * Math.PI), z: lerp(a[1], b[1], f), ball: 1 };
+    return { x: lerp(a[0], b[0], f), y: lerp(golgiTop(k), golgiTop(k + 1), f) + .06 * Math.sin(f * Math.PI), z: lerp(a[1], b[1], f), ball: 1 };
   }
   return null;                              // ensuite elle voyage avec ses copies dans la vésicule de sécrétion
 }
 function ves2State(t) {                     // centre de la vésicule de sécrétion
-  if (t < T.toK[0]) { const u = easeOut(prog(t, ...T.tbud)), c4 = cisterna(4); return { x: lerp(c4[0], transOut[0], u), y: lerp(G + .05, VY, u), z: lerp(c4[1], transOut[1], u), s: Math.max(.01, u) }; }
+  if (t < T.toK[0]) { const u = easeOut(prog(t, ...T.tbud)), c4 = cisterna(4); return { x: lerp(c4[0], transOut[0], u), y: lerp(G + .125, VY, u), z: lerp(c4[1], transOut[1], u), s: Math.max(.01, u) }; }   // au-dessus des parois de la citerne
   if (t < T.walk[0]) { const u = easeInOut(prog(t, ...T.toK)); return { x: lerp(transOut[0], kinStart[0], u), y: VY + .1 * u, z: lerp(transOut[1], kinStart[1], u), s: 1 }; }
   if (t < T.toE[0]) { const u = prog(t, ...T.walk), p = trackAt(TRACK_L * lerp(ATT, 1, u) - .12 * u); return { x: p[0], y: VY + .1, z: p[1], s: 1 }; }
-  const u = easeInOut(prog(t, ...T.toE)), gx = GATE.x - GATE.n[0] * .1, gz = GATE.z - GATE.n[1] * .1;
+  const u = easeInOut(prog(t, ...T.toE)), gx = GATE.x - GATE.n[0] * .125, gz = GATE.z - GATE.n[1] * .125;   // .125 : le bord de la vésicule s'arrête devant la porte fermée
   const fu = smooth(prog(t, ...T.exo));
-  return { x: lerp(kinEnd[0], gx, u) + GATE.n[0] * .08 * fu, y: lerp(VY + .1, G + .09, u), z: lerp(kinEnd[1], gz, u) + GATE.n[1] * .08 * fu, s: 1 - .9 * fu };
+  return { x: lerp(kinEnd[0], gx, u) + GATE.n[0] * .1 * fu, y: lerp(VY + .1, G + .09, u), z: lerp(kinEnd[1], gz, u) + GATE.n[1] * .1 * fu, s: 1 - .9 * fu };
 }
 onUpdate(t => {
   // la chaîne : chaque perle sort du ribosome à son tour, puis tout se replie
@@ -763,8 +820,9 @@ onUpdate(t => {
   if (v1) {
     const g = easeOut(prog(t, T.bud[0], T.bud[1]));
     const u = easeInOut(prog(t, T.toG[0], T.fuse[0]));
-    VES1.position.set(lerp(budPt[0], cisIn[0], u), lerp(G + .05, VY, g) + .06 * Math.sin(u * Math.PI) - (VY - G - .06) * smooth(prog(t, ...T.fuse)), lerp(budPt[1], cisIn[1], u));
-    VES1.scale.setScalar(Math.max(.01, g * (1 - .85 * smooth(prog(t, ...T.fuse)))));
+    // elle fusionne au-dessus de la citerne : son bord reste plus large que la pelote (rayon ≥ .05) et au-dessus des parois
+    VES1.position.set(lerp(budPt[0], cisIn[0], u), lerp(G + .05, VY, g) + .06 * Math.sin(u * Math.PI), lerp(budPt[1], cisIn[1], u));
+    VES1.scale.setScalar(Math.max(.01, g * (1 - .25 * smooth(prog(t, ...T.fuse)))));
   }
   // vésicule de sécrétion
   const v2 = t >= T.tbud[0] && t < T.exo[1];
@@ -775,7 +833,7 @@ onUpdate(t => {
 const KIN = group();
 const feet = [new THREE.Group(), new THREE.Group()], hip = new THREE.Group(); KIN.add(feet[0], feet[1], hip);
 uvScale(5);
-feet.forEach((f, k) => { const m = new THREE.Mesh(crumpleGeo(k), paperMat(k ? C.kin : shade(C.kin, 1.2))); m.scale.set(.03, .022, .024); m.position.y = .018; f.add(m); });
+feet.forEach((f, k) => { const m = new THREE.Mesh(crumpleGeo(k), paperMat(k ? C.kin : shade(C.kin, 1.2))); m.scale.set(.03, .022, .024); m.geometry.computeBoundingBox(); m.position.y = .0005 - m.geometry.boundingBox.min.y * .022; f.add(m); });   // le dessous du pied sur le dessus du tube
 const hipM = new THREE.Mesh(beadGeo(.016, 1), paperMat(C.kin)); hip.add(hipM);
 const legs = [0, 1].map(k => { const m = new THREE.Mesh(new THREE.CylinderGeometry(.0065, .0065, 1, 6), paperMat(shade(C.kin, 1.3))); KIN.add(m); return m; });
 const stalk = new THREE.Mesh(new THREE.CylinderGeometry(.0055, .0055, 1, 6), paperMat(shade(C.kin, 1.4))); KIN.add(stalk);
@@ -789,8 +847,9 @@ onUpdate(t => {
   const k = Math.floor(sq / st);
   const fA = (k + (k % 2 ? 1 : 0)) * st, fB = (k + (k % 2 ? 0 : 1)) * st;   // pieds sur les « marches » du microtubule
   const drop = .4 * (1 - easeOut(p));
-  [fA, fB].forEach((fs, j) => { const [x, z] = trackAt(Math.min(TRACK_L - .02, fs)); feet[j].position.set(x, TRACK.y + drop, z); });
-  const [hx, hz] = trackAt(s), hy = TRACK.y + .065 + drop;
+  const tilt = Math.sin(MT[0].g.rotation.z), yOn = d => TRACK.y + d * tilt;   // le microtubule frémit : la kinésine reste posée dessus
+  [fA, fB].forEach((fs, j) => { const d = Math.min(TRACK_L - .02, fs), [x, z] = trackAt(d); feet[j].position.set(x, yOn(d) + drop, z); });
+  const [hx, hz] = trackAt(s), hy = yOn(s) + .065 + drop;
   hip.position.set(hx, hy, hz);
   legs.forEach((m, j) => setRod(m, [feet[j].position.x, feet[j].position.y + .025, feet[j].position.z], [hx, hy, hz]));
   const carrying = t >= T.walk[0] - .02 && t < T.toE[0];
@@ -809,12 +868,14 @@ onUpdate(t => {
   const open = smooth(prog(t, T.exo[0], T.exo[0] + .25)) * (1 - smooth(prog(t, ...T.shut)));
   if (gateL) { gateL.rotation.y = -1.25 * open; gateR.rotation.y = 1.25 * open; }
   OUT.forEach(({ m, q }) => {
-    const t0 = T.out[0] + q * .06, u = prog(t, t0, t0 + .55);
+    const t0 = T.out[0] + q * .09, u = prog(t, t0, t0 + .55);   // .09 : l'une après l'autre, sans se rattraper
     m.visible = t >= t0;
     const a = (q - 2) * .35, d = lerp(.02, .32 + .08 * (q % 2), easeOut(u)), side = [-GATE.n[1], GATE.n[0]];
-    const x = GATE.x + GATE.n[0] * d + side[0] * a * .5 * u, z = GATE.z + GATE.n[1] * d + side[1] * a * .5 * u;
+    const x = GATE.x + GATE.n[0] * d + side[0] * a * .3 * u, z = GATE.z + GATE.n[1] * d + side[1] * a * .3 * u;   // gerbe étroite : elles sortent par le milieu, loin des battants
     m.position.set(x, .012 + (.14 + .1 * Math.sin(u * Math.PI)) * (1 - u) + .0, z);
     m.rotation.set(u * 4 * (q % 2 ? 1 : -1), u * 3, 0);
+    m.updateMatrixWorld(true); const lo = new THREE.Box3().setFromObject(m).min.y, gy = groundAt(x, z) + .0005;   // posée sur la page, pas dedans
+    if (m.visible) m.position.y += gy - lo > 0 || u >= 1 ? gy - lo : 0;
   });
 });
 
@@ -836,7 +897,7 @@ onUpdate(t => {
     const back = smooth(prog(t, 22.8, 25.5));
     const d = lerp(1.1, .16, knock) * (1 - back) + .75 * back;
     const x = lerp(mx + nx * d, REST[0], back), z = lerp(mz + nz * d, REST[1], back);
-    const y = lerp(.38 + .03 * osc(t, 1.6), .09, back) + .6 * (1 - easeOut(p));
+    const y = lerp(.38 + .03 * osc(t, 1.6), groundAt(...REST) + .127, back) + .6 * (1 - easeOut(p));   // au repos, ses pointes (.126) touchent la page
     v.position.set(x, y, z); v.rotation.set(cyc(step12(t), 2) * 6.28, cyc(t, 1) * 6.28, .3);
   });
 }
@@ -844,18 +905,33 @@ onUpdate(t => {
 // ================================================================ une sous-unité de ribosome sort du noyau par un autre pore (micro-événement)
 {
   const po = poreOf[PORES[4]], [nx, nz] = normE(NU, po.th);
-  const su = new THREE.Mesh(crumpleGeo(1), paperMat(C.riboL)); su.scale.set(.03, .022, .026); world.add(su);
-  const A = [NU.cx - .3, NU.cz + .12], B = [po.x - nx * .1, po.z - nz * .1], Cc = [po.x + nx * .45, po.z + nz * .45];
+  // assez petite (3,4 cm de haut) pour passer sous les baguettes du pore, qui partent de 4 cm
+  const su = new THREE.Mesh(crumpleGeo(1), paperMat(C.riboL)); su.scale.set(.024, .017, .021); world.add(su);
+  su.geometry.computeBoundingBox(); const bb = su.geometry.boundingBox, lo = -bb.min.y * .017, rx = Math.max(-bb.min.x, bb.max.x) * .024, rz = Math.max(-bb.min.z, bb.max.z) * .021;
+  const N0 = [NU.cx - .3, NU.cz + .12], B = [po.x - nx * .1, po.z - nz * .1], Cc = [po.x + nx * .15, po.z + nz * .15];
+  const dl = Math.hypot(B[0] - N0[0], B[1] - N0[1]), A = [N0[0] + (B[0] - N0[0]) / dl * .32, N0[1] + (B[1] - N0[1]) / dl * .32];   // elle part du bord du nucléole, pas de dedans
+  const at = u => u < .5 ? [lerp(A[0], B[0], u * 2), lerp(A[1], B[1], u * 2)] : [lerp(B[0], Cc[0], (u - .5) * 2), lerp(B[1], Cc[1], (u - .5) * 2)];
+  // hauteur : le dessus de ce qu'elle franchit sous son empreinte (sol, coussin, fils de chromatine), calculé une fois
+  world.updateMatrixWorld(true);
+  const rc = new THREE.Raycaster(), DOWN = V3(0, -1, 0), NH = 160, HS = [];
+  for (let i = 0; i <= NH; i++) {
+    const [x, z] = at(i / NH); let top = 0;
+    for (const fx of [-1, -.5, 0, .5, 1]) for (const fz of [-1, -.5, 0, .5, 1]) {
+      const px = x + fx * rx, pz = z + fz * rz; top = Math.max(top, groundAt(px, pz));
+      rc.set(V3(px, 1, pz), DOWN); const h = rc.intersectObjects(NUC_OBST, true)[0]; if (h) top = Math.max(top, h.point.y);
+    }
+    HS.push(top + lo + .0008);
+  }
   onUpdate(t => {
     const u = prog(t, 20.5, 24.5); su.visible = t > 20.5;
-    const p = u < .5 ? [lerp(A[0], B[0], u * 2), lerp(A[1], B[1], u * 2)] : [lerp(B[0], Cc[0], (u - .5) * 2), lerp(B[1], Cc[1], (u - .5) * 2)];
-    su.position.set(p[0], groundAt(p[0], p[1]) + .03 + (u > .45 && u < .55 ? .02 : 0), p[1]);
+    const p = at(u), f = u * NH, i = Math.min(NH - 1, Math.floor(f));
+    su.position.set(p[0], lerp(HS[i], HS[i + 1], f - i), p[1]);
   });
 }
 
 // ================================================================ étiquettes (une ou deux par partie, au moment où elle entre en jeu)
 const LABELS = [
-  ['Noyau', [-2.55, .02], -.25, 9.4], ['ARN messager', [.85, -.85], -.1, 14.9], ['Ribosome', [.62, .0], .3, 16.0],
+  ['Noyau', [-2.55, .02], -.25, 9.4], ['ARN messager', [1.15, -.85], -.1, 14.9], ['Ribosome', [1.0, -.1], 0, 16.0],   // à côté du microtubule (x = .70), pas au travers
   ['Réticulum', [-1.15, 1.08], .2, 10.2], ['Golgi', [2.1, .2], -.4, 11.0], ['Mitochondrie', [3.25, .02], -.2, 11.6],
 ];
 LABELS.forEach(([txt, [x, z], rot, t0]) => {

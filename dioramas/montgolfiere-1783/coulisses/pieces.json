@@ -1,7 +1,7 @@
 {
  "id": "montgolfiere-1783",
  "titre": "La Montgolfière de Versailles",
- "genere": "2026-12-13",
+ "genere": "2026-12-16",
  "pieces": [
   {
    "fichier": "01-le-theatre-octogone.glb",
@@ -47,7 +47,7 @@
    "page": 1,
    "taille": [
     0.058,
-    0.18,
+    0.15,
     0.031
    ]
   },

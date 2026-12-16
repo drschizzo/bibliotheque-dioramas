@@ -1,7 +1,7 @@
 {
  "id": "cellule",
  "titre": "L’Intérieur d’une cellule",
- "genere": "2026-12-13",
+ "genere": "2026-12-16",
  "pieces": [
   {
    "fichier": "01-un-sac-du-reticulum.glb",
@@ -11,8 +11,8 @@
    "page": 1,
    "taille": [
     2.191,
-    0.089,
-    1.181
+    0.09,
+    1.18
    ]
   },
   {
@@ -59,7 +59,7 @@
    "page": 1,
    "taille": [
     0.112,
-    0.104,
+    0.117,
     0.061
    ]
   }

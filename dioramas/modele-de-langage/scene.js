@@ -224,6 +224,7 @@ const P1 = page(1, { end: { title: 'La machine a beaucoup lu', text: 'Des millia
 
   // --- la machine (cinq places)
   const S = shelf(world, { cx: 0, cz: -1.55, slots: 5 });
+  S.parts.knobs.forEach(({ kn }) => { kn.position.z += .004; });   // la molette tournait 2 mm dans le bord orange : posée contre lui
   S.g.userData.coulisses = { nom: 'La machine à deviner', note: 'Socle rose du plongement, six plateaux-couches (bord orange de l’attention, boîtes bleues du réseau, molettes de laiton), tablette verte des probabilités, cartes-vecteurs recto verso.', t: 29 };
   const T1 = { base: b + 1.6, rods: b + 2.0, tray: r => b + 2.5 + r * .32, top: b + 4.6 };
   dropIn(S.parts.base, T1.base, .6, .8, 0);
@@ -314,9 +315,11 @@ const P1 = page(1, { end: { title: 'La machine a beaucoup lu', text: 'Des millia
     const brad = new THREE.SphereGeometry(.014, 14, 8);
     board.userData.pts = pts.map(([x, y]) => { const m = new THREE.Mesh(brad, new THREE.MeshStandardMaterial({ color: 0xb8342a, metalness: .5, roughness: .4 })); m.position.set(x, y - .012, .05); m.castShadow = true; board.add(m); return m; });
     board.userData.links = [];
-    for (let i = 0; i < pts.length - 1; i++) board.userData.links.push(rod(board, [pts[i][0], pts[i][1] - .012, .045], [pts[i + 1][0], pts[i + 1][1] - .012, .045], .004, '#b8342a'));
+    // le fil s'arrête au bord de chaque attache (il la traversait de part en part)
+    const cut = (a, b, da, db) => { const dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy); return [[a[0] + dx / l * da, a[1] + dy / l * da, .045], [b[0] - dx / l * db, b[1] - dy / l * db, .045]]; };
+    for (let i = 0; i < pts.length - 1; i++) board.userData.links.push(rod(board, ...cut([pts[i][0], pts[i][1] - .012], [pts[i + 1][0], pts[i + 1][1] - .012], .015, .015), .004, '#b8342a'));
     // dernier point du pointillé imprimé → premier point piqué
-    board.userData.links.unshift(rod(board, [-W / 2 + W * (.08 + .52 * .88), .3 + H - (.1 + .52 * .76) * H - .012, .045], [pts[0][0], pts[0][1] - .012, .045], .004, '#b8342a'));
+    board.userData.links.unshift(rod(board, ...cut([-W / 2 + W * (.08 + .52 * .88), .3 + H - (.1 + .52 * .76) * H - .012], [pts[0][0], pts[0][1] - .012], 0, .015), .004, '#b8342a'));
   }
 
   // --- les pantins : la savante au tableau, le bibliothécaire et son chariot
@@ -342,24 +345,29 @@ const P1 = page(1, { end: { title: 'La machine a beaucoup lu', text: 'Des millia
     const p = life(t, b + 7.6, b + 8.2); cart.visible = p > 0; cart.scale.y = Math.max(.01, spring(p));
     const q0 = libPos(t), q1 = libPos(t + .1), vx = q1[0] - q0[0], vz = q1[1] - q0[1];
     const dir = Math.hypot(vx, vz) > .001 ? Math.atan2(vz, vx) : (t > b + 17 ? Math.PI : 0);
-    cart.position.set(q0[0] + Math.cos(dir) * .32, groundAt(q0[0], q0[1]), q0[1] + Math.sin(dir) * .32); cart.rotation.y = -dir + Math.PI;
+    cart.position.set(q0[0] + Math.cos(dir) * .34, groundAt(q0[0], q0[1]), q0[1] + Math.sin(dir) * .32); cart.rotation.y = -dir + Math.PI;
   });
 
   // --- une grue de papier s'échappe du livre ouvert et tourne au-dessus des piles
   {
     const bird = origamiBird('#f1ead8', 1.5); world.add(bird.g);
     onUpdate(t => {
-      const t0 = b + 9.2, p = life(t, t0, t0 + 1.5), a = cyc(t, 3) * Math.PI * 2;
+      const t0 = b + 10.6, p = life(t, t0, t0 + 1.5), a = cyc(t, 3) * Math.PI * 2;
       bird.g.visible = p > 0;
       const cx = -3.0, cz = -.6, r = .75, y = 1.0 + .08 * osc(t, 2);
       const ox = cx + Math.cos(a) * r, oz = cz + Math.sin(a) * r * .7;
-      bird.g.position.set(lerp(OB[0], ox, easeOut(p)), lerp(.1, y, easeOut(p)), lerp(OB[1], oz, easeOut(p)));
+      bird.g.position.set(lerp(OB[0], ox, easeOut(p)), lerp(.25, y, easeOut(p)), lerp(OB[1], oz, easeOut(p)));   // .25 : elle naît au-dessus des pages (à .1 ses ailes entraient dans le livre)
       bird.g.rotation.set(0, -a - HALF, -.25);
       bird.flap(t, 0, 9);
     });
   }
   // brouillons et papiers épars
+  const n0 = world.children.length;
   litter(70, [-4.2, 4.2, -2.4, 2.8], b + 1.4, { colors: ['#efe6d0', '#e8c7a8', '#d9c7a0', '#cfd8c4', '#f2dccf'], size: [.012, .03], accept: (x, z) => (x / 4) ** 2 + (z / 2.7) ** 2 < 1 && Math.hypot(x, z + 1.4) > 1.5 });
+  {   // pas de papiers sous les roues du chariot (elles les traversaient) : on retire ceux de son passage, une fois tirés
+    const cartAt = []; for (let t = b + 7.6; t < b + 24; t += .05) { const q0 = libPos(t), q1 = libPos(t + .1), vx = q1[0] - q0[0], vz = q1[1] - q0[1], dir = Math.hypot(vx, vz) > .001 ? Math.atan2(vz, vx) : (t > b + 17 ? Math.PI : 0); cartAt.push([q0[0] + Math.cos(dir) * .34, q0[1] + Math.sin(dir) * .34]); }
+    world.children.slice(n0).forEach(m => { if (cartAt.some(([x, z]) => Math.hypot(m.position.x - x, m.position.z - z) < .24)) m.removeFromParent(); });
+  }
 
   // --- étiquettes
   const lab = (txt, x, z, ry, t0, y = 0) => { const L = label(txt, { size: 1.3 }); const o = standUp(world, L.g, t0); o.position.set(x, groundAt(x, z) + y, z); o.rotation.y = ry; return o; };
@@ -385,12 +393,14 @@ const P1 = page(1, { end: { title: 'La machine a beaucoup lu', text: 'Des millia
   SENT.forEach((s, ci) => {
     const c = CYC[ci], f = ci ? 1 : 1.15, last = ci === 2;
     const endT = last ? 1e9 : CYC[ci + 1] - .6;
-    // les mots sortent du livre et volent à leurs places ; ils y retournent à la fin de la lecture
+    // les mots sortent du livre et volent à leurs places ; à la fin de la lecture, ils se replient sur place
+    // (revenus ensemble au livre, ils convergeaient et se traversaient en vol puis s'empilaient au même endroit)
+    const fold = tk => onUpdate(t => { if (last || t < endT) return; const k = Math.max(.01, 1 - smooth(prog(t, endT, endT + .45))); tk.scale.setScalar(k); tk.position.y -= (1 - k) * TILE.h / 2; });
     s.words.forEach(([w, id], i) => {
       const tk = tile(w, id), a0 = c + i * .14 * f, a1 = a0 + .75 * f, B = [...slotP(i), 0, 0];
       const segs = [{ t: [a0, a1], A: bookP(i), B, h: .5, spin: .3 }];
-      if (!last) segs.push({ t: [endT, endT + .55], A: B, B: bookP(i), h: .4 });
-      flight(tk, segs, { hideAfter: !last });
+      if (!last) segs.push({ t: [endT, endT + .45], A: B, B });
+      flight(tk, segs, { hideAfter: !last }); fold(tk);
     });
     // le mot caché, retourné face « ? »
     {
@@ -398,8 +408,8 @@ const P1 = page(1, { end: { title: 'La machine a beaucoup lu', text: 'Des millia
       const tk = tile('lait', 25603, { back: qback });
       const a0 = c + 4 * .14 * f, a1 = a0 + .75 * f, tr = c + 3.2 * f, P = slotP(4);
       const segs = [{ t: [a0, a1], A: [...bookP(4).slice(0, 3), -HALF, Math.PI], B: [...P, 0, Math.PI], h: .5 }, { t: [tr, tr + .45], A: [...P, 0, Math.PI], B: [...P, 0, 2 * Math.PI], h: .08 }];
-      if (!last) segs.push({ t: [endT, endT + .55], A: [...P, 0, 2 * Math.PI], B: bookP(4), h: .4 });
-      flight(tk, segs, { hideAfter: !last });
+      if (!last) segs.push({ t: [endT, endT + .45], A: [...P, 0, 2 * Math.PI], B: [...P, 0, 2 * Math.PI] });
+      flight(tk, segs, { hideAfter: !last }); fold(tk);
     }
     // le calcul monte, la machine devine
     const W = [[.5, .2, .9, .6], [.3, .5, .8, .7], [.2, .8, .5, .9], [.4, .6, .9, .5], [.6, .9, .4, .7], [.2, .9, .6, .8]];
@@ -450,6 +460,7 @@ const P2 = page(2, { ground: '#b4a9c2', title: 'Répondre', text: 'Un mot à la 
 
   // --- la machine (huit places)
   const S = shelf(world, { cx: 0, cz: -1.55, slots: 8 });
+  S.parts.knobs.forEach(({ kn }) => { kn.position.z += .004; });   // contre le bord orange, pas dedans
   const T2 = { base: b + 1.6, rods: b + 2.0, tray: r => b + 2.5 + r * .3, top: b + 4.4 };
   dropIn(S.parts.base, T2.base, .6, .8, 0);
   appear(S.parts.frame, T2.rods, .7);
@@ -497,17 +508,18 @@ const P2 = page(2, { ground: '#b4a9c2', title: 'Répondre', text: 'Un mot à la 
   const A = 49.2;
   actor(typ, [[0, [-2.95, .2]]], b + 7.0, {
     face: () => [TW[0], TW[1] - .5],
-    pose: t => (t > A && t < A + 1.5 ? 'reach' : t > A + 1.8 && t < A + 2.8 ? 'cheer' : t > 57.0 && t < 58.5 ? 'point' : 'idle'),
+    // bras tendus vers les touches ('reach', penchée, lui plongeait la main dans le sol)
+    pose: t => (t > A && t < A + 1.5 ? 'photo' : t > A + 1.8 && t < A + 2.8 ? 'cheer' : t > 57.0 && t < 58.5 ? 'point' : 'idle'),
   });
 
   // --- la phrase tapée : la bande sort, se découpe en jetons, qui volent à leurs places
   const PROMPT = [['Le', 1102], ['chien', 14822], ['dort', 27139], ['sur', 3961], ['le', 375]];
   PROMPT.forEach(([w, id], i) => {
     const tk = tile(w, id);
-    const sx = -2.45 + i * TILE.w, z = .02, out = A + .2 + i * .26, cut = A + 1.6, fly = A + 2.0 + i * .16;
-    const mouth = [-2.7, LY, -.18, -HALF, 0];
+    const sx = -2.45 + i * (TILE.w + .01), z = .02, out = A + .2 + i * .26, cut = A + 1.6, fly = A + 2.0 + i * .16;
+    const mouth = [-2.8, LY, -.07, -HALF, 0];   // la bande sort au ras de la machine (à -.18 elle naissait dans son corps)
     flight(tk, [
-      { t: [out, out + .3], A: mouth, B: [sx, LY, z, -HALF, 0] },
+      { t: [out, out + .3], A: mouth, B: [sx, LY, z, -HALF, 0], h: .1 },   // sauté par-dessus les jetons déjà sortis (il glissait au travers)
       { t: [cut, cut + .35], A: [sx, LY, z, -HALF, 0], B: [sx + (i - 2) * .05, LY, z + .02, -HALF, 0] },
       { t: [fly, fly + .8], A: [sx + (i - 2) * .05, LY, z + .02, -HALF, 0], B: [...slotP(i), 0, 0], h: .55, spin: .25 },
     ]);
@@ -529,14 +541,16 @@ const P2 = page(2, { ground: '#b4a9c2', title: 'Répondre', text: 'Un mot à la 
   // --- la roue du tirage, sur son chevalet
   const WH = [2.75, -.55], WY = .78, WR = .44;
   const wheel = new THREE.Group(); placeOn(wheel, WH[0], WH[1]); wheel.rotation.y = -.42;
-  const hub = new THREE.Group(); hub.position.set(0, WY, .03); wheel.add(hub);
+  const hub = new THREE.Group(); hub.position.set(0, WY, .045); wheel.add(hub);   // .045 : les disques passent devant les montants avant
   {
     const fr = new THREE.Group(); wheel.add(fr);
     for (const s of [-1, 1]) { rod(fr, [s * .32, 0, .05], [0, WY, -.02], .014, '#8a5f3a'); rod(fr, [s * .32, 0, -.2], [0, WY, -.02], .012, '#7a5232'); }
     rod(fr, [-.22, .25, .02], [.22, .25, .02], .01, '#8a5f3a');
-    rod(fr, [0, WY, -.04], [0, WY, .06], .012, '#c99e4f', { metal: true });
-    const ptr = cardPiece(shapeOf([[-.05, .07], [.05, .07], [0, -.04]]), '#c0392b', .01); ptr.position.set(0, WY + WR + .02, .06); fr.add(ptr);
-    rod(fr, [0, WY + WR + .08, .06], [0, WY, -.02], .006, '#8a5f3a');
+    // l'axe s'arrête contre le premier disque (il les traversait) ; l'index est tenu par un potelet à droite de la roue,
+    // hors du chemin des disques qui descendent se poser (l'ancienne tige coupait les disques en diagonale)
+    rod(fr, [0, WY, -.04], [0, WY, .041], .012, '#c99e4f', { metal: true });
+    const ptr = cardPiece(shapeOf([[-.05, .07], [.05, .07], [0, -.04]]), '#c0392b', .01); ptr.position.set(0, WY + WR + .02, .085); fr.add(ptr);
+    rod(fr, [0, WY + WR + .06, .085], [WR + .1, WY + WR + .06, .085], .006, '#8a5f3a'); rod(fr, [WR + .1, WY + WR + .06, .085], [WR + .1, 0, .085], .008, '#8a5f3a');
     const box = new THREE.Mesh(new THREE.BoxGeometry(.4, .1, .22), paperMat('#6b4a32')); box.position.set(0, .05, .24); box.castShadow = box.receiveShadow = true; fr.add(box);
     const slot = new THREE.Mesh(new THREE.BoxGeometry(.32, .004, .03), paperMat('#1a1412')); slot.position.set(0, .101, .24); fr.add(slot);
     bake(fr); appear(fr, b + 5.6, .7);
@@ -548,15 +562,17 @@ const P2 = page(2, { ground: '#b4a9c2', title: 'Répondre', text: 'Un mot à la 
     { c: 59.6, rows: .18, items: [['du', .46], [',', .21], ['.', .17], ['de', .09], ['en', .07]], pick: 0, word: ['du', 1185] },
     { c: 64.0, rows: .16, items: [['salon', .38], ['couloir', .22], ['bureau', .16], ['grenier', .13], ['garage', .11]], pick: 1, word: ['couloir', 17644] },
   ];
-  // le jeton porté à bout de bras : il suit le porteur (même trajectoire), un peu devant lui et à hauteur de poitrine
+  // le jeton porté à bout de bras : il suit le porteur (même trajectoire), un peu devant lui et à hauteur de poitrine,
+// tenu côté spectateur (+.09 en z) : plus près, il passait dans les mains et le corps du pantin
   let carrierPos = null;
   function carried(t, go, from, dest) {
     const q = carrierPos(t), q2 = carrierPos(t + .05), dx = q2[0] - q[0], dz = q2[1] - q[1], l = Math.hypot(dx, dz) || 1;
-    const k = smooth(prog(t, go, go + .25)), x = q[0] + dx / l * .07, z = q[1] + dz / l * .07 + .03, y = groundAt(q[0], q[1]) + .3;
-    return [lerp(from[0], x, k), lerp(from[1], y, k), lerp(from[2], z, k), 0, lerp(-.42, 0, k)];
+    const k = smooth(prog(t, go, go + .25)), x = q[0] + dx / l * .07, z = q[1] + dz / l * .07 + .09, y = groundAt(q[0], q[1]) + .3;
+    return [lerp(from[0], x, k), lerp(from[1], y, k), lerp(from[2], z, k) + .2 * Math.sin(k * Math.PI), 0, lerp(-.42, 0, k)];   // passe devant le porteur, pas à travers
   }
   const WCOL = ['#e8b84a', '#d9742f', '#7d9cc4', '#8fb07a', '#c78aa6'];
-  const flash = new THREE.Mesh(new THREE.SphereGeometry(.035, 12, 8), flashMat); flash.userData.noShadow = true; hub.add(flash); flash.position.set(0, WR + .03, .05);
+  // un éclair de lumière, pas du papier
+  const flash = new THREE.Mesh(new THREE.SphereGeometry(.035, 12, 8), flashMat); flash.userData.noShadow = true; flash.userData.noContact = true; hub.add(flash); flash.position.set(0, WR + .03, .05);
   const discs = [], spins = [];
   // le porteur et ses allers-retours
   const HOME = [2.2, -.02];
@@ -574,7 +590,8 @@ const P2 = page(2, { ground: '#b4a9c2', title: 'Répondre', text: 'Un mot à la 
     const tb = eT + .05, tEnd = ci < 2 ? CYCLES[ci + 1].c - .2 : 1e9;
     probBars(S, cy.items, tb, tEnd);
     // une nouvelle roue imprimée se pose sur l'axe, puis tourne et s'arrête sur le mot tiré
-    const d = disc(WR, wheelDraw(cy.items, WCOL)); d.position.z = ci * .012; hub.add(d); discs.push(d);
+    // chaque disque posé contre le précédent
+    const d = disc(WR, wheelDraw(cy.items, WCOL)); d.position.z = ci * .009; hub.add(d); discs.push(d);
     const t0d = tb + .1, s0 = tb + .5, s1 = s0 + (ci ? 1.1 : 1.4);
     let a = 0; for (let i = 0; i < cy.pick; i++) a += cy.items[i][1]; a += cy.items[cy.pick][1] / 2;
     const finalRot = a * Math.PI * 2 + Math.PI * 2 * (3 + ci);    // le secteur est à a·2π du haut, dans le sens horaire : on tourne d'autant en sens direct
@@ -586,12 +603,15 @@ const P2 = page(2, { ground: '#b4a9c2', title: 'Répondre', text: 'Un mot à la 
     // après la pose, il rentre près de la roue ; la dernière fois, il s'écarte d'un pas pour laisser lire la phrase
     carrierKeys.push([go, HOME], [arrive, dest], [back, dest], ci < 2 ? [back + 1.0, HOME] : [back + .7, [dest[0] + .5, -.42]]);
     const tk = tile(...cy.word);
-    const boxTop = (() => { const v = V3(0, .11 + TILE.h / 2, .24).applyAxisAngle(V3(0, 1, 0), -.42); return [WH[0] + v.x, groundAt(...WH) + v.y, WH[1] + v.z]; })();
+    const boxTop = (() => { const v = V3(0, .1035 + TILE.h / 2, .24).applyAxisAngle(V3(0, 1, 0), -.42); return [WH[0] + v.x, groundAt(...WH) + v.y, WH[1] + v.z]; })();
+    // il jaillit de la fente en se dépliant (il montait de l'intérieur de la boîte et du livre)
+    onUpdate(t => tk.scale.setScalar(Math.max(.01, smooth(life(t, pop - .3, pop)))));
     flight(tk, [
-      { t: [pop - .3, pop], A: [boxTop[0], boxTop[1] - .12, boxTop[2], 0, -.42], B: [...boxTop, 0, -.42] },
+      { t: [pop - .3, pop], A: [...boxTop, 0, -.42], B: [...boxTop, 0, -.42] },
       { t: [go, arrive], A: [...boxTop, 0, -.42], B: [dest[0], .3, dest[1] - .05, 0, 0], fn: t => carried(t, go, boxTop, dest) },
       { t: [put, put + .4], A: [dest[0], .3, dest[1] - .05, 0, 0], B: [...slotP(k1), 0, 0], h: .05 },
     ]);
+    onUpdate(t => { if (t < go) tk.position.y -= (1 - tk.scale.y) * TILE.h / 2; });   // il grandit debout sur la fente, sans flotter
     flash.userData.t = (flash.userData.t || []).concat([s1]);
     cy.times = { pop, s1, arrive };
   });
@@ -607,6 +627,7 @@ const P2 = page(2, { ground: '#b4a9c2', title: 'Répondre', text: 'Un mot à la 
   });
   carrierPos = track(carrierKeys, x => x);
   actor(big(puppet({ body: '#a8452f', body2: '#94402c', legs: '#2f2b30', hair: '#1a1410', hat: 'cap', hatColor: '#2a3a52', scale: 3 })), carrierKeys, b + 7.3, {
+    yAt: (x, z) => groundAt(x, z) + .004,   // à cette taille, le coin des pieds plongeait de 7 mm dans le sol à chaque pas
     face: t => (t > CYCLES[2].times.arrive + .9 ? [S.worldX(4), -.88] : [WH[0], WH[1]]),
     pose: (t, m) => (CYCLES.some(cy => t > cy.times.pop + .3 && t < cy.times.arrive + .05) ? 'carry' : t > CYCLES[2].times.arrive + 1.5 && t < CYCLES[2].times.arrive + 2.6 ? 'cheer' : m),
   });
@@ -647,11 +668,15 @@ const P2 = page(2, { ground: '#b4a9c2', title: 'Répondre', text: 'Un mot à la 
     for (let i = 0; i < 4; i++) { const m = new THREE.Mesh(crumpleGeo(i), paperMat('#f2ead8')); m.scale.setScalar(.055); m.position.set(R(-.04, .04), .17 + i * .02, R(-.04, .04)); g.add(m); }
     bake(g); dropIn(g, b + 6.9, .5, .8, .05);
     const ball = new THREE.Mesh(crumpleGeo(7), paperMat('#f4eddc')); ball.scale.setScalar(.06); ball.castShadow = true; world.add(ball);
+    const bp = ball.geometry.attributes.position, bv = new THREE.Vector3();
+    const low = () => { let m = 1; for (let i = 0; i < bp.count; i++) m = Math.min(m, bv.fromBufferAttribute(bp, i).applyEuler(ball.rotation).y * .06); return -m; };   // du centre au point le plus bas
     onUpdate(t => {   // un brouillon froissé lancé par la dactylo, qui rate la corbeille puis roule
       const a = A + 2.9, u = prog(t, a, a + .9); ball.visible = t > a;
       const x = lerp(-2.7, -1.6, u), z = lerp(.15, 1.15, u), y = G + .06 + .7 * 4 * u * (1 - u) * (u < 1 ? 1 : 0);
       const roll = prog(t, a + .9, a + 1.5);
-      ball.position.set(x + .2 * easeOut(roll), y, z + .1 * easeOut(roll)); ball.rotation.set(u * 6 + roll * 4, u * 3, 0);
+      ball.rotation.set(u * 6 + roll * 4, u * 3, 0);
+      const bx = x + .2 * easeOut(roll), bz = z + .1 * easeOut(roll);
+      ball.position.set(bx, y + u * (groundAt(bx, bz) + low() - G - .06), bz);   // une fois retombé, il roule posé sur le sol (il flottait de 11 mm)
     });
     blockers.push({ x: -1.85, z: 1.35, r: .3 });
   }

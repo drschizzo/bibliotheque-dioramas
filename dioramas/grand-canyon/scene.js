@@ -154,7 +154,10 @@ function inPoly(x, z, pts) {
 
 // ---------------------------------------------------------------- le fond du canyon, collé sur la page
 const groundPts = []; for (let i = 0; i < 160; i++) { const a = i / 160 * Math.PI * 2, c = Math.cos(a), s = Math.sin(a); groundPts.push([6.0 * Math.sign(c) * Math.pow(Math.abs(c), .2), 4.22 * Math.sign(s) * Math.pow(Math.abs(s), .2)]); }
-groundPiece({ pts: groundPts, color: '#7c4b46', second: { pts: blob(0, -.55, 5.1, 1.85, 140, .8, 7.1), color: '#985f4c' }, t0: 5.6 });
+const SECOND = blob(0, -.55, 5.1, 1.85, 140, .8, 7.1);
+groundPiece({ pts: groundPts, color: '#7c4b46', second: { pts: SECOND, color: '#985f4c' }, t0: 5.6 });
+// hors de la seconde couche (dessus à G), le fond du canyon n'est qu'à G − 0,008 : ce qui y pousse y est reposé
+const onFloor = list => list.forEach(g => { if (Math.abs(g.position.y - G) < 1e-6 && !inPoly(g.position.x, g.position.z, SECOND)) g.position.y = G - .008; });
 
 // ---------------------------------------------------------------- les strates (bas → haut) : couleur du dessus, couleur de la falaise, épaisseur, retrait
 const STRATA = [
@@ -257,9 +260,11 @@ const TEMPLES = [[-2.35, -1.72, .5, 8.0], [.95, -1.62, .4, 8.25], [-4.35, -1.55,
 const templeTop = TEMPLES.map(([x, z, r, t]) => temple(x, z, r, t));
 
 // ---------------------------------------------------------------- le Colorado, vert jade, qui se déroule depuis Marble Canyon
-const river = ribbon([[5.45, -2.32], [4.3, -1.5], [3.05, -.62], [1.6, -.16], [0, -.26], [-1.4, -.72], [-2.85, -.56], [-4.2, -.06], [-5.55, .14]], {
+// le fleuve et ses vaguelettes sont de l'eau : les radeaux y entrent, elle les porte
+const liquide = f => { const n0 = world.children.length, r = f(); world.children.slice(n0).forEach(o => o.userData.liquide = true); return r; };
+const river = liquide(() => ribbon([[5.45, -2.32], [4.3, -1.5], [3.05, -.62], [1.6, -.16], [0, -.26], [-1.4, -.72], [-2.85, -.56], [-4.2, -.06], [-5.55, .14]], {
   width: u => .16 + .035 * Math.sin(u * 13), color: '#3d8a7f', t0: 8.6, t1: 10.8, waves: 44, flow: 2, waveCols: ['#8fcbbd', '#e6f2ea'], waveSide: .8,
-});
+}));
 const riverAt = u => { const q = river.curve.getPointAt(u), tg = river.curve.getTangentAt(u); return { x: q.x, z: q.z, tx: tg.x, tz: tg.z, nx: -tg.z, nz: tg.x }; };
 
 // collines violettes du Dox, arrondies, au pied des falaises (contour en courbes de niveau)
@@ -510,7 +515,7 @@ const flashAt = t => FLASH.reduce((a, [f0, f1]) => Math.max(a, prog(t, f0, f0 + 
 // ---------------------------------------------------------------- végétation
 // rive sud : genévriers et pins pignons clairsemés, sauge ; rive nord : forêt de pins ponderosa
 const JUNIPER = ['#4f6a45', '#5d7550', '#46603f', '#677d52'];
-scatter(42, [-5.1, 5.1, 1.3, 3.05], (x, z, i) => popTree(x, z, 'round', 11.0 + i * .03 + R(0, .2), { h: R(.13, .24), colors: JUNIPER }), {
+const junipers = scatter(42, [-5.1, 5.1, 1.3, 3.05], (x, z, i) => popTree(x, z, 'round', 11.0 + i * .03 + R(0, .2), { h: R(.13, .24), colors: JUNIPER }), {
   minDist: .24, accept: (x, z) => onSouthTop(x, z, .2) && !(x > .6 && x < 3.3 && z < 2.6) && Math.hypot(x - .1, z - 2.8) > .35 && !(x < -1.2 && x > -4.8 && Math.abs(z - 2.5) < .16),
 });
 scatter(40, [-5.1, 5.1, -3.9, -2.8], (x, z, i) => popTree(x, z, 'pine', 11.2 + i * .03 + R(0, .2), { h: R(.18, .3), colors: ['#2f5a45', '#3a6650', '#2a4f3e', '#41704f'] }), {
@@ -521,12 +526,13 @@ scatter(64, [-5.2, 5.2, 1.2, 3.05], (x, z) => grassTuft(x, z, 11.4 + R(0, 1.2), 
 });
 scatter(24, [-5.2, 5.2, -3.9, -2.8], (x, z) => grassTuft(x, z, 11.5 + R(0, 1.2), { color: pick(['#6d8a55', '#7f9a5e']), h: R(.03, .05), w: R(.04, .06) }), { minDist: .14, accept: (x, z) => onNorthTop(x, z, .08) });
 // tamaris le long du fleuve, broussailles du fond
-scatter(80, [-5.3, 5.3, -2.6, 1.2], (x, z) => grassTuft(x, z, 10.9 + (5.3 - x) / 10.6 * 1.4 + R(0, .2), { color: pick(['#5f7d48', '#6c8a4f', '#7d9a5a', '#56703f']), h: R(.045, .075), w: R(.05, .08) }), {
+const tamaris = scatter(80, [-5.3, 5.3, -2.6, 1.2], (x, z) => grassTuft(x, z, 10.9 + (5.3 - x) / 10.6 * 1.4 + R(0, .2), { color: pick(['#5f7d48', '#6c8a4f', '#7d9a5a', '#56703f']), h: R(.045, .075), w: R(.05, .08) }), {
   minDist: .08, accept: (x, z) => { const d = river.dist(x, z); return d > .015 && d < .14 && inCanyon(x, z, .1); }, pad: .01,
 });
-scatter(36, [-5.3, 5.3, -2.6, 1.2], (x, z) => grassTuft(x, z, 11.6 + R(0, 1), { color: pick(['#8b8f6a', '#9a8f68', '#7d8460']), h: R(.025, .04), w: R(.035, .05) }), {
+const broussailles = scatter(36, [-5.3, 5.3, -2.6, 1.2], (x, z) => grassTuft(x, z, 11.6 + R(0, 1), { color: pick(['#8b8f6a', '#9a8f68', '#7d8460']), h: R(.025, .04), w: R(.035, .05) }), {
   minDist: .2, accept: (x, z) => inCanyon(x, z, .25) && river.dist(x, z) > .3, pad: .05,
 });
+onFloor(tamaris); onFloor(broussailles);
 litter(40, [-5.3, 5.3, -2.6, 1.3], 10.2, { colors: ['#4a4450', '#6b5a58', '#8a7a70', '#a08d7e', '#5c4f55'], size: [.01, .024], accept: (x, z) => inCanyon(x, z, .05) && river.dist(x, z) > .06, span: 1.2 });
 litter(18, [-5.2, 5.2, 1.3, 3.05], 10.4, { colors: ['#d6ccb4', '#c2b597', '#e2d9c4', '#b5a283'], size: [.01, .022], accept: (x, z) => onSouthTop(x, z, .1) && Math.hypot(x - TX, z - TZ) > .8 });
 footprints([[-.2, 2.85], [.4, 2.68], [1.05, 2.47], [1.55, 2.3]], 12.4, { color: '#ad9a7c' });
@@ -562,7 +568,7 @@ function makeRaft(col, crew) {
   rod(g, [-.012, .03, -W - .004], [-.012, .03, W + .004], .002, '#9a9ca2', { metal: true });            // cadre de nage
   for (let k = 0; k < 4; k++) { const b = new THREE.Mesh(new THREE.BoxGeometry(.016, .012, .014), paperMat(pick(['#2f6fb0', '#d0402f', '#e7b43a', '#3d8a54']))); b.position.set(-.07 + (k % 2) * .012, .012, -.014 + (k >> 1) * .02); g.add(b); }
   const oars = [];
-  for (const s of [-1, 1]) { const oar = new THREE.Group(); oar.position.set(-.012, .03, s * (W + .004)); g.add(oar); rod(oar, [0, 0, 0], [0, -.022, s * .09], .0018, '#c8b48a'); const blade = cardPiece(rect(-.006, 0, .006, .026), '#2f5f8a', .002); blade.position.set(0, -.04, s * .095); blade.rotation.x = s * 1.0; oar.add(blade); oars.push({ oar, s }); }
+  for (const s of [-1, 1]) { const oar = new THREE.Group(); oar.position.set(-.012, .03, s * (W + .004)); g.add(oar); rod(oar, [0, 0, 0], [0, -.022, s * .09], .0018, '#c8b48a'); const blade = cardPiece(rect(-.006, -.013, .006, .013), '#2f5f8a', .002); blade.position.set(0, -.025, s * .102); blade.rotation.x = s * 1.81; oar.add(blade); oars.push({ oar, s }); }   // la pale prolonge le manche : elle effleure l'eau sans toucher le fond
   g.traverse(o => { if (o.isMesh) o.castShadow = true; });
   const crewP = crew.map(([x, z, body], i) => {
     const p = puppet({ body, legs: '#2f3a4a', hair: pick(['#3a2a20', '#7a5a3a', '#1c1612']), hat: i === 0 ? 'cap' : undefined, hatColor: '#e8e2d4', scale: .4 }, 'person');
@@ -583,7 +589,7 @@ rafts.forEach((rf, i) => {
     rf.g.position.set(q.x + q.nx * .03 * (i ? -1 : 1), river.top + .001 + .5 * (1 - easeOut(p)) + .002 * osc(ts, 4, i), q.z + q.nz * .03 * (i ? -1 : 1));
     rf.g.rotation.set(.05 * osc(ts, 3.1, i), -Math.atan2(q.tz, q.tx) + .12 * osc(ts, 1.2, i), .06 * osc(ts, 2.4, i + 1));
     const row = prog(t, 14, 26) > 0 && prog(t, 14, 26) < 1;
-    rf.oars.forEach(({ oar, s }) => { oar.rotation.y = row ? .5 * osc(ts, 5, i) : 0; oar.rotation.x = s * (row ? .15 * osc(ts, 5, i + 1.57) : 0); });
+    rf.oars.forEach(({ oar, s }) => { oar.rotation.y = row ? .5 * osc(ts, 5, i) : 0; oar.rotation.x = s * (row ? .06 * osc(ts, 5, i + 1.57) : 0); });   // le coup de rame trempe la pale dans 7 mm d'eau, pas dans le lit
     rf.crew.forEach((c, k) => posePuppet(c, t, t > 20.6 && t < 22 && k === 1 ? 'wave' : 'sit', k + i));
   });
 });
@@ -635,6 +641,12 @@ const lookStorm = [STORM.x, -2.8];
   });
 }
 // deux randonneurs longent la rive, sac au dos
+// leur sentier est dégagé : les genévriers à moins de 10 cm du trajet de l'un ou l'autre sont retirés
+{
+  const segD = (x, z, [ax, az], [bx, bz]) => { const dx = bx - ax, dz = bz - az, k = clamp(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz)); return Math.hypot(x - ax - k * dx, z - az - k * dz); };
+  const paths = [0, 1].map(i => [[-4.6, 2.45 + i * .12], [-1.9, 2.35 + i * .12], [-1.75, 2.29 + i * .12]]);
+  junipers.forEach(g => { if (paths.some(P => Math.min(segD(g.position.x, g.position.z, P[0], P[1]), segD(g.position.x, g.position.z, P[1], P[2])) < .1)) g.removeFromParent(); });
+}
 [['#3d6a8a', '#c87a3a'], ['#8a4a3a', '#4f6a3a']].forEach(([body, pack], i) => {
   const p = puppet({ body, legs: '#4a4a40', hat: 'cap', hatColor: shade(pack, .8), hair: '#3a2a20' });
   uvScale(6); const sac = cardPiece(shapeOf([[-.03, .05], [-.016, .05], [-.014, .1], [-.026, .104], [-.032, .09]]), pack, .007); sac.position.set(-.0012, .0017, 0); p.body.add(sac); uvScale(1);
@@ -691,7 +703,7 @@ const KROOF = RIM_Y + KH + .024;
     if (land > 0) { x = lerp(x, perch[0], land); y = lerp(y, KROOF + .028, land); z = lerp(z, perch[1], land); }
     b.g.position.set(x, y + 1.8 * (1 - easeOut(p)), z);
     b.g.rotation.set(0, -hd, land > 0 ? 0 : .35 * Math.sin(a * 2 + i));
-    if (land < .98) b.flap(t, i * 1.3, 10 + i); else b.g.children.filter(c => c.isGroup).forEach((wg, k) => wg.rotation.x = (k ? -1 : 1) * 1.25);
+    if (land < .98) b.flap(t, i * 1.3, 10 + i); else b.g.children.filter(c => c.isGroup).forEach((wg, k) => wg.rotation.x = (k ? 1 : -1) * 1.25);   // ailes repliées vers le haut, sur le dos (vers le bas, elles traversaient le toit)
   });
 });
 

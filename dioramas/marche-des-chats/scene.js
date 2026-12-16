@@ -215,11 +215,11 @@ const B2 = maison(world, { x: -1.325, z: -.9, w: 1.05, d: .7, h: .4, theta: .6, 
   dormers: [[0, { lit: true, open: t => life(t, 16.1, 16.4) * (1 - life(t, 29.2, 29.5)) }]], chimneys: [[-.35, -.1]] });
 const T = maison(world, { x: 0, z: -.9, w: 1.6, d: .95, h: .55, flat: true, wall: WALLS.creme, roof: ZINC, t0: 8.6, shutter: '#3f6b4e', floors: 3, cols: 5, pipe: false, lit: [[1, 1], [2, 3], [0, 4]],
   chimneys: [[-.68, -.33], [.3, -.36]],
-  skylights: [[-.45, -.3, { w: .1, d: .08, lit: true, open: t => Math.max(life(t, 16.3, 16.6) * (1 - life(t, 18.2, 18.5)), life(t, 27.1, 27.4) * (1 - life(t, 28.9, 29.2))) }]] });
+  skylights: [[-.45, -.3, { w: .1, d: .08, lit: true, open: t => Math.max(life(t, 16.3, 16.6) * (1 - life(t, 18.2, 18.5)), life(t, 27.1, 27.4) * (1 - life(t, 29.5, 29.8))) }]] });   // les chats y redescendent l'un après l'autre, jusqu'à 29,5
 const B3 = maison(world, { x: 1.225, z: -.9, w: .85, d: .75, h: .85, theta: .8, wall: WALLS.bleu, roof: SLATE, kind: 'slate', t0: 8.9, shutter: '#3d5f8c', floors: 3, lit: [[0, 2]], chimneys: [[.25, -.1, 'cowl'], [-.25, .05]],
   holes: { left: [[0, .64, .11, .13]] }, sideDeco: { left: () => [] } });
 const B4 = maison(world, { x: 2.1, z: -.9, w: .9, d: .7, h: .6, theta: .7, wall: WALLS.menthe, roof: TILE, kind: 'tile', t0: 9.2, shutter: '#a63a2e', floors: 2, lit: [[1, 1]], skip: ['left'],
-  skylights: [[-.1, .14, { open: t => Math.max(life(t, 17.4, 17.7) * (1 - life(t, 18.4, 18.7)), life(t, 27.3, 27.6) * (1 - life(t, 28.6, 28.9))) }]], chimneys: [[.3, -.06]] });
+  skylights: [[-.1, .14, { open: t => Math.max(life(t, 17.4, 17.7) * (1 - life(t, 18.4, 18.7)), life(t, 27.3, 27.6) * (1 - life(t, 29.1, 29.4))) }]], chimneys: [[.3, -.06]] });   // (le chat blanc de Manet rentre après le noir)
 const B5 = maison(world, { x: 3.05, z: -.9, w: 1.0, d: .7, h: .5, theta: .75, wall: WALLS.lilas, roof: SLATE, kind: 'slate', t0: 9.5, shutter: '#3f6b4e', lit: [[1, 0], [0, 1]], skip: ['left'], chimneys: [[-.2, -.05, 'cowl']], dormers: [[.25, { lit: true }]] });
 // rang de devant (façades vers nous) : la crèmerie, la boulangerie
 function shopFront(label, col, awnCols) {
@@ -461,13 +461,18 @@ function stall(x, z, { cols, len = .22, t0, goods }) {      // tréteaux + plate
   bake(g, { skip: keep });
   dropIn(g, t0, .5, .5, .03);
   // le store : charnière sur la traverse haute, s'étend vers +x
-  const aw = new THREE.Group(); aw.position.set(x - .06 * SC, YT + .15 * SC, z); aw.rotation.y = HALF; aw.scale.setScalar(SC); world.add(aw);
-  awning(aw, { y: 0, z: 0, w: len + .02, depth: .12, slope: .55, cols, open: t => life(t, 17.2 + (x + 1) * .35, 17.9 + (x + 1) * .35) * (1 - life(t, 28.0 + (x + 1) * .2, 28.6 + (x + 1) * .2)) });
+  // (charnière posée sur la traverse, pas dedans : la toile la traversait)
+  const aw = new THREE.Group(); aw.position.set(x - .06 * SC, YT + .15 * SC + .0024 * SC, z); aw.rotation.y = HALF; aw.scale.setScalar(SC); world.add(aw);
+  const awOpen = t => life(t, 17.2 + (x + 1) * .35, 17.9 + (x + 1) * .35) * (1 - life(t, 28.0 + (x + 1) * .2, 28.6 + (x + 1) * .2));
+  const piv = awning(aw, { y: 0, z: 0, w: len + .02, depth: .12, slope: .55, cols, open: awOpen });
+  // il s'abaisse d'en haut jusqu'à sa pente, sans le rebond de awning() : en dépassant sa pente, il plongeait dans
+  // la balance, les pelotes et les aiguilles (./diorama contacts)
+  onUpdate(t => { piv.rotation.x = -HALF + (HALF + .55) * easeOut(awOpen(t)); });
   onUpdate(t => { aw.visible = t >= t0; });
   return g;
 }
 const FISH = [-.45, -.74], YARN = [.02, -1.1], MOON = [.38, -.7];
-const seller = S => [S[0] - .13, S[1]], buyer = (S, dz = 0) => [S[0] + .14, S[1] + dz];
+const seller = S => [S[0] - .13, S[1]], buyer = (S, dz = 0) => [S[0] + .155, S[1] + dz];   // (à .14, le nez des clients entrait dans l'étal)
 let beam = null;
 stall(FISH[0], FISH[1], { cols: ['#2f5d8c', '#f1ece0'], t0: 12.2, goods: g => {   // le poissonnier : poissons d'argent sur papier glacé, balance à plateaux
   const ice = new THREE.Mesh(new THREE.BoxGeometry(.07, .004, .1), paperMat('#e8f0f4')); ice.position.set(.004, .053, -.04); g.add(ice);
@@ -628,8 +633,10 @@ const manLight = t => smooth(prog(t, 21.5, 21.6)) * (1 - smooth(prog(t, 24.6, 24
     leaves.forEach(({ h, sz }) => { h.visible = t > 10.2; h.rotation.y = sz < 0 ? -HALF - Math.PI * .92 * open : HALF + Math.PI * .92 * open; });
   });
   // le bourgeois en chemise de nuit et bonnet, bougeoir de laiton
-  const man = puppet({ body: '#efe9df', body2: '#e2dcd0', legs: '#efe9df', skin: '#eac7a6', hat: 'bonnet', hatColor: '#c23b2e', mustache: '#7a6a5c', hair: '#8a8078', dress: true, shirt: '#f6f2ea', buttons: '#c9c0b2', scale: 1.15 });
+  const man = puppet({ body: '#efe9df', body2: '#e2dcd0', legs: '#efe9df', skin: '#eac7a6', hat: 'bonnet', hatColor: '#c23b2e', mustache: '#7a6a5c', hair: '#8a8078', dress: true, shirt: '#f6f2ea', buttons: '#c9c0b2', scale: 1.1 });   // (1,15 : penché, il ne tenait pas dans sa fenêtre)
   world.add(man.g);
+  // on ne le voit qu'à mi-corps, derrière sa fenêtre : ses jambes dépassaient du mur sous l'appui et entraient dans la caisse de Neige
+  man.legs.forEach(l => { l.visible = false; l.traverse(o => { o.visible = false; }); });
   const candle = new THREE.Group(); candle.position.set(0, -.046, .004); man.arms[1].add(candle);
   const holderC = new THREE.Group(); candle.add(holderC);
   const dish = new THREE.Mesh(new THREE.CylinderGeometry(.012, .01, .003, 14), bradMat); holderC.add(dish);
@@ -640,16 +647,19 @@ const manLight = t => smooth(prog(t, 21.5, 21.6)) * (1 - smooth(prog(t, 24.6, 24
   onUpdate(t => {
     const vis = t > 21.55 && t < 24.45; man.g.visible = vis;
     const out = smooth(prog(t, 21.75, 22.25)) * (1 - smooth(prog(t, 24.05, 24.4)));
-    man.g.position.set(WIN.x + .045 - .055 * out, WIN.y - .052 * 1.15, WIN.z);
+    // accoudé à l'appui (1 cm plus haut), il se penche moins (3,5 cm au lieu de 5,5) : son buste passait sous l'appui,
+    // dans le mur, la caisse et Neige
+    man.g.position.set(WIN.x + .045 - .035 * out, WIN.y - .052 * 1.15 + .01, WIN.z);
     man.g.rotation.y = Math.PI;
     posePuppet(man, t, 'idle');
     const ts = step12(t);
     const raise = smooth(prog(t, 22.25, 22.5)) * (1 - smooth(prog(t, 23.0, 23.2)));
     const pat = smooth(prog(t, 23.15, 23.35)) * (1 - smooth(prog(t, 23.75, 23.9)));
     const yawn = smooth(prog(t, 23.85, 24.0)) * (1 - smooth(prog(t, 24.15, 24.3)));
-    man.body.rotation.z = -.32 * out - .35 * pat + .12 * yawn;
+    man.body.rotation.z = -.32 * out + .12 * yawn;     // pour la caresse, seul le bras descend (le buste plongeait dans Neige)
+    // (penché, son bras libre pendait jusque dans Neige : il le pose en avant sur l'appui)
     man.arms[1].rotation.z = .7 + 1.5 * raise + .18 * raise * osc(ts, 2.2) - .3 * pat;
-    man.arms[0].rotation.z = .15 + 1.0 * pat + .15 * pat * osc(ts, 9) + 2.4 * yawn;
+    man.arms[0].rotation.z = .15 + .6 * out + .6 * pat + .15 * pat * osc(ts, 9) + 2.4 * yawn;
     holderC.rotation.z = -(man.arms[1].rotation.z + man.body.rotation.z);       // la bougie reste droite
     flame.scale.set(1, 1 + .25 * osc(ts, 13), 1);
     halo.intensity = vis ? .22 * dayAmount(t) : 0;
@@ -665,22 +675,61 @@ const at = (x, z) => [x, YT, z];
 const atP = (P, dz = 0) => [P[0], YT, P[1] + dz];
 const slope = (H, x, z, off = .003) => [x, H.slopeY(z) + off, z];
 const ridge = (H, x) => [x, H.ridgeY, H.z];
-const PARA_L = [TX0 + .004, YT + .061, -.9];          // chaperon du parapet gauche
+// chaperon du parapet gauche, 7 cm en avant du faîtage de la maison jaune : à z = -0,9, l'arrière des chats posés là
+// entrait dans le bout de son toit, plus haut que le parapet (./diorama contacts)
+const PARA_L = [TX0 + .004, YT + .061, -.97];
 const IN_L = z => at(TX0 + .08, z);                   // le pied du parapet, côté zinc
 const HATCH = [T.skylights[0].at[0], T.skylights[0].at[2]];
 const K = (t, p) => [t, p];
 const cats = {};
+// en l'air (saut, escalade), catActor incline le chat le long de sa trajectoire : au départ et à l'arrivée d'un saut, son
+// arrière-train plongeait de 2 à 3 cm dans la caisse, le chaperon ou le faîtage d'où il part (./diorama contacts). On le
+// relève alors pour qu'aucun point ne passe sous son appui (le plan de ses pattes). Mêmes clés, mêmes vitesses que catActor.
+const _di = new THREE.Matrix4(), _dm = new THREE.Matrix4(), _dv = new THREE.Vector3();
+const JW = [];   // fenêtres des sauts du chat en cours de description (remplies par J, prises par catA)
+const J = (ta, tb, A, B, h, n) => { JW.push([ta - .12, tb + .12]); return jumpKeys(ta, tb, A, B, h, n); };
+// Sur les toits en pente, même chose avec la vraie surface des tuiles : en montant au faîtage ou en le longeant, un pied
+// arrière ou la queue entrait de 5 à 6 mm dans le pan (maisons rose, jaune, verte : celles où marchent les chats).
+const ROOFS = [B1, B2, B4];
+// (et le cadre des tabatières, 8 mm au-dessus des tuiles : les chats qui en sortent ou y rentrent s'y posent)
+const roofAt = (x, z) => {
+  let y = -Infinity;
+  for (const H of ROOFS) if (Math.abs(x - H.x) <= H.w / 2 + .004 && Math.abs(z - H.z) <= H.d / 2 + .01) {
+    y = Math.max(y, H.slopeY(z) + .004 + (Math.abs(z - H.z) < .02 ? H.ridgeY - H.slopeY(H.z) : 0));
+    for (const S of H.skylights) if (Math.abs(x - S.at[0]) < .045 && Math.abs(z - S.at[2]) < .04) y = Math.max(y, H.slopeY(z) + .0095);
+  }
+  // la trappe du toit de zinc : son cadre dépasse de 8 mm ; au-dessus, les chats se posent dessus (ils y entraient en
+  // s'enfonçant dans la trappe)
+  const S = T.skylights[0];
+  if (Math.abs(x - S.at[0]) < .056 && Math.abs(z - S.at[2]) < .046) y = Math.max(y, S.at[1] + .003);
+  return y;
+};
+function catA(w, c, keys, t0, o) {
+  const r = catActor(w, c, keys, t0, o), pos = track(keys, x => x), jw = JW.splice(0);
+  onUpdate(t => {
+    if (!r.g.visible || !r.g.parent) return;
+    const jump = jw.some(([a, b]) => t > a && t < b), q0 = pos(t);
+    r.g.updateMatrixWorld(true); _di.copy(r.g.parent.matrixWorld).invert();
+    let lift = 0;
+    r.g.traverse(m => { if (!m.isMesh) return; for (let x = m; x && x !== r.g; x = x.parent) if (!x.visible) return; const a = m.geometry.attributes.position; _dm.multiplyMatrices(_di, m.matrixWorld);
+      for (let i = 0; i < a.count; i++) { _dv.fromBufferAttribute(a, i).applyMatrix4(_dm); if (_dv.y > q0[1] + .04) continue;
+        if (jump) lift = Math.max(lift, q0[1] - .001 - _dv.y);
+        lift = Math.max(lift, roofAt(_dv.x, _dv.z) + .0008 - _dv.y); } });
+    if (lift > 0) r.g.position.y += lift;
+  });
+  return r;
+}
 // Neige : chatte blanche à collier rouge et grelot, la chatte de Monsieur Anselme
 const NB = [NEIGE_BOX[0], NY, NEIGE_BOX[1]];
-cats.neige = catActor(world, chat({ coat: '#f3efe6', dark: '#d9d4ca', belly: '#faf7f0', eye: '#7fb4d8', nose: '#e0a0a0', collar: '#c23b2e', tail: 's', earIn: '#f0b8b0', scale: .95 }), [
+cats.neige = catA(world, chat({ coat: '#f3efe6', dark: '#d9d4ca', belly: '#faf7f0', eye: '#7fb4d8', nose: '#e0a0a0', collar: '#c23b2e', tail: 's', earIn: '#f0b8b0', scale: .95 }), [
   K(0, NB), K(16.8, NB),
-  ...jumpKeys(16.8, 17.2, NB, at(.6, -.8), .035),
+  ...J(16.8, 17.2, NB, at(.6, -.8), .035),
   K(17.9, atP(buyer(MOON))), K(20.4, atP(buyer(MOON))), K(20.8, at(.6, -.86)),
-  ...jumpKeys(20.85, 21.15, at(.6, -.86), NB, .035),
+  ...J(20.85, 21.15, at(.6, -.86), NB, .035),
   K(25.2, NB),
-  ...jumpKeys(25.2, 25.55, NB, at(.58, -1.02), .035),
+  ...J(25.2, 25.55, NB, at(.58, -1.02), .035),
   K(26.2, at(.4, -1.05)), K(27.6, at(.4, -1.05)), K(28.1, at(.6, -.92)),
-  ...jumpKeys(28.15, 28.45, at(.6, -.92), NB, .035),
+  ...J(28.15, 28.45, at(.6, -.92), NB, .035),
 ], 13.6, {
   freeze: FZ, face: t => t < 17 || (t > 21.1 && t < 25.2) || t > 28.4 ? [-1, NEIGE_BOX[1] + .05] : t < 21 ? MOON : [0, -1.05],
   pose: (t, m) => (t < 16.2 || t > 28.6 ? 'sleep' : t < 16.6 && m === 'sit' ? 'loaf' : m === 'sit' && t > 19.9 && t < 20.3 ? 'paw' : null),
@@ -689,17 +738,22 @@ cats.neige = catActor(world, chat({ coat: '#f3efe6', dark: '#d9d4ca', belly: '#f
 // Neige rapporte son bocal entre les dents
 { const holder = new THREE.Group(); holder.position.set(.017, -.012, 0); cats.neige.head.add(holder); const jc = jarN.clone(); jc.scale.setScalar(1.05 / .95); holder.add(jc); onUpdate(t => { holder.visible = t > 20.3 && t < 21.05; }); }
 // le poissonnier : grand tigré roux
-cats.fish = catActor(world, chat({ coat: '#d9822b', marks: 'tabby', markCol: '#9e5219', belly: '#f0c48a', eye: '#a7c43a', tail: 'up', scale: 1.15 }), [
-  K(16.4, atP(HATCH)), K(16.8, atP(HATCH, .12)), K(17.4, atP(seller(FISH))), K(27.2, atP(seller(FISH))), K(27.9, atP(HATCH, .1)), K(28.3, atP(HATCH)),
-], 16.4, { freeze: FZ, gone: 28.25, face: () => [1, FISH[1]], idle: 'stand', pose: (t, m) => (m === 'stand' && ((t > 19.0 && t < 19.8) || (t > 20.7 && t < 21.5) || (t > 25.1 && t < 25.7)) ? 'paw' : null) });
+cats.fish = catA(world, chat({ coat: '#d9822b', marks: 'tabby', markCol: '#9e5219', belly: '#f0c48a', eye: '#a7c43a', tail: 'up', scale: 1.15 }), [
+  // (la lanterne pend juste au-dessus de la trappe : il en sort et y rentre 2,5 cm en avant, sa queue dressée la touchait ;
+  //  il se tient 2 cm plus loin de son étal, sa patte entrait dans le plateau ; il rentre le premier, les autres attendent ;
+  //  entre son étal et la trappe, il passe le long du parapet : tout droit, il traversait le cageot de poissons)
+  K(16.4, atP(HATCH, .025)), K(16.8, atP(HATCH, .12)), K(17.05, at(-.72, -1.06)), K(17.25, at(-.72, -.85)), K(17.4, [FISH[0] - .15, YT, FISH[1]]),
+  K(26.8, [FISH[0] - .15, YT, FISH[1]]), K(27.0, at(-.72, -.85)), K(27.2, at(-.72, -1.06)), K(27.5, atP(HATCH, .1)), K(27.85, atP(HATCH, .025)),
+], 16.4, { freeze: FZ, gone: 27.8, face: () => [1, FISH[1]], idle: 'stand', pose: (t, m) => (m === 'stand' && ((t > 19.0 && t < 19.8) || (t > 20.7 && t < 21.5) || (t > 25.1 && t < 25.7)) ? 'paw' : null) });
 // la mercière : chatte écaille de tortue
-cats.yarn = catActor(world, chat({ coat: '#f2ece0', marks: 'calico', markCol: '#d98a3a', markCol2: '#2a2426', eye: '#d6a64a', tail: 'question', scale: 1.0 }), [
-  K(16.8, atP(HATCH)), K(17.2, atP(HATCH, .08)), K(17.9, atP(seller(YARN))), K(27.5, atP(seller(YARN))), K(28.2, atP(HATCH, .06)), K(28.5, atP(HATCH)),
-], 16.8, { freeze: FZ, gone: 28.45, face: () => [1, YARN[1]], pose: (t, m) => (m === 'sit' && t > 18.2 && t < 27.4 ? 'play' : null) });
+cats.yarn = catA(world, chat({ coat: '#f2ece0', marks: 'calico', markCol: '#d98a3a', markCol2: '#2a2426', eye: '#d6a64a', tail: 'question', scale: 1.0 }), [
+  K(16.8, atP(HATCH, .045)), K(17.2, atP(HATCH, .09)), K(17.9, atP(seller(YARN))), K(27.3, atP(seller(YARN))), K(27.8, at(-.3, -1.1)), K(28.15, at(-.3, -1.1)), K(28.25, atP(HATCH, .1)), K(28.35, atP(HATCH)),
+], 16.8, { freeze: FZ, gone: 28.3, face: () => [1, YARN[1]], pose: (t, m) => (m === 'sit' && t > 18.2 && t < 27.4 ? 'play' : null) });
 // la marchande de lune : siamoise
-cats.moon = catActor(world, chat({ coat: '#ece2cc', marks: 'points', markCol: '#4e3a2e', belly: '#f4ecdc', eye: '#5a9ad6', tail: 's', scale: .98 }), [
-  K(17.2, atP(HATCH)), K(17.5, atP(HATCH, .1)), K(18.3, at(.2, -.92)), K(18.6, atP(seller(MOON))), K(27.7, atP(seller(MOON))), K(28.4, at(-.2, -1.15)), K(28.8, atP(HATCH)),
-], 17.2, { freeze: FZ, gone: 28.75, face: () => [1, MOON[1]], pose: (t, m) => (m === 'sit' && t > 19.85 && t < 20.35 ? 'paw' : null) });
+cats.moon = catA(world, chat({ coat: '#ece2cc', marks: 'points', markCol: '#4e3a2e', belly: '#f4ecdc', eye: '#5a9ad6', tail: 's', scale: .98 }), [
+  // (elle contourne l'étal de la mercière par devant au lieu de passer à travers son tréteau)
+  K(17.2, atP(HATCH)), K(17.5, atP(HATCH, .1)), K(17.95, at(-.12, -.86)), K(18.3, at(.2, -.92)), K(18.6, atP(seller(MOON))), K(27.6, atP(seller(MOON))), K(28.0, at(-.12, -.86)), K(28.35, at(-.15, -1.18)), K(28.65, at(-.15, -1.18)), K(28.95, atP(HATCH)),
+], 17.2, { freeze: FZ, gone: 28.9, face: () => [1, MOON[1]], pose: (t, m) => (m === 'sit' && t > 19.85 && t < 20.35 ? 'paw' : null) });
 // la phalène, autour de la lanterne du milieu
 const MOTH_L = lanterns[3].P;
 const moth = new THREE.Group();
@@ -713,21 +767,21 @@ const moth = new THREE.Group();
   onUpdate(t => {
     const p = life(t, 18.6, 19.0) * (1 - life(t, 28.0, 28.3)); moth.visible = p > 0;
     const a = cyc(t, 33) * Math.PI * 2, ts = step12(t);
-    moth.position.set(MOTH_L[0] + Math.cos(a) * .06, MOTH_L[1] - .05 + .02 * osc(t, 9) - .25 * (1 - p), MOTH_L[2] + Math.sin(a) * .05);
+    moth.position.set(MOTH_L[0] + Math.cos(a) * .06, MOTH_L[1] - .05 + .02 * osc(t, 9) + .25 * (1 - p), MOTH_L[2] + Math.sin(a) * .05);   // elle descend du ciel (en montant, elle sortait du zinc)
     moth.rotation.y = -a - HALF;
     wings.forEach(({ w, sz }) => { w.rotation.x = HALF + sz * .7 * osc(ts, 30); });
   });
 }
 // le chaton roux : il chasse la phalène, joue avec la pelote
 const KIT = at(.06, -.55);
-cats.kitten = catActor(world, chat({ coat: '#e49a4a', marks: 'tabby', markCol: '#b8662a', belly: '#f6d6a6', eye: '#9cc44a', tail: 'up', scale: .66 }), [
+cats.kitten = catA(world, chat({ coat: '#e49a4a', marks: 'tabby', markCol: '#b8662a', belly: '#f6d6a6', eye: '#9cc44a', tail: 'up', scale: .66 }), [
   K(17.5, atP(HATCH)), K(17.9, atP(HATCH, .1)), K(18.7, at(-.05, -.75)), K(19.1, KIT),
-  ...jumpKeys(19.4, 19.75, KIT, at(.12, -.5), .09),
+  ...J(19.4, 19.75, KIT, at(.12, -.5), .09),
   K(20.2, at(.12, -.5)), K(20.7, at(.06, -.56)), K(21.4, at(.08, -.62)),
   K(25.2, at(.08, -.62)), K(25.45, at(.05, -.54)),
-  ...jumpKeys(25.5, 25.85, at(.05, -.54), at(.12, -.49), .1),
-  K(26.4, at(.2, -.5)), K(27.6, at(.2, -.5)), K(28.6, atP(HATCH, .08)), K(28.9, atP(HATCH)),
-], 17.5, { freeze: FZ, gone: 28.85, face: t => (t > 26 && t < 27.6 ? [.3, -.47] : [MOTH_L[0], MOTH_L[2]]), pose: (t, m) => (m === 'sit' && ((t > 20.2 && t < 20.7) || (t > 26.4 && t < 27.5)) ? 'paw' : null) });
+  ...J(25.5, 25.85, at(.05, -.54), at(.12, -.49), .1),
+  K(26.4, at(.2, -.5)), K(27.6, at(.2, -.5)), K(28.2, at(-.05, -.85)), K(28.4, at(-.05, -.85)), K(28.9, at(-.2, -1.0)), K(29.25, atP(HATCH, .06)), K(29.45, atP(HATCH)),
+], 17.5, { freeze: FZ, gone: 29.4, face: t => (t > 26 && t < 27.6 ? [.3, -.47] : [MOTH_L[0], MOTH_L[2]]), pose: (t, m) => (m === 'sit' && ((t > 20.2 && t < 20.7) || (t > 26.4 && t < 27.5)) ? 'paw' : null) });
 // la pelote rouge du chaton, et le fil qui la relie au panier de la mercière
 {
   const ball = new THREE.Group(); world.add(ball);
@@ -742,19 +796,21 @@ cats.kitten = catActor(world, chat({ coat: '#e49a4a', marks: 'tabby', markCol: '
   onUpdate(t => { thread.visible = t > 13.2; });
 }
 // le violoneux : chat smoking qui monte par la gouttière et joue sur sa caisse
+// (il grimpe à 3,4 cm de l'axe de la gouttière : à 2 cm, sa tête et ses pattes avant entraient dans le tuyau)
 const PIPE_FOOT = [PIPE[0] - .004, G + .002, PIPE[1] + .04], PIPE_TOP = [PIPE[0], YT + .066, PIPE[1] - .03];
-cats.fiddle = catActor(world, chat({ coat: '#1f1d22', dark: '#141317', marks: 'tuxedo', paw: '#f2eee6', muzzle: '#f2eee6', belly: '#2a272e', eye: '#d8c23a', tail: 'question', scale: 1.0 }), [
+JW.push([16.85, 17.35], [28.95, 29.4]);   // le pied de la gouttière : en se dressant pour grimper, son dos plongeait dans le sol
+cats.fiddle = catA(world, chat({ coat: '#1f1d22', dark: '#141317', marks: 'tuxedo', paw: '#f2eee6', muzzle: '#f2eee6', belly: '#2a272e', eye: '#d8c23a', tail: 'question', scale: 1.0 }), [
   K(0, [LAMP[0] + .08, G + .002, LAMP[1] + .06]), K(16.3, [LAMP[0] + .08, G + .002, LAMP[1] + .06]),
-  K(17.0, PIPE_FOOT), K(17.15, [PIPE[0], G + .04, PIPE[1] + .02]),
-  K(18.1, [PIPE[0], YT + .02, PIPE[1] + .02]), K(18.25, PIPE_TOP),
-  ...jumpKeys(18.3, 18.55, PIPE_TOP, at(PIPE[0] - .08, -.52), .025),
+  K(17.0, PIPE_FOOT), K(17.15, [PIPE[0], G + .04, PIPE[1] + .034]),
+  K(18.1, [PIPE[0], YT + .02, PIPE[1] + .034]), K(18.25, PIPE_TOP),
+  ...J(18.3, 18.55, PIPE_TOP, at(PIPE[0] - .08, -.52), .025),
   K(19.2, at(FB[0] + .12, FB[2] + .02)),
-  ...jumpKeys(19.25, 19.5, at(FB[0] + .12, FB[2] + .02), FB, .035),
+  ...J(19.25, 19.5, at(FB[0] + .12, FB[2] + .02), FB, .035),
   K(27.0, FB),
-  ...jumpKeys(27.0, 27.25, FB, at(FB[0] + .12, FB[2] + .02), .035),
+  ...J(27.0, 27.25, FB, at(FB[0] + .12, FB[2] + .02), .035),
   K(27.9, at(PIPE[0] - .08, -.52)),
-  ...jumpKeys(27.95, 28.15, at(PIPE[0] - .08, -.52), PIPE_TOP, .03),
-  K(28.3, [PIPE[0], YT + .02, PIPE[1] + .02]), K(29.1, [PIPE[0], G + .04, PIPE[1] + .02]), K(29.25, PIPE_FOOT), K(29.7, [LAMP[0] + .22, G + .002, LAMP[1] + .1]),
+  ...J(27.95, 28.15, at(PIPE[0] - .08, -.52), PIPE_TOP, .03),
+  K(28.3, [PIPE[0], YT + .02, PIPE[1] + .034]), K(29.1, [PIPE[0], G + .04, PIPE[1] + .034]), K(29.25, PIPE_FOOT), K(29.7, [LAMP[0] + .22, G + .002, LAMP[1] + .1]),
 ], 14.6, {
   freeze: FZ, face: t => (t > 17.1 && t < 18.2) || (t > 28.2 && t < 29.15) ? [PIPE[0], PIPE[1] - .5] : t < 17 || t > 29.2 ? [LAMP[0] + 1, LAMP[1] + .5] : [1, -.6],
   pose: (t, m) => (m === 'sit' && t > 19.6 && t < 26.95 ? 'play' : null),
@@ -791,27 +847,34 @@ cats.fiddle = catActor(world, chat({ coat: '#1f1d22', dark: '#141317', marks: 't
 }
 // Minuit : le chat noir de Manet (queue en point d'interrogation), sorti par la lucarne de la maison jaune
 const D2 = B2.dormers[0];
-const M_UP = [D2.sill[0] + .1, B2.slopeY(D2.sill[2] - .03) + .003, D2.sill[2] - .03];
+// devant la lucarne avant d'y entrer : de M_UP droit à l'appui, l'arrière-train passait dans la joue droite de la lucarne
+const D2W = [D2.sill[0] + .07, B2.slopeY(D2.sill[2]) + .012, D2.sill[2]];
+const M_UP = [D2.sill[0] + .1, B2.slopeY(D2.sill[2] - .03) + .012, D2.sill[2] - .03];   // (+ .012 comme les autres pas sur les pentes : à .003, les pattes entraient dans les tuiles)
 const R2 = ridge(B2, TX0 - .1);
-cats.minuit = catActor(world, chat({ coat: '#1c1b21', dark: '#121116', belly: '#26242c', eye: '#d9c43a', tail: 'question', scale: 1.0 }), [
+cats.minuit = catA(world, chat({ coat: '#1c1b21', dark: '#121116', belly: '#26242c', eye: '#d9c43a', tail: 'question', scale: 1.0 }), [
   K(16.3, D2.sill), K(16.6, [D2.sill[0] + .06, D2.sill[1], D2.sill[2]]), K(16.8, M_UP), K(17.5, slope(B2, M_UP[0], -.86, .012)), K(18.0, R2),
-  ...jumpKeys(18.05, 18.3, R2, PARA_L, .02), ...jumpKeys(18.35, 18.55, PARA_L, IN_L(-.92), .02),
-  K(19.3, atP(buyer(YARN))), K(21.3, atP(buyer(YARN), .01)), K(25.3, atP(buyer(YARN), .01)), K(26.0, at(-.02, -.68)),
-  K(27.2, at(-.02, -.68)), K(27.9, IN_L(-.92)),
-  ...jumpKeys(27.95, 28.15, IN_L(-.92), PARA_L, .02), ...jumpKeys(28.2, 28.4, PARA_L, R2, .02),
-  K(28.7, slope(B2, M_UP[0], -.86, .012)), K(29.1, M_UP), K(29.3, D2.sill),
-], 16.3, { freeze: FZ, gone: 29.3, face: t => t < 21.5 ? [-1, YARN[1]] : [FB[0], FB[2]], pose: (t, m) => (m === 'sit' && t > 19.5 && t < 20.1 ? 'paw' : null) });
+  ...J(18.05, 18.3, R2, PARA_L, .02), ...J(18.35, 18.55, PARA_L, IN_L(-.92), .02),
+  // (aller : il contourne le panier, le cageot de poissons au pied de l'étal, et l'étal de la mercière par devant (dessous,
+  //  sa tête touchait le plateau) ; retour : par derrière l'étal et le long du parapet,
+  //  il passait en diagonale à travers l'étal du poissonnier)
+  K(18.75, at(-.7, -1.06)), K(18.95, at(-.4, -1.08)), K(19.1, at(-.2, -1.02)), K(19.2, at(-.15, -.88)), K(19.35, at(.2, -.88)), K(19.45, atP(buyer(YARN))), K(21.3, atP(buyer(YARN), .01)), K(25.3, atP(buyer(YARN), .01)), K(26.0, at(-.02, -.68)),
+  K(27.2, at(-.02, -.68)), K(27.4, at(-.3, -.68)), K(27.55, at(-.3, -.52)), K(27.8, at(-.68, -.55)), K(28.05, IN_L(-1.07)),
+  ...J(28.1, 28.3, IN_L(-1.07), PARA_L, .02), ...J(28.35, 28.55, PARA_L, R2, .02),
+  K(28.8, slope(B2, M_UP[0], -.86, .012)), K(29.15, M_UP), K(29.25, D2W), K(29.35, D2.sill),
+], 16.3, { freeze: FZ, gone: 29.35, face: t => t < 21.5 ? [-1, YARN[1]] : [FB[0], FB[2]], pose: (t, m) => (m === 'sit' && t > 19.5 && t < 20.1 ? 'paw' : null) });
 // Gris : chat gris qui traverse la ruelle sur la corde à linge, achète un poisson et le rapporte
-const lineKeys = []; for (let k = 0; k <= 10; k++) lineKeys.push(K(16.9 + k * .2, lineAt(k / 10).map((v, i) => i === 1 ? v + .0008 : v)));
-const G_EAVE = [LB[0], B2.slopeY(B2.front - .025) + .004, B2.front - .025];
-cats.gris = catActor(world, chat({ coat: '#8d8e98', dark: '#6e6f79', marks: 'tabby', markCol: '#6a6b74', belly: '#b6b7c0', eye: '#d4b43a', tail: 'up', scale: 1.0 }), [
-  K(16.4, LA), ...lineKeys,
-  ...jumpKeys(18.95, 19.15, LB, G_EAVE, .035),
+// (sur la corde, il s'arrête à 8 cm des murs : aux crochets mêmes, son arrière-train ou sa tête entrait dans la façade)
+const LU0 = .045, LU1 = .955, LA2 = lineAt(LU0).map((v, i) => i === 1 ? v + .0008 : v), LB2 = lineAt(LU1).map((v, i) => i === 1 ? v + .0008 : v);
+const lineKeys = []; for (let k = 0; k <= 10; k++) lineKeys.push(K(16.9 + k * .2, lineAt(LU0 + (LU1 - LU0) * k / 10).map((v, i) => i === 1 ? v + .0008 : v)));
+const G_EAVE = [LB[0], B2.slopeY(B2.front - .025) + .012, B2.front - .025];
+cats.gris = catA(world, chat({ coat: '#8d8e98', dark: '#6e6f79', marks: 'tabby', markCol: '#6a6b74', belly: '#b6b7c0', eye: '#d4b43a', tail: 'up', scale: 1.0 }), [
+  K(16.4, LA2), ...lineKeys,
+  ...J(18.95, 19.15, LB2, G_EAVE, .035),
   K(19.5, slope(B2, LB[0], -.86, .012)), K(19.8, ridge(B2, LB[0] + .25)), K(20.0, R2),
-  ...jumpKeys(20.05, 20.25, R2, PARA_L, .02), ...jumpKeys(20.3, 20.5, PARA_L, IN_L(-.86), .02),
-  K(20.75, atP(buyer(FISH))), K(25.7, atP(buyer(FISH))), K(26.3, IN_L(-.86)),
-  ...jumpKeys(26.35, 26.55, IN_L(-.86), PARA_L, .02), ...jumpKeys(26.6, 26.8, PARA_L, R2, .02),
-  K(27.3, ridge(B2, M_UP[0] + .02)), K(27.8, slope(B2, M_UP[0] - .02, -.78, .012)), K(28.2, M_UP), K(28.4, D2.sill),
+  ...J(20.05, 20.25, R2, PARA_L, .02), ...J(20.3, 20.5, PARA_L, IN_L(-.9), .02),
+  K(20.75, atP(buyer(FISH))), K(25.7, atP(buyer(FISH))), K(25.95, at(-.3, -1.07)), K(26.2, at(-.7, -1.07)), K(26.35, IN_L(-1.07)),   // (par derrière l'étal, pas au travers ; et loin du panier)
+  ...J(26.4, 26.6, IN_L(-1.07), PARA_L, .02), ...J(26.65, 26.85, PARA_L, R2, .02),
+  K(27.3, ridge(B2, M_UP[0] + .02)), K(27.8, slope(B2, M_UP[0] - .02, -.78, .012)), K(28.2, M_UP), K(28.3, D2W), K(28.4, D2.sill),
 ], 16.4, { freeze: FZ, gone: 28.4, face: t => [-2, FISH[1]], idle: 'stand' });
 { // le poisson dans la gueule
   const f = new THREE.Group(); f.position.set(.018, -.008, 0); cats.gris.head.add(f);
@@ -824,39 +887,42 @@ cats.gris = catActor(world, chat({ coat: '#8d8e98', dark: '#6e6f79', marks: 'tab
 }
 // la Pie : blanche tachée de gris, sortie par la tabatière de la maison rose
 const S1 = B1.skylights[0].at;
-const R1 = ridge(B1, B1.x + B1.w / 2 - .05), R2b = ridge(B2, B2.x - B2.w / 2 + .06);
-cats.pie = catActor(world, chat({ coat: '#f1ede4', marks: 'patch', markCol: '#5e5f6a', eye: '#c9a63a', tail: 's', scale: .95 }), [
+// (R2b : 11 cm du bout de la maison jaune ; à 6 cm, la Pie y atterrissait l'arrière-train dans le pignon de la maison rose)
+const R1 = ridge(B1, B1.x + B1.w / 2 - .05), R2b = ridge(B2, B2.x - B2.w / 2 + .11);
+cats.pie = catA(world, chat({ coat: '#f1ede4', marks: 'patch', markCol: '#5e5f6a', eye: '#c9a63a', tail: 's', scale: .95 }), [
   K(17.0, S1), K(17.6, slope(B1, S1[0] + .07, -.84, .012)), K(17.9, ridge(B1, S1[0] + .1)), K(18.4, R1),
-  ...jumpKeys(18.45, 18.7, R1, R2b, .03),
+  ...J(18.45, 18.7, R1, R2b, .03),
   K(19.6, R2),
-  ...jumpKeys(19.65, 19.85, R2, PARA_L, .02), ...jumpKeys(19.9, 20.1, PARA_L, IN_L(-1.0), .02),
-  K(20.7, atP(buyer(FISH), .13)), K(26.9, atP(buyer(FISH), .13)), K(27.5, IN_L(-1.0)),
-  ...jumpKeys(27.55, 27.75, IN_L(-1.0), PARA_L, .02), ...jumpKeys(27.8, 28.0, PARA_L, R2, .02),
-  K(28.5, R2b), ...jumpKeys(28.55, 28.8, R2b, R1, .045),
+  ...J(19.65, 19.85, R2, PARA_L, .02), ...J(19.9, 20.1, PARA_L, IN_L(-1.0), .02),
+  K(20.4, at(-.72, -.52)), K(20.7, at(-.3, -.5)), K(20.85, atP(buyer(FISH), .13)), K(26.9, atP(buyer(FISH), .13)), K(27.05, at(-.3, -.52)), K(27.3, at(-.68, -.55)), K(27.55, IN_L(-1.07)),   // (par derrière l'étal, à l'aller comme au retour)
+  ...J(27.6, 27.8, IN_L(-1.07), PARA_L, .02), ...J(27.85, 28.05, PARA_L, R2, .02),
+  K(28.5, R2b), ...J(28.55, 28.8, R2b, R1, .045),
   K(29.0, ridge(B1, S1[0] + .1)), K(29.2, slope(B1, S1[0] + .07, -.84, .012)), K(29.45, S1),
 ], 17.0, { freeze: FZ, gone: 29.45, face: () => [-1, FISH[1]], idle: 'stand' });
 // le rendez-vous de Manet : un chat noir et un chat blanc nez à nez sur le faîtage de la maison verte
 const S4 = B4.skylights[0].at;
-cats.manetN = catActor(world, chat({ coat: '#1c1b21', dark: '#121116', eye: '#d9c43a', tail: 'question', scale: .9 }), [
+cats.manetN = catA(world, chat({ coat: '#1c1b21', dark: '#121116', eye: '#d9c43a', tail: 'question', scale: .9 }), [
   K(17.5, S4), K(18.0, slope(B4, S4[0] - .03, -.84, .012)), K(18.3, ridge(B4, S4[0] - .06)), K(27.4, ridge(B4, S4[0] - .06)), K(27.8, slope(B4, S4[0] - .03, -.84, .012)), K(28.2, S4),
 ], 17.5, { gone: 28.2, face: () => [3, B4.z], freeze: FZ });
-cats.manetB = catActor(world, chat({ coat: '#f4f0e8', dark: '#dcd6cc', eye: '#7fc0a0', tail: 's', scale: .9 }), [
-  K(17.9, S4), K(18.4, slope(B4, S4[0] + .05, -.82, .012)), K(18.8, ridge(B4, S4[0] + .2)), K(27.6, ridge(B4, S4[0] + .2)), K(28.0, slope(B4, S4[0] + .05, -.82, .012)), K(28.45, S4),
-], 17.9, { gone: 28.45, face: () => [1, B4.z], freeze: FZ, idle: 'sit' });
+cats.manetB = catA(world, chat({ coat: '#f4f0e8', dark: '#dcd6cc', eye: '#7fc0a0', tail: 's', scale: .9 }), [
+  K(17.9, S4), K(18.4, slope(B4, S4[0] + .05, -.82, .012)), K(18.8, ridge(B4, S4[0] + .2)), K(27.6, ridge(B4, S4[0] + .2)), K(28.25, slope(B4, S4[0] + .05, -.82, .012)), K(28.75, S4),   // (après le noir : ils se croisaient dans la tabatière)
+], 17.9, { gone: 28.75, face: () => [1, B4.z], freeze: FZ, idle: 'sit' });
 // le gros matou endormi contre la souche tiède de la maison crème (il ne se réveille pas)
-cats.matou = catActor(world, chat({ coat: '#9a8a76', marks: 'tabby', markCol: '#5e5244', eye: '#b8a43a', tail: 'low', scale: 1.05 }), [
+cats.matou = catA(world, chat({ coat: '#9a8a76', marks: 'tabby', markCol: '#5e5244', eye: '#b8a43a', tail: 'low', scale: 1.05 }), [
   K(0, [F1.chimneys[0].x - .1, F1.ridgeY - .002, F1.z]),
 ], 12.8, { idle: 'sleep', face: () => [10, F1.z], swish: .3 });
 // les pigeons en origami : endormis sur le faîtage de la boulangerie, la cloche les fait s'envoler autour du clocher
 for (let i = 0; i < 3; i++) {
   const b = origamiBird(i === 1 ? '#c9cbd6' : '#e4e2ea', .7); world.add(b.g);
-  const perch = [F3.x - .3 + i * .12, F3.ridgeY + .004, F3.z], n = i === 1 ? -3 : 3 + i, r = .55 + i * .14, y0 = 1.75 + i * .12;
+  // (perchés à + .026 du faîtage : plus bas, leurs ailes repliées et leur queue entraient dans les tuiles)
+  const perch = [F3.x - .3 + i * .12, F3.ridgeY + .026, F3.z], n = i === 1 ? -3 : 3 + i, r = .55 + i * .14, y0 = 1.75 + i * .12;
   onUpdate(t => {
     const p = life(t, 12.4 + i * .15, 12.9 + i * .15), f = smooth(prog(t, 16.05 + i * .1, 17.2 + i * .1));
     b.g.visible = p > 0;
     const a = cyc(t, n) * Math.PI * 2 + i * 2.1;
     const fly = [TW.x + Math.cos(a) * r, y0 + .05 * osc(t, 1.5, i), TW.z + Math.sin(a) * r];
-    b.g.position.set(lerp(perch[0], fly[0], f), lerp(perch[1], fly[1], f), lerp(perch[2], fly[2], f));
+    // (au décollage il bondit d'abord : en ouvrant les ailes sur place, leurs pointes entraient dans les tuiles)
+    b.g.position.set(lerp(perch[0], fly[0], f), lerp(perch[1], fly[1], f) + .07 * clamp((t - 16.05 - i * .1) / .06) * (1 - f), lerp(perch[2], fly[2], f));
     b.g.rotation.set(0, f > .02 ? -a - Math.sign(n) * HALF : Math.PI, f > .02 ? -Math.sign(n) * .25 : 0);
     if (f > 0) b.flap(t, i * 1.3, 8 + i); else b.flap(0, 0, 0);
     b.g.scale.y = Math.max(.01, spring(p)) * (f > 0 ? 1 : .8);

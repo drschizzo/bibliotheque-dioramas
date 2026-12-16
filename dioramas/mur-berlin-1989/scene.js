@@ -170,7 +170,30 @@ function hex(c) { return '#' + c.getHexString(); }
 const mixHex = (a, b, k) => hex(new THREE.Color(a).lerp(new THREE.Color(b), k));
 
 // ================================================================ le sol : parc du Tiergarten, collé sur la page
-groundPiece({ pts: symBlob(4.75, 3.25), color: '#4d5c3f', second: { pts: blob(-.1, .2, 4.05, 2.7, 140, .6, 3.1), color: '#64744d' } });
+const SECOND = blob(-.1, .2, 4.05, 2.7, 140, .6, 3.1);         // la seconde couche (dessus à G) ; hors d'elle, la page n'est qu'à G − 0,008
+groundPiece({ pts: symBlob(4.75, 3.25), color: '#4d5c3f', second: { pts: SECOND, color: '#64744d' } });
+const BAND_Y = G - .008;
+function inPoly(x, z, pts) {
+  let inside = false;
+  for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) { const [xi, zi] = pts[i], [xj, zj] = pts[j]; if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) inside = !inside; }
+  return inside;
+}
+function edgeDist(x, z, pts) {                     // distance au bord de la seconde couche
+  let d = 1e9;
+  for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+    const [ax, az] = pts[j], [bx, bz] = pts[i], ex = bx - ax, ez = bz - az, u = clamp(((x - ax) * ex + (z - az) * ez) / (ex * ex + ez * ez));
+    d = Math.min(d, Math.hypot(x - ax - u * ex, z - az - u * ez));
+  }
+  return d;
+}
+// une pièce posée avec groundAt dans la bande du bord flotterait de 8 mm : on la descend sur la page ; à cheval sur le
+// bord de la couche, elle flotterait d'un côté : on la retire (sans toucher au tirage)
+function settle(g, r) {
+  if (!g) return;
+  const o = g.g || g, x = o.position.x, z = o.position.z;
+  if (Math.abs(o.position.y - G) > 1e-4 || (inPoly(x, z, SECOND) && edgeDist(x, z, SECOND) > r)) return;
+  if (edgeDist(x, z, SECOND) > r) o.position.y = BAND_Y; else o.removeFromParent();
+}
 
 // ---------------------------------------------------------------- tracé du Mur
 const WH = .2, WD = .24, XA = 2.7, ZW = .42;                    // hauteur, épaisseur (≈ 3 m), demi-longueur de l'arc
@@ -437,7 +460,8 @@ for (const s of [-1, 1]) {
 }
 // Unter den Linden : immeubles qui se plient derrière la porte
 [[-2.1, -2.85, .5], [-2.9, -3.0, .42], [2.1, -2.85, .5], [2.95, -2.95, .44], [-1.25, -3.1, .36], [1.3, -3.1, .38]].forEach(([x, z, w], i) => {
-  foldHouse({ x, z, w, d: .3, h: .3 + (i % 3) * .06, rh: .05, wall: pick(['#a89c88', '#9e9484', '#b4a993', '#8f8a80']), roof: '#5d5652', rot: R(-.05, .05), t0: 10.3 + i * .12, round: false, shingles: false, chimney: i % 2 === 0 });
+  const hs = foldHouse({ x, z, w, d: .3, h: .3 + (i % 3) * .06, rh: .05, wall: pick(['#a89c88', '#9e9484', '#b4a993', '#8f8a80']), roof: '#5d5652', rot: R(-.05, .05), t0: 10.3 + i * .12, round: false, shingles: false, chimney: i % 2 === 0 });
+  if (i === 1) hs.g.removeFromParent();   // posé en travers de la Spree (ses vaguelettes le traversaient) : on le retire
 });
 
 // ================================================================ le Reichstag (côté Ouest, sans coupole en 1989)
@@ -599,16 +623,17 @@ for (const tb of trabis) {
 
 // ================================================================ arbres : Tiergarten en novembre, tilleuls d'Unter den Linden
 const AUTUMN = [['#b8862f', '#a0612a'], ['#c9a043', '#9f7a30'], ['#8a6a35', '#6f5530'], ['#a2702e', '#c48c3a'], ['#6f7a3c', '#8a8a42']];
-scatter(80, [-4.5, 4.5, -.2, 3.1], (x, z) => popTree(x, z, R() < .18 ? 'pine' : 'round', 12.0 + (Math.abs(x) / 4.5) * 1.2 + R(0, .3), { h: R(.3, .5), colors: R() < .18 ? undefined : pick(AUTUMN) }), {
+const parkTrees = scatter(80, [-4.5, 4.5, -.2, 3.1], (x, z) => popTree(x, z, R() < .18 ? 'pine' : 'round', 12.0 + (Math.abs(x) / 4.5) * 1.2 + R(0, .3), { h: R(.3, .5), colors: R() < .18 ? undefined : pick(AUTUMN) }), {
   minDist: .42, accept: (x, z) => (x / 4.5) ** 2 + (z / 3.05) ** 2 < 1 && !(Math.abs(x) < 2.05 && z < 1.85) && !(x > 1.6 && x < 3.4 && z < 1.45) && road.dist(x, z) > .2 && z > zc(x) + .35, pad: .05,
 });
-for (const s of [-1, 1]) for (let k = 0; k < 3; k++) popTree(s * .56, -2.25 - k * .32, 'round', 11.2 + k * .1, { h: .3, colors: ['#9c8a3c', '#b39a42'] });
-scatter(40, [-4.4, 4.4, -2.9, -.6], (x, z) => popTree(x, z, 'round', 11.6 + R(0, .5), { h: R(.26, .4), colors: pick(AUTUMN) }), {
+const tilleuls = []; for (const s of [-1, 1]) for (let k = 0; k < 3; k++) tilleuls.push(popTree(s * .56, -2.25 - k * .32, 'round', 11.2 + k * .1, { h: .3, colors: ['#9c8a3c', '#b39a42'] }));
+const eastTrees = scatter(40, [-4.4, 4.4, -2.9, -.6], (x, z) => popTree(x, z, 'round', 11.6 + R(0, .5), { h: R(.26, .4), colors: pick(AUTUMN) }), {
   minDist: .4, accept: (x, z) => Math.abs(x) > 3.05 && (x / 4.5) ** 2 + (z / 3.05) ** 2 < 1 && spree.dist(x, z) > .15 && !nearWall(x, z, .1), pad: .05,
 });
-scatter(160, [-4.5, 4.5, -2.9, 3.1], (x, z) => grassTuft(x, z, 12.2 + R(0, .9), { color: pick(['#6d7a3e', '#7f8443', '#8c7d3e', '#5f6c38']), h: R(.03, .06), w: R(.04, .07) }), {
+const tufts = scatter(160, [-4.5, 4.5, -2.9, 3.1], (x, z) => grassTuft(x, z, 12.2 + R(0, .9), { color: pick(['#6d7a3e', '#7f8443', '#8c7d3e', '#5f6c38']), h: R(.03, .06), w: R(.04, .07) }), {
   minDist: .2, accept: (x, z) => (x / 4.5) ** 2 + (z / 3.05) ** 2 < 1 && road.dist(x, z) > .05 && !nearWall(x, z, .04) && !(z < SAND_Z1 + .05 && z > -2.1 && Math.abs(x) < 3) && spree.dist(x, z) > .05 && !(Math.abs(x) < 1.9 && z > 0 && z < 1.3), pad: .02,
 });
+[...parkTrees, ...tilleuls, ...eastTrees].forEach(g => settle(g, .02)); tufts.forEach(g => settle(g, .045));
 // feuilles mortes et éclats sur l'avenue
 litter(45, [-2.0, 2.0, .05, 2.0], 12.4, { colors: ['#b8862f', '#a0612a', '#c9a043', '#8a6a35', '#d8b65a'], size: [.008, .018], accept: (x, z) => !nearWall(x, z) && road.dist(x, z) > .02 });
 
@@ -632,10 +657,42 @@ const TOPY = G + WH + .0116;
 function wallLift(x, z) {
   if (Math.abs(x) > XA - .03) return 0;
   const d = Math.abs(z - zc(x));
-  return smooth(clamp((WD / 2 + .05 - d) / .06));
+  return smooth(clamp((WD / 2 + .065 - d) / .05));   // déjà sur le dessus avant que le corps ne passe l'arête de la face
 }
+// hauteur réelle de ce qui porte un pied : marches de la porte, avenue, sol, ou page nue dans la bande du bord
+const GATE_S1 = G + .016, GATE_S2 = G + .0326;
+function yReal(x, z) {
+  const lz = z - GZ;
+  if (Math.abs(x) < 1.13 && Math.abs(lz) < .26) return GATE_S2;
+  if (Math.abs(x) < 1.2 && Math.abs(lz) < .3) return GATE_S1;
+  if (onRoad(x, z)) return road.top;
+  const g = groundAt(x, z);
+  return g <= G + 1e-5 && !inPoly(x, z, SECOND) ? BAND_Y : g;
+}
+const WALL_TOP = G + WH + .0106;
+const yWalk = (x, z) => Math.max(yReal(x, z), Math.abs(x) < XA && Math.abs(z - zc(x)) < WD / 2 ? WALL_TOP : -1);
+// les pieds sur ce qui les porte (comme au Mont-Saint-Michel) : une fois le pantin posé (jambes, roulis du corps, geste),
+// on le relève si un de ses points bas passe sous la marche, le dessus du mur ou le sol qu'il survole
+const _v = new THREE.Vector3();
+function grounded(p) {
+  p.g.updateMatrixWorld(true);
+  const low = [];
+  p.g.traverse(o => { if (o.isMesh && new THREE.Box3().setFromObject(o).min.y < p.g.position.y + .03 * p.s) low.push(o); });
+  onUpdate(() => {
+    if (!p.g.visible) return;
+    p.g.updateMatrixWorld(true);
+    let lift = 0;
+    for (const o of low) {
+      const a = o.geometry.attributes.position;
+      for (let i = 0; i < a.count; i++) { _v.fromBufferAttribute(a, i).applyMatrix4(o.matrixWorld); lift = Math.max(lift, yWalk(_v.x, _v.z) + .0008 - _v.y); }
+    }
+    if (lift > 0) p.g.position.y += lift;
+  });
+  return p;
+}
+const actorR = (p, keys, t0, o = {}) => grounded(actor(p, keys, t0, { yAt: yReal, ...o }));
 function feetY(x, z) {
-  const k = wallLift(x, z), g = onRoad(x, z) ? road.top : groundAt(x, z);
+  const k = wallLift(x, z), g = yReal(x, z);
   return lerp(g, TOPY, k);
 }
 const climbing = (q) => { const k = wallLift(q[0], q[1]); return k > .03 && k < .97; };
@@ -656,16 +713,18 @@ const holdHammer = p => { uvScale(6); const h = new THREE.Group(); rod(h, [0, 0,
 const GUARD = { body: '#7d7f6f', body2: '#6f7163', legs: '#6c6e60', hat: 'kepi', hatColor: '#6f7163', hatBand: '#3f6b3f', shoes: '#1d1b19', belt: '#2a2723', buttons: '#c9b98a' };
 [-1.5, -.55, .45, 1.45].forEach((x, i) => {
   const z = -.66 - (i % 2) * .05;
-  actor(puppet({ ...GUARD, hair: '#3a2a20' }), [[0, [x, z]], [17.6 + i * .2, [x, z]], [18.6 + i * .2, [x + (x < 0 ? -.35 : .35), z - .2]]], 12.4 + i * .08, {
+  actorR(puppet({ ...GUARD, hair: '#3a2a20' }), [[0, [x, z]], [17.6 + i * .2, [x, z]], [18.6 + i * .2, [x + (x < 0 ? -.35 : .35), z - .2]]], 12.4 + i * .08, {
     face: t => (t < 17.6 ? [x, 5] : [x + (i % 2 ? 4 : -4), -.4]), pose: (t, m) => (t < 17.6 ? 'idle' : m),
   });
 });
 // ---- les lapins de la bande de la mort : ils broutent, puis s'enfuient quand arrive la foule
+// (leurs courses sont dégagées : les touffes qui tombent dessus sont retirées après coup, le tirage ne change pas)
+const segD = (x, z, [ax, az], [bx, bz]) => { const dx = bx - ax, dz = bz - az, u = clamp(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1)); return Math.hypot(x - ax - u * dx, z - az - u * dz); };
 [[-1.3, -.86, .4], [-.95, -.6, 1.1], [-.4, -.98, 2]].forEach(([x, z, ph], i) => {
   const flee = i === 2 ? 2.45 : -2.45;
-  actor(puppet({ body: '#5b524a', legs: '#433c36', scale: .72 }, 'dog'), [
-    [0, [x, z]], [14.8, [x, z]], [15.6, [x + .35, z + .05]], [15.9, [x + .35, z + .05]], [16.3, [x + .2, z - .05]], [17.3, [flee, -.95 + i * .06]],
-  ], 12.3 + i * .1, { ph, face: () => [x + 2, z], pose: (t, m) => (m === 'idle' ? 'idle' : 'lope') });
+  const keys = [[0, [x, z]], [14.8, [x, z]], [15.6, [x + .35, z + .05]], [15.9, [x + .35, z + .05]], [16.3, [x + .2, z - .05]], [17.3, [flee, -.95 + i * .06]]];
+  actorR(puppet({ body: '#5b524a', legs: '#433c36', scale: .72 }, 'dog'), keys, 12.3 + i * .1, { ph, face: () => [x + 2, z], pose: (t, m) => (m === 'idle' ? 'idle' : 'lope') });
+  tufts.forEach(g => { if (g.parent && keys.some(([, q], j) => j && segD(g.position.x, g.position.z, keys[j - 1][1], q) < .08)) g.removeFromParent(); });
 });
 // ---- la foule de l'Ouest : elle s'avance jusqu'au pied du mur
 const westCrowd = [];
@@ -674,7 +733,9 @@ for (let i = 0; i < 11; i++) {
   if (onRoad(x0, z0) && Math.abs(x0) < .05) continue;
   const p = civ(i);
   const t1 = 15.6 + R(0, .9);
-  actor(p, [[0, [x0, z0]], [t1, [x0, z0]], [t1 + 1.4, [x1, z1]]], 13.0 + i * .07, {
+  // le premier attendait derrière l'escalier de la plate-forme : son chemin passait dessous. Il attend plus près du mur.
+  const s0 = i === 0 ? [x1, Math.min(z1 + .25, .66)] : [x0, z0];
+  actorR(p, [[0, s0], [t1, s0], [t1 + 1.4, [x1, z1]]], 13.0 + i * .07, {
     yAt: feetY, face: () => [x1 * .6 + (i % 2 ? .6 : -.6), zc(x1)],
     pose: (t, m) => (m !== 'idle' ? m : (t > 19.5 + (i % 4) * .25 && t < 24.2 + (i % 3) * .3 ? (i % 3 === 1 ? 'wave' : 'cheer') : 'idle')),
   });
@@ -683,12 +744,12 @@ for (let i = 0; i < 11; i++) {
 // ---- deux personnes sur la plate-forme d'observation
 for (let i = 0; i < 2; i++) {
   const x = DECK.x - .05 + i * .1, z = DECK.z + (i ? .04 : -.04);
-  actor(civ(i + 20), [[0, [x, z]]], 13.6 + i * .1, { yAt: () => DECK.y + .0086, face: () => [x + (i ? 1 : -1), zc(x) - 1], pose: t => (t > 18.6 && t < 24 ? 'cheer' : 'idle') });
+  actorR(civ(i + 20), [[0, [x, z]]], 13.6 + i * .1, { yAt: () => DECK.y + .0086, face: () => [x + (i ? 1 : -1), zc(x) - 1], pose: t => (t > 18.6 && t < 24 ? 'cheer' : 'idle') });
 }
 // ---- les grimpeurs : depuis l'Ouest d'abord, hissés les uns par les autres, puis depuis l'Est
-function climber(p, x, side, tFoot, tUp, start, t0, after = 'cheer', dir = 1) {
+function climber(p, x, side, tFoot, tUp, start, t0, after = 'cheer', dir = 1, via = null) {
   const zf = zc(x) + side * (WD / 2 + .1), zt = zc(x) + side * (WD / 2 + .05), zu = zc(x) + side * (WD / 2 - .012), ztop = zc(x) + side * .02;
-  return actor(p, [[0, start], [tFoot - 1.1, start], [tFoot, [x, zf]], [tUp, [x, zt]], [tUp + 1.0, [x, zu]], [tUp + 1.3, [x, ztop]], [tUp + 2.6, [x + dir * .04, ztop]]], t0, {
+  return actorR(p, [[0, start], [tFoot - 1.1, start], ...(via ? [[tFoot - .6, via]] : []), [tFoot, [x, zf]], [tUp, [x, zt]], [tUp + 1.0, [x, zu]], [tUp + 1.3, [x, ztop]], [tUp + 2.6, [x + dir * .04, ztop]]], t0, {
     yAt: feetY, face: () => [x + dir * 4, zc(x)],
     pose: (t, m) => {
       const q = [p.g.position.x, p.g.position.z];
@@ -703,19 +764,19 @@ holdBottle(C1);
 climber(C1, .08, 1, 17.2, 17.4, [.15, .9], 13.2, t => (t > 18.6 && t < 19.4 ? 'reach' : t < 20.6 ? 'cheer' : 'wave'), 1);
 climber(C2, .3, 1, 18.6, 18.85, [.5, 1.0], 13.3, 'cheer', 1);
 climber(C3, -.5, 1, 19.6, 19.9, [-.6, 1.05], 13.35, t => (t % 2 < 1 ? 'cheer' : 'hop'), -1);
-climber(C4, .95, 1, 20.4, 20.7, [1.1, .95], 13.4, 'wave', 1);
-climber(E2, -1.15, 1, 21.0, 21.3, [-1.25, 1.0], 13.45, 'cheer', -1);
+climber(C4, .95, 1, 20.4, 20.7, [1.1, .95], 13.4, 'wave', 1, [.94, .86]);   // contourne par l'ouest le rang de silhouettes (x 1,0–1,6, z 0,7)
+climber(E2, -1.15, 1, 21.0, 21.3, [-1.15, 1.35], 13.45, 'cheer', -1);   // attend entre deux voisins, pas à la place de l'un d'eux
 // l'Est : la foule passe sous les colonnes, entre dans la bande de sable, et deux montent depuis l'Est
 const eastPaths = [[0, -2.75, -.25, -.78], [.43, -2.7, .6, -.85], [-.43, -2.8, -.7, -.82], [.0, -2.9, .2, -.93], [-.82, -2.75, -1.1, -.9]];
 eastPaths.forEach(([xp, z0, x1, z1], i) => {
   const t1 = 16.4 + i * .35;
-  actor(civ(i + 13, { body: pick(['#8a7e5f', '#5e6b7a', '#6d5a4a', '#7b6a5c', '#4f5a52']), legs: pick(['#3e4652', '#4a4540', '#55606e']) }), [
+  actorR(civ(i + 13, { body: pick(['#8a7e5f', '#5e6b7a', '#6d5a4a', '#7b6a5c', '#4f5a52']), legs: pick(['#3e4652', '#4a4540', '#55606e']) }), [
     [0, [xp, z0]], [t1, [xp, z0]], [t1 + 1.5, [xp, GZ + .45]], [t1 + 2.6, [x1, z1]],
   ], 13.5 + i * .06, { face: () => [x1 + (i % 2 ? .5 : -.5), zc(x1)], pose: (t, m) => (m === 'idle' && t > 21.6 + i * .2 && t < 25 ? 'cheer' : m) });
   if (i < 3) footprints([[xp, GZ + .4], [(xp + x1) / 2, (GZ + z1) / 2 + .2], [x1, z1 + .04]], t1 + 1.6, { color: "#8f7a52", span: .9 });
 });
 holdBottle(E1);
-climber(E1, .58, -1, 22.0, 22.3, [.43, -2.6], 13.55, 'cheer', -1);
+climber(E1, .58, -1, 22.0, 22.3, [.3, -2.45], 13.55, 'cheer', -1);   // à côté du passage où défile la foule de l'Est
 climber(E3, -.25, -1, 22.4, 22.7, [-.43, -2.65], 13.6, t => (t > 23.9 && t < 24.8 ? 'reach' : 'cheer'), 1);
 // ---- le pic-vert du mur : marteau et burin, côté Ouest
 const MX = 1.82, MZ = zc(1.82) + WD / 2 + .085;
@@ -723,7 +784,7 @@ const MX = 1.82, MZ = zc(1.82) + WD / 2 + .085;
   const p = civ(3, { body: '#2b5d9b', hat: 'cap', hatColor: '#3b3a40' });
   holdHammer(p);
   p.g.userData.coulisses = { nom: 'Le pic-vert du mur', note: 'Pantin en anorak bleu et casquette, un marteau de bois et de fer à la main pour tailler des souvenirs.' };
-  actor(p, [[0, [2.3, 1.2]], [19.0, [2.3, 1.2]], [20.0, [MX, MZ]]], 13.7, {
+  actorR(p, [[0, [2.3, 1.2]], [19.0, [2.3, 1.2]], [20.0, [MX, MZ]]], 13.7, {
     face: () => [MX - .02, zc(MX)], pose: (t, m) => (m === 'idle' && t > 20.1 && t < 25.6 ? 'wave' : m),
   });
   // éclats de béton qui sautent du mur
@@ -734,7 +795,7 @@ const MX = 1.82, MZ = zc(1.82) + WD / 2 + .085;
     for (const c of chips) {
       const u = mod(cyc(ts, 70) + c.ph, 1);
       c.m.visible = on && u < .9;
-      c.m.position.set(MX - .015 + c.dx * u, G + .12 + .05 * u - .2 * u * u, zc(MX) + WD / 2 + .004 + .05 * u);
+      c.m.position.set(MX - .015 + c.dx * u, G + .12 + .05 * u - .2 * u * u, zc(MX) + WD / 2 + .018 + .05 * u);   // devant les graffitis collés
       c.m.rotation.set(u * 7, u * 5, 0);
     }
   });
@@ -750,29 +811,30 @@ const MX = 1.82, MZ = zc(1.82) + WD / 2 + .085;
   const torch = cardPiece(rect(-.009, -.007, .009, .007), '#fff', .003, glowMat(0xfff4dc), { cut: false }); torch.rotation.y = HALF; torch.position.set(-.032, .214, 0); torch.userData.noShadow = true; tri.add(torch);
   uvScale(1);
   tri.rotation.y = .85; rise(tri, 13.1, .5);
-  actor(civ(6, { body: '#3b3a40', hat: 'cap' }), [[0, [1.75, 1.05]]], 13.2, { face: () => [1.0, .1], pose: () => 'photo' });
+  actorR(civ(6, { body: '#3b3a40', hat: 'cap' }), [[0, [1.75, 1.05]]], 13.2, { face: () => [1.0, .1], pose: () => 'photo' });
   // flashs des photographes
   const flashes = [[1.2, .7, 18.05], [-.9, .75, 19.7], [.4, .6, 21.2], [-1.4, .55, 22.6], [.9, .5, 23.7]];
   for (const [x, z, tf] of flashes) {
     const f = new THREE.Mesh(new THREE.SphereGeometry(.018, 10, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color('#fff6dc').multiplyScalar(5) }));
-    f.position.set(x, G + .14, z); f.userData.noShadow = true; world.add(f);
+    f.position.set(x, G + .14, z); f.userData.noShadow = true; f.userData.noContact = true; world.add(f);   // éclair de flash : une lueur, pas un solide
     onUpdate(t => { const k = prog(t, tf, tf + .06) * (1 - prog(t, tf + .06, tf + .3)); f.visible = k > 0; f.scale.setScalar(.4 + 1.6 * k); });
   }
 }
 // ---- un chien court entre les jambes de la foule
-actor(puppet({ body: '#2e2a26', legs: '#3a342e' }, 'dog'), [[0, [-.9, 1.5]], [15.9, [-.9, 1.5]], [16.9, [-.2, .75]], [17.6, [.6, .7]], [18.4, [1.0, .85]]], 13.8, { face: () => [.5, .1] });
+actorR(puppet({ body: '#2e2a26', legs: '#3a342e' }, 'dog'), [[0, [-.9, 1.5]], [15.9, [-.9, 1.5]], [16.9, [-.2, .75]], [17.6, [.6, .7]], [18.4, [1.0, .85]]], 13.8, { face: () => [.5, .1] });
 // ---- au petit matin, un homme en pardessus gris s'avance vers la porte (Willy Brandt y vint le matin du 10)
-actor(puppet({ body: '#3a3d44', body2: '#33363c', legs: '#2c2e33', hair: '#d6d2c8', shirt: '#efe9dc', tie: '#7a2a2a', shoes: '#1d1b19' }), [
-  [0, [3.35, 1.95]], [24.6, [3.35, 1.95]], [26.1, [1.25, .78]],
+actorR(puppet({ body: '#3a3d44', body2: '#33363c', legs: '#2c2e33', hair: '#d6d2c8', shirt: '#efe9dc', tie: '#7a2a2a', shoes: '#1d1b19' }), [
+  [0, [3.35, 1.95]], [24.6, [3.35, 1.95]], [25.5, [2.0, 1.32]], [25.75, [1.6, 1.25]], [26.1, [1.25, .78]],   // passe derrière le cameraman et son trépied
 ], 13.9, { face: () => [.3, -.2], pose: (t, m) => (m === 'idle' && t > 26.15 ? 'wave' : m) });
 // ---- foule plus lointaine, en silhouettes découpées qui se dressent (deux rangs côté Ouest, un rang sous la porte)
 function crowdStrip(x0, x1, z, n, t0, cols, { onWall = false } = {}) {
-  const g = group(); g.position.set(0, 0, 0);
+  const g = group(); g.position.set(0, 0, 0); const holds = [];
   uvScale(5);
   for (let k = 0; k < n; k++) {
     const x = lerp(x0, x1, (k + .5) / n) + R(-.03, .03), zz = onWall ? zc(x) - .065 + R(-.015, .015) : z + R(-.05, .05), h = R(.12, .15);
-    const y = onWall ? TOPY : onRoad(x, zz) ? road.top : groundAt(x, zz);
-    const hold = new THREE.Group(); hold.position.set(x, y, zz); hold.rotation.y = R(-.4, .4); g.add(hold);
+    const y = onWall ? TOPY : yReal(x, zz);
+    const hold = new THREE.Group(); hold.position.set(x, y, zz); hold.rotation.y = R(-.4, .4); holds.push(hold);
+    if (onWall || road.dist(x, zz) > .04) g.add(hold);    // la foule laisse l'avenue libre : les Trabant y passent
     const col = pick(cols);
     hold.add(cardPiece(shapeOf([[-.022, 0], [.022, 0], [.024, h * .55], [.018, h * .72], [-.018, h * .72], [-.024, h * .55]]), col, .004));
     const head = cardPiece(circle(.014, 0, h * .8), pick(['#e9c6a4', '#d9b08c', '#c99a74']), .0052); hold.add(head);
@@ -780,6 +842,8 @@ function crowdStrip(x0, x1, z, n, t0, cols, { onWall = false } = {}) {
     if (R() < .4) { const arm = cardPiece(rect(-.004, 0, .004, .06), col, .0076); arm.position.set(.02, h * .68, 0); arm.rotation.z = -2.6; hold.add(arm); }
   }
   uvScale(1);
+  // la bande se dresse depuis son propre sol (dessus du mur, sol, avenue), pas depuis la page : elle ne sort pas du mur
+  const base = Math.min(...holds.map(h => h.position.y)); g.position.y = base; holds.forEach(h => h.position.y -= base);
   bake(g); rise(g, t0, .6);
   return g;
 }

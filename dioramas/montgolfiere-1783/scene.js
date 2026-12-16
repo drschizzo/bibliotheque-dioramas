@@ -171,7 +171,11 @@ Neuf semaines plus tard, le 21 novembre 1783, Pilâtre de Rozier et le marquis d
 });
 
 // ================================================================ le sol
-groundPiece({ pts: symBlob(5.35, 3.6), color: '#93a35c', second: { pts: blob(-.35, -.55, 3.25, 3.05, 140, .55, 2.1), color: '#a59b86' } });
+const SECOND = blob(-.35, -.55, 3.25, 3.05, 140, .55, 2.1);
+groundPiece({ pts: symBlob(5.35, 3.6), color: '#93a35c', second: { pts: SECOND, color: '#a59b86' } });
+// bande du bord : hors de la seconde couche (et de toute pelouse), la page n'est qu'à G − 0,008
+const inSecond = (x, z) => { let k = false; for (let i = 0, j = SECOND.length - 1; i < SECOND.length; j = i++) { const [xi, zi] = SECOND[i], [xj, zj] = SECOND[j]; if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) k = !k; } return k; };
+const onBand = (x, z) => !inSecond(x, z) && groundAt(x, z) < G + 1e-4;
 blockers.push({ x: 0, z: .2, r: .55 });                    // le théâtre
 const inCourt = (x, z) => ((x + .35) / 3.0) ** 2 + ((z + .55) / 2.85) ** 2 < 1;
 // pelouse déchirée enregistrée comme couche du sol (ce qui vient ensuite se pose dessus)
@@ -439,7 +443,7 @@ const roadB = ribbon([[3.52, 1.0], [3.7, .85], [CR[0], CR[1]], [4.6, .05], [4.98
 const onRoad = (x, z, m = .08) => roadA.dist(x, z) < m || roadB.dist(x, z) < m;
 
 // ================================================================ le théâtre octogone
-const SX = 0, SZ = .2, DECK = .2, R8 = .46, HOLE = .15, AP = R8 * Math.cos(Math.PI / 8);
+const SX = 0, SZ = .2, DECK = .2, R8 = .46, HOLE = .11, AP = R8 * Math.cos(Math.PI / 8);
 const stage = group(); stage.position.set(SX, G, SZ);
 const TENT = '#a3343a', TENT2 = '#7f2730';
 {
@@ -496,7 +500,7 @@ const TENT = '#a3343a', TENT2 = '#7f2730';
 }
 // flammes de papier (cartes crantées orange et jaune) et lueur
 const FIRE = { on: 15.15, off: 21.6 };
-const flames = group(); flames.position.set(SX, G + .07, SZ);
+const flames = group(); flames.position.set(SX, G + .07, SZ); flames.userData.noContact = true;   // flammes de papier : lueur, pas un solide
 {
   const fm = c => paperMat(c, { emissive: new THREE.Color(c), emissiveIntensity: .9 });
   [['#e8742a', .11, 0], ['#f2a83a', .085, 1.1], ['#f7d35a', .06, 2.2], ['#e8742a', .095, .5]].forEach(([c, hh, a], i) => {
@@ -589,18 +593,19 @@ function shapeEnvelope(e, wob) {                       // e : 0 = tas de toile s
 }
 // chronologie de l'action
 const T = { shot1: 14.9, fill0: 15.15, fill1: 19.6, hop: 16.6, kick: 17.9, shot2: 19.9, shot3: 20.9, lift: 21.1, land: 26.0, sag: 26.75 };
-const LAND = [4.32, .3], LANDY = groundAt(4.32, .3) + .004, ST = G + DECK;
+const LAND = [4.32, .3], LANDY = groundAt(4.32, .3) + .009,   // posé sur le chemin du carrefour (6 à 8 mm au-dessus du bois)
+      ST = G + DECK;
 const path = track([
-  [T.lift, [SX, ST, SZ]], [23.1, [1.3, 2.75, -.25]], [23.55, [1.42, 2.78, -.25]], [24.3, [2.45, 2.72, -.1]], [T.land, [LAND[0], LANDY, LAND[1]]],
+  [T.lift, [SX, ST, SZ]], [22.3, [SX + .08, G + 2.0, SZ - .05]], [23.25, [1.3, 2.75, -.25]], [23.7, [1.42, 2.78, -.25]], [24.3, [2.45, 2.72, -.1]], [T.land, [LAND[0], LANDY, LAND[1]]],
 ], smooth);
 const balloonAt = t => path(t);
 const inflateAt = t => t < T.land ? easeInOut(prog(t, T.fill0, T.fill1)) * .97 + .03 * prog(t, T.fill1, T.lift) : lerp(1, .52, easeInOut(prog(t, T.land, T.sag)));
-const tiltAt = t => -.36 * easeInOut(prog(t, T.land + .15, T.sag));
+const tiltAt = t => -.2 * easeInOut(prog(t, T.land + .15, T.sag));   // couché d'un côté sur le petit chêne, sans y entrer
 onUpdate(t => {
   const p = life(t, 11.4, 11.9);
   bal.visible = p > 0;
   const q = balloonAt(t), fly = prog(t, T.lift, T.lift + .6) * (1 - prog(t, T.land - .3, T.land));
-  bal.position.set(q[0], q[1] + .6 * (1 - easeOut(p)), q[2]);
+  bal.position.set(q[0], q[1] + .6 * (1 - easeOut(p)) + .14 * Math.sin(Math.abs(tiltAt(t))), q[2]);
   bal.rotation.set(.03 * fly * osc(t, 1.7), .9 * smooth(prog(t, T.lift, T.land)), tiltAt(t) + .035 * fly * osc(t, 1.3, 1));
   const e = inflateAt(t), wob = .25 * prog(t, T.land, T.sag);
   shapeEnvelope(e, wob);
@@ -620,8 +625,8 @@ MAST.forEach(([mx, mz], i) => {
 });
 
 // ---- la cage d'osier ronde, ses passagers et sa corde
-const CRAD = .062, CWALL = .07, CH = .118, ROPE = .52;
-const CAGE0 = [SX - .42, SZ + .3];
+const CRAD = .062, CWALL = .07, CH = .118, ROPE = .64;
+const CAGE0 = [SX - .5, SZ + .36];                        // à 62 cm du centre : hors de l'estrade, corde encore lâche
 const cage = group(); cage.userData.noAudit = false;
 const lid = new THREE.Group();
 {
@@ -652,17 +657,20 @@ function cageHang(t) {
   const u = rest.clone().sub(C).normalize().lerp(DOWN, k);
   u.add(V3(-vel.x * .12, 0, -vel.z * .12)).add(V3(.05 * osc(t, 2.4) * k, 0, .03 * osc(t, 1.9, 1) * k)).normalize();
   const top = C.clone().addScaledVector(u, ROPE); top.y = Math.max(top.y, G + CH);
+  // tirée vers l'estrade, la cage remonte le long des tentures : au-dessus de l'estrade, son fond reste sur le plancher
+  const r = Math.hypot(top.x - SX, top.z - SZ);
+  top.y = Math.max(top.y, G + CH + (DECK + .006) * smooth(clamp((.6 - r) / .085)));
   return { top, hang: k };
 }
 // la meule de bois : là où la cage heurte en descendant (calculé sur la trajectoire)
-const PILE_TOP = WOOD_TOP + .1;
+const PILE_TOP = WOOD_TOP + .116;                          // dessus du rondin du haut (.017 + 3 × .027 + rayon .016)
 let T_BREAK = T.land, PILE = [LAND[0] - .25, LAND[1] + .2];
 for (let t = 24.4; t < T.land; t += .004) { const c = cageHang(t).top; if (c.y - CH <= PILE_TOP + .004) { T_BREAK = t; PILE = [c.x, c.z]; break; } }
-const CAGE_END = [PILE[0] + .1, PILE[1] + .09];
+const CAGE_END = [PILE[0] + .2, PILE[1] + .17];           // à côté de la meule, pas dedans
 function cageAt(t) {
   if (t < T_BREAK) return { ...cageHang(t), fallen: 0 };
   const top0 = cageHang(T_BREAK).top, u = prog(t, T_BREAK, T_BREAK + .35), e = u * u;
-  const y = lerp(top0.y, WOOD_TOP + CH, e) + .05 * Math.sin(Math.PI * u) * (1 - u);
+  const y = lerp(top0.y, WOOD_TOP + CH + CRAD * Math.sin(.22 * u), e) + .05 * Math.sin(Math.PI * u) * (1 - u);   // couchée sur le flanc : relevée de ce que l'inclinaison enfonce
   return { top: V3(lerp(top0.x, CAGE_END[0], easeOut(u)), y, lerp(top0.z, CAGE_END[1], easeOut(u))), hang: 0, fallen: u };
 }
 const cageRope = liveRope(world, { r: .0014, color: '#d4c29b' });
@@ -715,7 +723,13 @@ blockers.push({ x: OAK[0], z: OAK[1], r: .18 });
 scatter(26, [3.25, 5.4, -2.3, 1.9], (x, z, i) => popTree(x, z, R() < .15 ? 'pine' : 'round', 8.0 + i * .07, { h: R(.34, .55), colors: ['#45703a', '#557f40', '#3d6436', '#62884a'] }), {
   minDist: .32, accept: (x, z) => groundAt(x, z) > G + .005 && !onRoad(x, z, .2), pad: .12,
 });
-scatter(120, [-5.4, 5.5, -3.4, 3.6], (x, z, i) => grassTuft(x, z, 8.6 + (x + 5.5) / 11 * 2.2 + R(0, .3), { color: pick(['#6e8b3f', '#7d9a48', '#5f7e38', '#8aa652']), h: R(.035, .07), w: R(.05, .08) }), {
+scatter(120, [-5.4, 5.5, -3.4, 3.6], (x, z, i) => {
+  const w = R(.05, .08), g = grassTuft(x, z, 8.6 + (x + 5.5) / 11 * 2.2 + R(0, .3), { color: pick(['#6e8b3f', '#7d9a48', '#5f7e38', '#8aa652']), h: R(.035, .07), w });
+  const ring = [[0, 0], ...Array.from({ length: 8 }, (_, k) => [Math.cos(k * .785) * w * .6, Math.sin(k * .785) * w * .6])].map(([dx, dz]) => onBand(x + dx, z + dz));
+  if (ring.every(b => b)) g.position.y = G - .008;           // posée sur la page, pas sur la couche absente
+  else if (ring.some(b => b)) g.removeFromParent();         // à cheval sur le bord de la couche : elle flotterait d'un côté
+  return g;
+}, {
   minDist: .16, accept: (x, z) => !inCourt(x, z) && !onRoad(x, z) && Math.hypot(x / 5.3, z / 3.55) < .97, pad: .04,
 });
 // parterre : ifs taillés en cône et bordures fleuries
@@ -769,7 +783,8 @@ const BALES = [[.27, .82], [.36, .74]];
 }
 const valet = o => puppet({ body: '#efe8da', body2: '#efe8da', legs: '#6b5a44', hat: 'bonnet', hatColor: '#b9443a', hair: '#4a3022', skin: pick(SKIN), shirt: '#efe8da', ...o });
 const v1 = valet({ belt: '#6b4a2e' }); actor(v1, [[0, [-.04, .74]]], 12.7, { face: () => [SX, SZ], pose: (t, m) => (fireK(t) > .1 && mod1(t, 1.1) < .55 ? 'reach' : 'idle') });
-const forkRod = o => { uvScale(5); rod(o.arms[1], [0, -.044, 0], [.004, -.16, .002], .0016, '#8a6a48'); for (const dz of [-.004, .004]) rod(o.arms[1], [.004, -.16, dz], [.006, -.18, dz], .0008, '#4a4542'); uvScale(1); };
+// fourche tenue droite, dents en haut : tenue pointe en bas, elle entrait sous le pavé
+const forkRod = o => { uvScale(5); rod(o.arms[1], [0, -.092, 0], [.01, .06, .002], .0016, '#8a6a48'); for (const dz of [-.004, .004]) rod(o.arms[1], [.01, .06, dz], [.012, .08, dz], .0008, '#4a4542'); uvScale(1); };
 forkRod(v1);
 const v2 = valet({ body: '#d9c8a6', body2: '#d9c8a6', legs: '#4a3a2c', hat: 'cap', hatColor: '#6b5a44' });
 const carryK = [[0, [.24, .76]]]; for (let k = 0; k < 4; k++) { const t0 = 15.3 + k * 1.3; carryK.push([t0, [.24, .76]], [t0 + .55, [.08, .74]], [t0 + .8, [.08, .74]], [t0 + 1.25, [.24, .76]]); }
@@ -855,9 +870,25 @@ actor(puppet({ body: '#6b3b2e', legs: '#ece6d8', hat: 'tricorne', hatColor: '#2a
 
 // Pilâtre de Rozier, jeune physicien, dans la foule de droite ; il court vers le bois
 const PIL_END = [CAGE_END[0] - .1, CAGE_END[1] + .12];
-actor(puppet({ body: '#4a6a8a', legs: '#e6dfcf', hat: 'tricorne', hatColor: '#1d1b1e', hair: HAIRP, queue: '#2a2422', lace: '#fbf8f0', skin: '#ecc8a6' }),
+// hauteur vraie sous un point : la page dans la bande du bord, le bois, les chemins du carrefour
+const yReal = (x, z) => Math.max(onBand(x, z) ? G - .008 : groundAt(x, z), roadA.dist(x, z) < .07 ? WOOD_TOP + .0064 : -1, roadB.dist(x, z) < .06 ? WOOD_TOP + .0076 : -1);
+// pieds sur leur appui : une fois le pantin posé (jambes, buste penché), on le relève si un point bas passe sous yReal
+const _v = V3(0, 0, 0);
+function grounded(p) {
+  p.g.updateMatrixWorld(true);
+  const low = []; p.g.traverse(o => { if (o.isMesh && new THREE.Box3().setFromObject(o).min.y < p.g.position.y + .03 * p.s) low.push(o); });
+  onUpdate(() => {
+    if (!p.g.visible) return;
+    p.g.updateMatrixWorld(true);
+    let lift = -1;
+    for (const o of low) { const a = o.geometry.attributes.position; for (let i = 0; i < a.count; i++) { _v.fromBufferAttribute(a, i).applyMatrix4(o.matrixWorld); lift = Math.max(lift, yReal(_v.x, _v.z) + .0008 - _v.y); } }
+    p.g.position.y += lift;                                   // relevé, ou redescendu jusqu'à toucher (bande du bord)
+  });
+}
+const pilatre = actor(puppet({ body: '#4a6a8a', legs: '#e6dfcf', hat: 'tricorne', hatColor: '#1d1b1e', hair: HAIRP, queue: '#2a2422', lace: '#fbf8f0', skin: '#ecc8a6' }),
   [[0, [1.7, 1.3]], [T.lift + 1.6, [1.7, 1.3]], [T.lift + 2.6, [2.55, 1.55]], [24.6, [3.4, 1.2]], [T.land + .4, [PIL_END[0], PIL_END[1]]]], 13.1,
-  { face: t => (t < T.land ? looking(t) : CAGE_END), pose: (t, m) => (t > T.land + .5 ? 'reach' : t > T.lift + .2 && t < T.lift + 1.5 ? 'point' : m) });
+  { face: t => (t < T.land ? looking(t) : CAGE_END), pose: (t, m) => (t > T.land + .5 ? 'reach' : t > T.lift + .2 && t < T.lift + 1.5 ? 'point' : m), yAt: yReal });
+grounded(pilatre);
 // les deux gardes-chasses du bois, à dix pas
 [[[LAND[0] + .1, LAND[1] + .62]], [[LAND[0] - .45, LAND[1] - .35]]].forEach(([pos], i) => {
   actor(puppet({ body: '#3d5a36', legs: '#d9cfb5', hat: 'tricorne', hatColor: '#2a2422', hatBand: '#d6b05a', hair: '#5a4030', buttons: '#d6b05a' }),
@@ -890,12 +921,12 @@ const BAT = [-2.55, 1.45], SHOTS = [T.shot1, T.shot2, T.shot3];
   blockers.push({ x: BAT[0], z: BAT[1], r: .2 });
 }
 const gunner = puppet({ body: '#2d4a86', legs: '#ece6d8', hat: 'tricorne', hatColor: '#1d1b1e', hatBand: '#e1e5ec', hair: HAIRP, queue: '#2a2422' });
-uvScale(5); rod(gunner.arms[1], [0, -.044, 0], [.01, -.13, 0], .0016, '#6b4a2e'); uvScale(1);
+uvScale(5); rod(gunner.arms[1], [0, -.085, 0], [.006, .03, 0], .0016, '#6b4a2e'); uvScale(1);   // refouloir tenu droit (pointe en bas, il entrait sous le pavé)
 const nearShot = t => SHOTS.some(s => t > s - .5 && t < s + .1);
 actor(gunner, [[0, [BAT[0] - .14, BAT[1] + .06]]], 12.2, { face: () => BAT, pose: (t, m) => (nearShot(t) ? 'reach' : m) });
 const shotK = t => Math.max(...SHOTS.map(s => prog(t, s, s + .08) * (1 - prog(t, s + .1, s + 1.1))));
 const flash = new THREE.Mesh(new THREE.SphereGeometry(.03, 12, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color('#fff0c8').multiplyScalar(5) }));
-flash.position.set(BAT[0], G + .06, BAT[1]); flash.userData.noShadow = true; world.add(flash);
+flash.position.set(BAT[0], G + .06, BAT[1]); flash.userData.noShadow = true; flash.userData.noContact = true;   // éclair du coup de boîte world.add(flash);
 onUpdate(t => { const f = Math.max(...SHOTS.map(s => prog(t, s - .02, s + .03) * (1 - prog(t, s + .05, s + .25)))); flash.visible = f > 0; flash.scale.setScalar(.5 + 2 * f); });
 paperSmoke(t => V3(BAT[0], G + .05, BAT[1]), { t0: 12.0, count: 7, rise: .35, size: .05, color: '#eceae4', cycles: 24, drift: [.12, -.05], on: shotK });
 // le chien détale au premier coup
@@ -910,9 +941,10 @@ for (let i = 0; i < 4; i++) {
     const p = life(t, 10.5 + i * .2, 11.2 + i * .2); b.g.visible = p > 0;
     const u = smooth(prog(t, T.shot1 + .05 + i * .1, T.shot1 + 1.6 + i * .1));
     const a = cyc(t, n) * Math.PI * 2 + i * 1.6, circ = [Math.cos(a) * r, y0 + .05 * osc(t, 1.3, i), -2.2 + Math.sin(a) * r * .5];
-    b.g.position.set(lerp(perch[0], circ[0], u), lerp(perch[1], circ[1], u) + 1.5 * (1 - easeOut(p)), lerp(perch[2], circ[2], u));
+    const uy = 1 - (1 - u) ** 3, uh = u * u;              // ils montent d'abord, puis s'éloignent : jamais à travers le toit
+    b.g.position.set(lerp(perch[0], circ[0], uh), lerp(perch[1], circ[1], uy) + 1.5 * (1 - easeOut(p)), lerp(perch[2], circ[2], uh));
     b.g.rotation.set(0, u > .5 ? -a - Math.sign(n) * Math.PI / 2 : .3, u > .5 ? -Math.sign(n) * .25 : 0);
-    if (u > 0) b.flap(t, i * 1.3, 9); else b.flap(0, 0, 0);
+    if (u > .08) b.flap(t, i * 1.3, 9); else b.flap(0, 0, 0);   // ailes ouvertes une fois décollé du toit
   });
 }
 

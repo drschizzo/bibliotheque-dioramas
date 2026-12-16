@@ -347,9 +347,9 @@ onUpdate(t => {
 // porche et rambardes
 const porch = group(ds); porch.position.y = BASE + H + .006;
 uvScale(3);
-porch.add(flatPiece(rect(.105, -.035, A + .062, .035), '#b6b2a6', .004));
-for (let k = 0; k < 5; k++) { const s = flatPiece(rect(.11 + k * .025, -.033, .112 + k * .025, .033), '#8d897f', .0012, null, { cut: false }); s.position.y = .004; porch.add(s); }
-for (const zz of [-.036, .036]) { rod(porch, [A + .058, .004, zz], [A + .058, .055, zz], .0018, '#c9c3b2'); rod(porch, [.12, .055, zz], [A + .058, .055, zz], .0018, '#c9c3b2'); }
+porch.add(flatPiece(rect(.105, -.05, A + .062, .05), '#b6b2a6', .004));   // assez large pour le pantin et ses bras : les rambardes ne le traversent pas
+for (let k = 0; k < 5; k++) { const s = flatPiece(rect(.11 + k * .025, -.048, .112 + k * .025, .048), '#8d897f', .0012, null, { cut: false }); s.position.y = .004; porch.add(s); }
+for (const zz of [-.05, .05]) { rod(porch, [A + .058, .004, zz], [A + .058, .055, zz], .0018, '#c9c3b2'); rod(porch, [.12, .055, zz], [A + .058, .055, zz], .0018, '#c9c3b2'); }
 uvScale(1);
 bake(porch); dropIn(porch, 12.55, .4, .3, .02);
 // MESA : plateau d'équipement rabattable à gauche de l'échelle, la caméra de télévision à l'intérieur
@@ -439,6 +439,7 @@ const FW = [Math.cos(LMROT), -Math.sin(LMROT)];                       // avant d
 const LAD = s => lmWorld([S[0] * s + SN[0] * .045, S[1] * s + SN[1] * .045, 0], LEGS[0].arm);   // pieds du grimpeur, devant l'échelle
 const PORCH = lmWorld([A + .03, BASE + H + .01, 0]), PADW = lmWorld([0, 0, 0], LEGS[0].pad);
 mesaFold.rotation.x = HP - 1.95; const MESAW = lmWorld([0, .006, -.07], mesaFold);
+const MESAC = lmWorld([0, -.001, -.12], mesaFold);   // bord extérieur, sous le plateau : le câble part de là (le plateau repose sur lui, rien ne pend dans le vide)
 const toLM = [LMP[0], LMP[1]], LAT = [Math.sin(LMROT), Math.cos(LMROT)];          // côté gauche d'Eagle (vu de face)
 const sideOf = q => [q[0] + LAT[0], q[2] + LAT[1]];   // sur l'échelle : le pantin se présente de profil au spectateur
 
@@ -446,7 +447,7 @@ const sideOf = q => [q[0] + LAT[0], q[2] + LAT[1]];   // sur l'échelle : le pan
 // le drapeau : mât planté, barre horizontale qui ne s'allonge pas jusqu'au bout, toile imprimée qui se déroule
 const flag = group(); flag.position.set(FLAG[0], groundAt(...FLAG), FLAG[1]); flag.rotation.y = .25;
 const pole = group(flag);
-rod(pole, [0, -.02, 0], [0, .205, 0], .0028, '#d9d8d4');
+rod(pole, [0, -.003, 0], [0, .205, 0], .0028, '#d9d8d4');   // planté de 3 mm dans le papier du sol, pas au travers de la page
 const bar = group(pole); bar.position.y = .2; rod(bar, [0, 0, 0], [.118, 0, 0], .0018, '#d9d8d4');
 const cvF = document.createElement('canvas'); cvF.width = 380; cvF.height = 200; { const c = cvF.getContext('2d');
   for (let k = 0; k < 13; k++) { c.fillStyle = k % 2 ? '#f3efe6' : '#b8332e'; c.fillRect(0, k * 200 / 13, 380, 200 / 13 + 1); }
@@ -505,10 +506,10 @@ const tri = group(); tri.position.set(TRIPOD[0], groundAt(...TRIPOD), TRIPOD[1])
 for (let k = 0; k < 3; k++) { const a = k / 3 * TAU + .3; rod(tri, [Math.cos(a) * .035, 0, Math.sin(a) * .035], [0, .09, 0], .0016, '#c9cbce', { metal: true }); }
 const tvTri = tvCamera(tri); tvTri.position.y = .088; tri.rotation.y = -Math.atan2(FLAG[1] - .5 - TRIPOD[1], FLAG[0] - TRIPOD[0]);
 onUpdate(t => { const p = life(t, 20.15, 20.4); tri.visible = p > 0; tri.scale.y = Math.max(.01, spring(p)); tvTri.visible = t > 20.55; });
-const CABLE = [[MESAW.x, MESAW.z], [-1.25, -.35], [-1.45, -.05], [-1.62, .12], [-1.9, .3], [-2.1, .47], [TRIPOD[0] + .02, TRIPOD[1] - .02]];
+const CABLE = [[MESAC.x, MESAC.z], [-1.25, -.35], [-1.45, -.05], [-1.62, .12], [-1.9, .3], [-2.1, .47], [TRIPOD[0] + .02, TRIPOD[1] - .02]];
 let cableMesh;
 {
-  const pts = CABLE.map(([x, z], i) => V3(x, (i === 0 ? MESAW.y - .03 : groundAt(x, z) + .003), z));
+  const pts = CABLE.map(([x, z], i) => V3(x, (i === 0 ? MESAC.y : groundAt(x, z) + .003), z));
   pts.splice(1, 0, V3(lerp(pts[0].x, pts[1].x, .5), groundAt(pts[0].x, pts[0].z) + .01, lerp(pts[0].z, pts[1].z, .5)));
   const curve = new THREE.CatmullRomCurve3(pts), segs = 120;
   const geo = new THREE.TubeGeometry(curve, segs, .0017, 5, false);
@@ -540,10 +541,12 @@ const between = (t, a, b) => t >= a && t < b;
 const L3 = s => { const v = LAD(s); return [v.x, v.z, v.y]; };
 const P3 = (v, dy = 0) => [v.x, v.z, v.y + dy];
 const FIRST = [PADW.x + FW[0] * .1, PADW.z + FW[1] * .1];          // le premier pas : juste devant le patin
+// sur le patin, on se tient sur son bord avant : au centre se dressent la rotule et la jambe (les pieds y entraient de 7 mm)
+const PADS = { x: PADW.x + FW[0] * .035, y: PADW.y, z: PADW.z + FW[1] * .035 };
 // Neil Armstrong : visière relevée (on voit son visage), le Hasselblad sur la poitrine
 const neil = puppet({ visor: 'up', camera: true, skin: '#e7c4a2', hair: '#8a6a48' }, 'astronaut');
 const neilAt = drive(neil, [
-  [14.75, P3(PORCH)], [15.15, P3(PORCH)], [15.35, L3(.06)], [16.15, L3(.84)], [16.32, P3(PADW, .0)], [16.55, P3(PADW, .0)], [16.62, FIRST],
+  [14.75, P3(PORCH)], [15.15, P3(PORCH)], [15.35, L3(.06)], [16.15, L3(.84)], [16.32, P3(PADS, .0)], [16.55, P3(PADS, .0)], [16.62, FIRST],
   [17.0, FIRST], [17.35, [-.56, -.24]], [17.95, [-.56, -.24]], [18.55, [-.6, -.22]], [18.95, [MESAW.x + .07, MESAW.z + .12]], [19.25, [MESAW.x + .07, MESAW.z + .12]],
   [19.4, [-1.25, -.3]], [20.4, [TRIPOD[0] + .13, TRIPOD[1] - .05]], [20.75, [TRIPOD[0] + .13, TRIPOD[1] - .05]],
   [21.8, [FLAG[0] - .16, FLAG[1] + .06]], [22.3, [FLAG[0] - .16, FLAG[1] + .06]], [22.55, [FLAG[0] - .2, FLAG[1] + .34]], [23.4, [FLAG[0] - .2, FLAG[1] + .34]],
@@ -557,12 +560,13 @@ const neilAt = drive(neil, [
 });
 // la caméra passe du MESA à la main d'Armstrong, puis au trépied
 const tvHand = tvCamera(neil.arms[1]); tvHand.position.set(.01, -.06, 0); tvHand.scale.setScalar(.9);
-onUpdate(t => { tvHand.visible = between(t, 19.15, 20.55); tvOnMesa.visible = t < 19.15; });
+// la caméra est rangée dans le compartiment : on ne la voit qu'une fois le plateau ouvert (fermé, elle entrerait dans la face dorée)
+onUpdate(t => { tvHand.visible = between(t, 19.15, 20.55); tvOnMesa.visible = t < 19.15 && mesaFold.rotation.x < HP - .5; });
 // Buzz Aldrin : visière dorée baissée, reflet
 const buzz = puppet({ visor: 'down', skin: '#e9c6a4' }, 'astronaut');
 const BZ0 = [FIRST[0] + .08, FIRST[1] - .06];
 const buzzAt = drive(buzz, [
-  [17.05, P3(PORCH)], [17.3, P3(PORCH)], [17.45, L3(.06)], [18.2, L3(.84)], [18.36, P3(PADW)], [18.5, P3(PADW)], [18.6, BZ0],
+  [17.05, P3(PORCH)], [17.3, P3(PORCH)], [17.45, L3(.06)], [18.2, L3(.84)], [18.36, P3(PADS)], [18.5, P3(PADS)], [18.6, BZ0],
   [18.75, BZ0], [19.1, [SWC[0] - .09, SWC[1] + .05]], [19.95, [SWC[0] - .09, SWC[1] + .05]], [20.55, [SWC[0] - .09, SWC[1] + .05]],
   [21.25, [FLAG[0] + .1, FLAG[1] - .05]], [22.45, [FLAG[0] + .1, FLAG[1] - .05]], [22.55, [FLAG[0] + .16, FLAG[1] - .01]], [23.45, [FLAG[0] + .16, FLAG[1] - .01]],
   [24.7, [PSEP[0] - .12, PSEP[1] + .07]], [25.8, [PSEP[0] - .12, PSEP[1] + .07]], [26.3, [PSEP[0] - .2, PSEP[1] + .2]], [26.95, [PSEP[0] - .2, PSEP[1] + .2]],
@@ -573,6 +577,24 @@ const buzzAt = drive(buzz, [
   face: (t, v, q) => t < 18.52 ? sideOf(q) : between(t, 18.52, 18.75) ? [FLAG[0], FLAG[1]] : between(t, 19.1, 19.95) ? SWC : between(t, 21.25, 22.45) ? FLAG
     : between(t, 22.55, 23.45) ? FLAG : between(t, 23.45, 24.7) ? PSEP : between(t, 24.7, 25.8) ? PSEP : t > 26.3 ? TRIPOD : null,
 });
+// pieds sur leur appui : après la pose, les jambes pliées passent sous le sol (rebord de cratère) ou dans le patin ;
+// on relève le pantin de ce qui dépasse. Appui : le sol, ou le dessus du patin avant quand il est dessus.
+const PADR = .039 * LMS;
+const yWalk = (x, z) => Math.max(groundAt(x, z), Math.hypot(x - PADW.x, z - PADW.z) < PADR ? PADW.y : -1);
+const _gv = new THREE.Vector3();
+function grounded(p, yAt = yWalk) {
+  p.g.updateMatrixWorld(true);
+  const low = []; p.g.traverse(o => { if (o.isMesh && new THREE.Box3().setFromObject(o).min.y < p.g.position.y + .03 * p.s) low.push(o); });
+  onUpdate(() => {
+    if (!p.g.visible) return;
+    p.g.updateMatrixWorld(true);
+    let lift = 0;
+    for (const o of low) { if (!o.visible) continue; const a = o.geometry.attributes.position;
+      for (let i = 0; i < a.count; i++) { _gv.fromBufferAttribute(a, i).applyMatrix4(o.matrixWorld); lift = Math.max(lift, yAt(_gv.x, _gv.z) + .0008 - _gv.y); } }
+    if (lift > 0) p.g.position.y += lift;
+  });
+}
+grounded(neil); grounded(buzz);
 // le premier pas : empreinte de semelle striée (la semelle de silicone bleue des surbottes)
 {
   const bp = group(); bp.position.set(FIRST[0] - .012, groundAt(...FIRST) + .0004, FIRST[1] + .018); bp.rotation.y = -Math.atan2(FW[1], FW[0]) + .3;
@@ -596,10 +618,11 @@ footprints([[SWC[0] - .09, SWC[1] + .05], [FLAG[0] + .1, FLAG[1] - .05]], 20.55,
 footprints([[FLAG[0] + .16, FLAG[1] - .01], [PSEP[0] - .12, PSEP[1] + .07]], 23.45, { ...FP, span: 1.25, stride: .09, w: .016, l: .02 });   // bonds : pieds joints
 footprints([[PSEP[0] - .12, PSEP[1] + .07], [PSEP[0] - .2, PSEP[1] + .2]], 25.8, { ...FP, span: .5 });
 // poussière lancée en paraboles par les bottes (pas d'air : elle retombe d'un coup)
+// noContact : de la poussière, pas un solide ; elle peut frôler un patin ou un rebord de cratère en retombant
 function dustKick(at, t0, n = 9) {
   const chips = [], T = .6, N = Math.round(TL.D / T);
   uvScale(5);
-  for (let i = 0; i < n; i++) { const m = cardPiece(shapeOf(blob(0, 0, .0035, .0026, 10, 1.4)), pick(['#9f9a90', '#7b7770', '#b4afa4']), .0015); world.add(m); chips.push({ m, ph: i / n, dx: R(-1, 1), dz: R(-1, 1), h: R(.02, .045), sp: R(.6, 1.3) }); }
+  for (let i = 0; i < n; i++) { const m = cardPiece(shapeOf(blob(0, 0, .0035, .0026, 10, 1.4)), pick(['#9f9a90', '#7b7770', '#b4afa4']), .0015); m.userData.noContact = true; world.add(m); chips.push({ m, ph: i / n, dx: R(-1, 1), dz: R(-1, 1), h: R(.02, .045), sp: R(.6, 1.3) }); }
   uvScale(1);
   onUpdate(t => {
     for (const c of chips) {

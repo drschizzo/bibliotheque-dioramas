@@ -55,6 +55,26 @@ import meta from './diorama.json' with { type: 'json' };
 timeline({});
 seed(19551104);
 const HALF = Math.PI / 2, TAU = Math.PI * 2;
+// la bande du bord : hors de la couche « second » du sol, la page n'est qu'à G − 0,008 (le sol de base fait 14 mm,
+// la couche 8 mm de plus). Un arbre ou une touffe posé là avec groundAt flottait de 8 mm (./diorama contacts) : on le
+// pose à la vraie hauteur ; à cheval sur le bord déchiré de la couche, on le rentre dedans (sinon il s'y enfonce).
+// Les arbres, eux, sont toujours rentrés sur la couche (trois étaient même hors du sol, à 2,4 cm au-dessus de la page).
+const inPoly = (x, z, pts) => { let a = false; for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) { const [xi, zi] = pts[i], [xj, zj] = pts[j]; if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) a = !a; } return a; };
+function onSecond(pieces, sec, foot = .045, pull = false) {
+  let cx = 0, cz = 0; sec.forEach(([x, z]) => { cx += x; cz += z; }); cx /= sec.length; cz /= sec.length;
+  const ring = (x, z) => Array.from({ length: 8 }, (_, k) => [x + foot * Math.cos(k * Math.PI / 4), z + foot * Math.sin(k * Math.PI / 4)]);
+  for (const g of pieces) {
+    if (!g) continue;
+    let { x, z } = g.position; if (groundAt(x, z) > G) continue;
+    const n = ring(x, z).filter(([a, b]) => inPoly(a, b, sec)).length;
+    if (n === 8) continue;
+    if (!pull && n === 0 && !inPoly(x, z, sec)) { g.position.y = G - .008; continue; }
+    for (let k = 0; k < 300 && ring(x, z).some(([a, b]) => !inPoly(a, b, sec)); k++) { x += (cx - x) * .01; z += (cz - z) * .01; }
+    g.position.x = x; g.position.z = z; g.position.y = groundAt(x, z);
+  }
+}
+// marque « pas un solide » (./diorama contacts) pour ce qu'un bâtisseur ajoute au monde sans le renvoyer
+const nonSolide = f => { const n0 = world.children.length, r = f(); world.children.slice(n0).forEach(o => o.userData.noContact = true); return r; };
 const T = { night0: 13.8, night1: 14.8, kite0: 15.4, kite1: 17.4, flash1: 16.6, point: 17.0, board: 18.0, go: 18.8, flash2: 19.9, strike: 21.55, gone: 21.62, spin1: 24.0, back: 25.0, stop: 26.4 };
 
 // ---------------------------------------------------------------- dessins du livre (encre et or)
@@ -161,7 +181,8 @@ Tommy retrouva le cerf-volant le lendemain sur le toit du diner, la ficelle enco
 });
 
 // ---------------------------------------------------------------- le sol de la ville, collé sur la page
-groundPiece({ pts: symBlob(4.6, 3.2), color: '#4f5d38', second: { pts: blob(0, .1, 4.15, 2.85, 120, .7, 8.1), color: '#64733f' } });
+const sec = blob(0, .1, 4.15, 2.85, 120, .7, 8.1);
+groundPiece({ pts: symBlob(4.6, 3.2), color: '#4f5d38', second: { pts: sec, color: '#64733f' } });
 
 // ---------------------------------------------------------------- Main Street : la chaussée se déroule, trottoirs et parvis
 const ST = { z: .62, hw: .3, x0: -4.35, x1: 4.35 };
@@ -592,16 +613,16 @@ function lamppost(x, z, t0) {
 // arbres du square et des arrière-cours
 [[-.6, 2.3, 'round'], [.4, 2.6, 'round'], [1.6, 2.65, 'round'], [3.8, 1.65, 'round'], [-1.2, 2.0, 'round'], [3.6, 2.6, 'pine'],
  [-3.9, -.95, 'round'], [-1.9, -1.2, 'pine'], [-.9, -1.15, 'round'], [.95, -1.2, 'round'], [1.9, -1.4, 'pine'], [3.95, -.9, 'round'],
- [-3.1, -2.6, 'pine'], [-.95, -2.6, 'pine'], [.7, -2.7, 'round'], [3.2, -2.5, 'pine'], [-4.0, 2.2, 'pine'], [-2.3, 2.5, 'round']].forEach(([x, z, k], i) => {
-  if (k === 'round') popTree(x, z, k, 10.6 + i * .07, { colors: ['#4f7a3c', '#5e8a45', '#46703a'] });
-  else popTree(x, z, k, 10.6 + i * .07);
+ [-3.1, -2.6, 'pine'], [-.95, -2.6, 'pine'], [.7, -2.7, 'round'], [3.2, -2.5, 'pine'], [-4.0, 2.2, 'pine'], [-2.3, 2.5, 'round']].map(([x, z, k], i) => {
   blockers.push({ x, z, r: .18 });
-});
+  if (k === 'round') return popTree(x, z, k, 10.6 + i * .07, { colors: ['#4f7a3c', '#5e8a45', '#46703a'] });
+  return popTree(x, z, k, 10.6 + i * .07);
+}).forEach(g => onSecond([g], sec, .1, true));
 // pelouse : touffes, massifs de fleurs, et le collage du sol
-scatter(140, [-4.3, 4.3, -3.0, 3.0], (x, z) => grassTuft(x, z, 11.0 + (x + 4.3) / 8.6 * 1.4 + R(0, .2), { color: pick(['#6f8a46', '#7d9850', '#5e7a3c', '#8aa05a']), h: R(.03, .06), w: R(.04, .07) }), {
+onSecond(scatter(140, [-4.3, 4.3, -3.0, 3.0], (x, z) => grassTuft(x, z, 11.0 + (x + 4.3) / 8.6 * 1.4 + R(0, .2), { color: pick(['#6f8a46', '#7d9850', '#5e7a3c', '#8aa05a']), h: R(.03, .06), w: R(.04, .07) }), {
   minDist: .13, pad: .03,
   accept: (x, z) => (x / 4.35) ** 2 + (z / 3.0) ** 2 < 1 && !(z > -.48 && z < 1.22) && !(z < -.4 && z > -1.0 && Math.abs(x) < 4.2) && !(Math.abs(x + 3.25) < .45 && z > 1.2 && z < 2.05),
-});
+}), sec, .035);
 patches(40, [-4.3, 4.3, -3.0, 3.0], ['#5a6a3a', '#6e7c45', '#4c5b33', '#7a8550', '#5f6f40'], 6.3, { size: [.12, .32], accept: (x, z) => (x / 4.2) ** 2 + (z / 2.9) ** 2 < 1 && !(z > -1.05 && z < 1.25) });
 litter(70, [-4.2, 4.2, -2.9, 2.9], 9.0, { colors: ['#8d8473', '#a99f8b', '#6f6a5f', '#c9bfa9'], size: [.006, .014], accept: (x, z) => (x / 4.1) ** 2 + (z / 2.8) ** 2 < 1 && !(z > -1.05 && z < 1.25) });
 
@@ -766,14 +787,18 @@ const tailRope = liveRope(world, { r: .0008, color: '#efe6d3' });
 const tether = liveRope(world, { r: .0011, color: '#efe6d4' });
 const MAST = V3(-.07, .345, 0);
 const kiteFly = t => { const x = carX(t), ts = step12(t); return V3(x - .5 - .06 * osc(ts, 1.3), 1.22 + .05 * osc(ts, 1.7, 1), LANE - .16 + .04 * osc(ts, 1.1, 2)); };
-const KS = kiteFly(T.strike), KR = V3(DIN.x + .22, groundUnder(DIN.x, DIN.z, DIN.w, DIN.d) + .001 + DIN.h + .006 + .004, DIN.z - .05);
+// (il se pose 7 cm plus loin du bord du toit : sa queue pendait par-dessus le parapet, dans la façade)
+const KS = kiteFly(T.strike), KR = V3(DIN.x + .22, groundUnder(DIN.x, DIN.z, DIN.w, DIN.d) + .001 + DIN.h + .006 + .004, DIN.z - .12);
 function kiteState(t) {
   const mt = V3(carX(t), STY, LANE).add(MAST);
   if (t < T.kite0) return { p: mt, up: 0, vis: false };
-  if (t < T.kite1) { const u = easeOut(prog(t, T.kite0, T.kite1)); return { p: mt.clone().lerp(kiteFly(t), u), up: u, vis: true, teth: true }; }
+  // (il part 17 cm au-dessus de la boule du mât : à la boule même, sa pointe et sa queue entraient dans le pavillon)
+  if (t < T.kite1) { const u = easeOut(prog(t, T.kite0, T.kite1)); return { p: mt.clone().add(V3(0, .17, 0)).lerp(kiteFly(t), u), up: u, vis: true, teth: true }; }
   if (t < T.strike + .05) return { p: kiteFly(t), up: 1, vis: true, teth: true };
   const u = prog(t, T.strike + .15, 23.9), e = easeInOut(u);
-  const p = KS.clone().lerp(KR, e); p.y += .25 * Math.sin(u * Math.PI) * (1 - u) + .03 * Math.sin(u * 14) * (1 - u);
+  // (les rebonds et le roulis au-dessus du toit, pas dedans : il y entrait de 5 mm juste avant de s'y poser)
+  const p = KS.clone().lerp(KR, e); p.y += .25 * Math.sin(u * Math.PI) * (1 - u) + .03 * Math.abs(Math.sin(u * 14)) * (1 - u)
+    + .08 * Math.abs(Math.sin(.4 * Math.sin(u * 9) * (1 - u))) + .05 * Math.abs(Math.sin(.5 * Math.sin(u * 7) * (1 - u)));
   return { p, up: 1 - u, vis: true, teth: false, fall: u };
 }
 onUpdate(t => {
@@ -817,9 +842,11 @@ onUpdate(t => { const k = step12(t); bolt.visible = (k > T.strike - .04 && k < T
 });
 // éclat de la disparition et du retour : boulettes de papier de soie lumineuses qui gonflent, puis paillettes dorées qui retombent
 const flashMat = paperMat('#eaf2ff', { emissive: new THREE.Color('#cfe0ff'), emissiveIntensity: 3, flatShading: true });
-function burst(cx, cz, t0, sd) {
+// (les boulettes sont de la lumière : « pas un solide » ; au retour, les paillettes partent sur les côtés de la
+//  voiture qui réapparaît et retombent de part et d'autre de sa voie : elle naissait autour d'elles, puis roulait dedans)
+function burst(cx, cz, t0, sd, ring = 0) {
   seed(sd);
-  const g = group(); g.position.set(cx, STY, cz);
+  const g = group(); g.position.set(cx, STY, cz); g.userData.noContact = true;
   const balls = []; for (let k = 0; k < 7; k++) { const m = new THREE.Mesh(crumpleGeo(k % 4), flashMat); m.userData.noShadow = true; m.castShadow = false; m.position.set(R(-.08, .08), R(.04, .12), R(-.05, .05)); g.add(m); balls.push(m); }
   onUpdate(t => { const u = prog(t, t0, t0 + .35); g.visible = u > 0 && u < 1; balls.forEach((b, k) => b.scale.setScalar(Math.max(.001, .1 * Math.sin(u * Math.PI) * (1 + .4 * (k % 3))))); });
   // paillettes : trajectoire balistique, puis posées sur la chaussée
@@ -827,15 +854,17 @@ function burst(cx, cz, t0, sd) {
   for (let k = 0; k < 24; k++) {
     const m = flatPiece(rect(-.006, -.004, .006, .004), pick(['#d8b25c', '#e8c87a', '#c9a441', '#f1ece0']), .0012, null, { cut: false });
     const a = R(0, TAU), r = R(.12, .45), vy = R(.6, 1.1), land = V3(Math.max(-4.25, cx + Math.cos(a) * r), 0, clamp(cz + Math.sin(a) * r * .6, ST.z - ST.hw + .02, ST.z + ST.hw - .02));
-    world.add(m); sp.push({ m, a, land, vy, rot: R(0, 6), lay: (k % 6) * .0004 });
+    const side = Math.sin(a) < 0 ? -1 : 1;
+    if (ring) land.z = clamp(cz + side * (.12 + Math.abs(Math.sin(a)) * r * .6), ST.z - ST.hw + .02, ST.z + ST.hw - .01);
+    world.add(m); sp.push({ m, a, land, vy, rot: R(0, 6), lay: (k % 6) * .0004, from: [cx, cz + side * .12 * ring] });
   }
   onUpdate(t => sp.forEach(s => {
     const u = prog(t, t0, t0 + .9); s.m.visible = u > 0;
     const y = STY + .0004 + s.lay + Math.max(0, .18 * 4 * u * (1 - u) * s.vy);
-    s.m.position.set(lerp(cx, s.land.x, u), y, lerp(cz, s.land.z, u)); s.m.rotation.set(u < 1 ? u * 9 : 0, s.rot, u < 1 ? u * 7 : 0);
+    s.m.position.set(lerp(s.from[0], s.land.x, u), y, lerp(s.from[1], s.land.z, u)); s.m.rotation.set(u < 1 ? u * 9 : 0, s.rot, u < 1 ? u * 7 : 0);
   }));
 }
-burst(CXV, LANE, T.gone - .05, 501); burst(CXR0, LANE, T.back - .08, 502);
+burst(CXV, LANE, T.gone - .05, 501); burst(CXR0, LANE, T.back - .08, 502, 1);
 seed(1955);
 
 // ---------------------------------------------------------------- deux traînées de feu, puis la trace brûlée
@@ -844,7 +873,7 @@ const fireMats = ['#d8452b', '#f2892c', '#ffd25a'].map((c, k) => paperMat(c, { e
 const flameShape = (h, w) => shapeOf([[-w, 0], [w, 0], [w * .95, h * .25], [w * .85, h * .5], [w * 1.05, h * .74], [w * .5, h * .52], [w * .25, h], [-w * .05, h * .6], [-w * .35, h * .84], [-w * .5, h * .48], [-w * .95, h * .64], [-w * .8, h * .34], [-w, h * .14]]);
 for (const dz of [-.052, .052]) {
   for (let k = 0; k < FLAMES.n; k++) {
-    const x = lerp(FLAMES.x0, FLAMES.x1, k / (FLAMES.n - 1)), tp = passTime(x);
+    const x = lerp(FLAMES.x0, FLAMES.x1, k / (FLAMES.n - 1)), tp = passTime(x + .22);   // derrière la voiture (au passage de son centre, la flamme sortait à travers la caisse)
     const g = group(); g.position.set(x + R(-.01, .01), STY + .001, LANE + dz);
     const inner = group(g);
     for (const ry of [0, HALF]) for (let l = 0; l < 3; l++) {
@@ -887,7 +916,8 @@ onUpdate(t => {
   const uw = (x + 1) / 2;
   const b = origamiBird(i === 1 ? '#d9d6d0' : '#b8bcc6', .3); world.add(b.g);
   if (i === 1) b.g.userData.coulisses = { nom: 'Un pigeon', note: 'Origami : un carré plié, envolé du fil à la foudre et reposé sur le toit de la mairie.' };
-  const w0 = V3(x, groundAt(-1, .11) + WIRE_Y + .018 - .05 * 4 * uw * (1 - uw) + .01, .11 + .055), dest = V3([-.45, -.3, .35][i], towerG.position.y + HALL.h + .008 + .01, HALL.z - .1 + (i % 2) * .08);
+  // (posé sur le fil : à + .01, il flottait 1 cm au-dessus)
+  const w0 = V3(x, groundAt(-1, .11) + WIRE_Y + .018 - .05 * 4 * uw * (1 - uw) - .001, .11 + .055), dest = V3([-.45, -.3, .35][i], towerG.position.y + HALL.h + .008 + .01, HALL.z - .1 + (i % 2) * .08);
   onUpdate(t => {
     b.g.visible = t > 12.2;
     const u = prog(t, T.strike + .1 + i * .08, 23.0 + i * .1);
@@ -912,8 +942,10 @@ onUpdate(t => {
     const u = prog(t, tp, tp + 2.2);
     const p = p0.clone().lerp(land, easeOut(u)); p.y = lerp(p0.y, land.y, u) + .25 * Math.sin(Math.min(1, u * 1.2) * Math.PI) * (1 - u * .5);
     if (u >= 1) p.y = land.y;
+    const ax = u > 0 && u < 1 ? 2.2 * Math.sin(u * 8) * (1 - u) : 0, az = u > 0 && u < 1 ? 1.5 * Math.sin(u * 6) * (1 - u) : 0;
+    p.y += .043 * Math.min(1, Math.abs(Math.sin(ax)) + Math.abs(Math.sin(az)));   // penché, son coin ne passe pas sous l'herbe (il y entrait de 7 mm)
     sh.position.copy(p);
-    sh.rotation.set(-HALF + (u > 0 && u < 1 ? 2.2 * Math.sin(u * 8) * (1 - u) : 0), u * 4, (u > 0 && u < 1 ? 1.5 * Math.sin(u * 6) * (1 - u) : 0));
+    sh.rotation.set(-HALF + ax, az, u * 4);   // (il tourne à plat : autour de y, une fois posé il restait de biais, à moitié dans l'herbe)
   });
 }
 
@@ -923,6 +955,16 @@ onUpdate(t => {
   const p = puppet(EDNA); goggles(p);
   actor(p, [[0, [-3.3, 1.02]], [14.8, [-3.3, 1.02]], [15.6, [-2.85, 1.02]], [16.6, [-2.85, 1.02]], [17.4, [-3.05, .99]], [T.board, [-3.0, .97]]], 13.5, {
     face: t => t < 16.6 ? [-3.05, LANE] : [-3.0, .5], pose: (t, m) => t > 15.0 && t < 15.5 ? 'point' : t > 15.7 && t < 16.5 ? 'reach' : m,
+  });
+  // penchée vers la voiture (« reach »), son pied arrière entrait de 5 mm dans le trottoir : on la relève d'autant
+  const inv = new THREE.Matrix4(), M = new THREE.Matrix4(), v = new THREE.Vector3();
+  onUpdate(t => {
+    if (!p.g.visible || !p.g.parent || t < 15.6 || t > 16.6) return;
+    p.g.updateMatrixWorld(true); inv.copy(p.g.parent.matrixWorld).invert();
+    let lift = 0;
+    p.g.traverse(o => { if (!o.isMesh) return; const a = o.geometry.attributes.position; M.multiplyMatrices(inv, o.matrixWorld);
+      for (let i = 0; i < a.count; i++) { v.fromBufferAttribute(a, i).applyMatrix4(M); if (v.y < p.g.position.y + .02) lift = Math.max(lift, groundAt(v.x, v.z) + .0008 - v.y); } });
+    p.g.position.y += lift;
   });
   onUpdate(t => { if (t >= T.board) p.g.visible = false; });
 }
@@ -939,7 +981,8 @@ actor(puppet({ body: '#b9874a', legs: '#6b4a2e' }, 'dog'), [
 ], 13.8, { face: t => t < 25 ? [1.2, LANE] : [carX(t), LANE] });
 // l'agent de police fait sa ronde, puis montre les traînées de feu
 actor(puppet({ body: '#2c3a55', legs: '#24304a', hat: 'kepi', hatColor: '#1f2a40', buttons: '#d9c27a', belt: '#1a1a1a' }), [
-  [0, [-3.95, .2]], [14.7, [-3.95, .2]], [19.0, [-1.9, .2]], [22.2, [-1.9, .2]], [23.4, [-.75, .24]],
+  // (il contourne le couple du cinéma par le bord du trottoir : il traversait le jeune homme)
+  [0, [-3.95, .2]], [14.7, [-3.95, .2]], [16.75, [-2.95, .3]], [18.1, [-2.3, .3]], [19.0, [-1.9, .2]], [22.2, [-1.9, .2]], [23.4, [-.75, .24]],
 ], 13.6, { face: t => [.4, LANE], pose: (t, m) => t > T.strike + .1 && t < 22.2 ? 'point' : t > 23.4 && t < 26.6 ? 'point' : m });
 // le couple du cinéma, sous la marquise
 actor(puppet({ body: '#d98aa0', body2: '#cf7f95', legs: '#e6c8b0', dress: true, hair: '#8a5a2a', shoes: '#7a2b2b' }), [[0, [-2.72, .18]]], 13.4, {
@@ -950,7 +993,8 @@ actor(puppet({ body: '#5a4a3c', legs: '#3a3230', hat: 'cap', hatColor: '#3a3230'
 actor(puppet({ body: '#8fc6c2', body2: '#84bab6', legs: '#e6c8b0', dress: true, belt: '#f2ede2', hair: '#c9772f', shoes: '#f2ede2' }), [
   [0, [DIN.x - .02, .07]], [22.0, [DIN.x - .02, .07]], [22.8, [DIN.x - .2, .25]]], 13.5, { face: () => [.4, LANE], pose: (t, m) => t > 22.8 && t < 24.6 ? 'cheer' : m });
 actor(puppet({ body: '#f2ede2', legs: '#5a5a62', hat: 'cap', hatColor: '#f2ede2', mustache: '#3a2a20', hair: '#3a2a20' }), [
-  [0, [DIN.x + .15, .07]], [22.2, [DIN.x + .15, .07]], [23.0, [DIN.x + .2, .26]]], 13.55, { face: () => [.6, LANE], pose: (t, m) => t > 23.0 && t < 25 ? 'point' : m });
+  // (1,5 cm plus loin de la façade : en se tournant, son bras y entrait)
+  [0, [DIN.x + .15, .085]], [22.2, [DIN.x + .15, .085]], [23.0, [DIN.x + .2, .26]]], 13.55, { face: () => [.6, LANE], pose: (t, m) => t > 23.0 && t < 25 ? 'point' : m });
 // le barbier sur le pas de sa porte
 actor(puppet({ body: '#f2ede2', legs: '#3a3a42', hair: '#1a1410', mustache: '#1a1410' }), [[0, [-1.62, .16]], [21.8, [-1.62, .16]], [22.6, [-1.45, .27]]], 13.5, {
   face: t => t < T.go ? [-2.5, 1.0] : [carX(t), LANE], pose: (t, m) => t > 22.6 && t < 24.2 ? 'cheer' : m });

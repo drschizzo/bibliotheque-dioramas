@@ -48,6 +48,7 @@
 // cheminées de la Galerie, les deux bateaux à vapeur, les soldats en pantalon garance, l'allumeur de réverbères,
 // la petite fontaine sous la tour, le ballon captif.
 import {
+  shapeXZ,
   THREE, V3, TL, timeline, LOOK, seed, R, pick, clamp, lerp, prog, smooth, easeInOut, easeOut, spring, step12, cyc, osc, life, track,
   world, G, BOOK, paperMat, shade, jitter, flatPiece, cardPiece, shapeOf, rect, circle, blob, uvScale, glowMat,
   group, onUpdate, dropIn, blockers, popupBook, groundPiece, groundAt, foldHouse, grassTuft, scatter, makeHinge, hillLayers,
@@ -242,7 +243,20 @@ const groundPts = []; for (let i = 0; i < 160; i++) {                 // rectang
   const k = Math.pow(Math.pow(Math.abs(c), p) + Math.pow(Math.abs(s), p), -1 / p);
   groundPts.push([5.85 * c * k + .03 * Math.sin(a * 13), -.08 + 4.18 * s * k + .025 * Math.sin(a * 9)]);
 }
-groundPiece({ pts: groundPts, color: '#7d9450', second: { pts: blob(0, -.9, 3.35, 2.25, 120, .35, 3.1).map(([x, z]) => [x, z]), color: '#dcc99c' }, t0: 5.9 });
+const SAND = blob(0, -.9, 3.35, 2.25, 120, .35, 3.1).map(([x, z]) => [x, z]);
+const ground = groundPiece({ pts: groundPts, color: '#7d9450', second: { pts: SAND, color: '#dcc99c' }, t0: 5.9 });
+// la seconde couche (dessus à G) n'est que l'esplanade de sable : autour, la pelouse n'était qu'à G − 0,008 et tout ce
+// qui y était posé avec groundAt (arbres, touffes, visiteurs sous la tour, quai de la halte) flottait de 8 mm. Une
+// couche de pelouse, de la couleur du sol, la complète jusqu'à 4 cm du bord, évidée (1,5 cm de jeu) autour du sable.
+// Découpe nette (cut: false) : elle ne tire aucun hasard, le reste du décor ne change pas.
+const inPoly = (x, z, pts) => { let c = false; for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) { const [xi, zi] = pts[i], [xj, zj] = pts[j]; if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) c = !c; } return c; };
+const LAWN_PTS = groundPts.map(([x, z]) => { const l = Math.hypot(x, z + .08); return [x * (1 - .04 / l), -.08 + (z + .08) * (1 - .04 / l)]; });
+const SAND_GAP = SAND.map(([x, z]) => { const l = Math.hypot(x, z + .9); return [x * (1 + .015 / l), -.9 + (z + .9) * (1 + .015 / l)]; });
+{
+  const sh = shapeXZ(LAWN_PTS); sh.holes.push(new THREE.Path(SAND_GAP.map(([x, z]) => new THREE.Vector2(x, -z))));
+  const lawn = flatPiece(sh, '#7d9450', .008, null, { cut: false }); lawn.position.y = .014; ground.add(lawn);
+}
+const onLawn = (x, z) => inPoly(x, z, SAND) || inPoly(x, z, LAWN_PTS) && !inPoly(x, z, SAND_GAP);
 // tissu urbain des bords : pièces de papier gris pierre déchirées, et le quai
 tornPiece(blob(-5.0, -2.6, .85, 1.5, 80, .5, 11), '#c9bfae', .006).position.y = G;
 tornPiece(blob(5.0, -2.6, .85, 1.5, 80, .5, 12), '#cdc3b0', .006).position.y = G;
@@ -250,7 +264,9 @@ for (const m of world.children.slice(-2)) dropIn(m, 6.1 + R(0, .2), .6, .8, .15)
 
 // ---------------------------------------------------------------- la Seine, ses quais, le pont d'Iéna
 const SZ = 3.55;
+const nSeine = world.children.length;
 const seine = ribbon([[-5.95, SZ + .1], [-3, SZ + .02], [0, SZ], [3, SZ - .02], [5.95, SZ - .1]], { width: () => .54, color: '#4d7f9e', t0: 6.4, t1: 7.6, waves: 54, flow: 2, waveSide: .8 });
+world.children.slice(nSeine).forEach(o => o.userData.liquide = true);   // la Seine et ses vaguelettes sont de l'eau : les vapeurs y entrent, elle les porte
 for (const off of [-.36, .36]) ribbon([[-5.95, SZ + .1 + off], [-3, SZ + .02 + off], [0, SZ + off], [3, SZ - .02 + off], [5.95, SZ - .1 + off]], { width: () => .16, color: off < 0 ? '#bdb4a2' : '#c4bba8', t0: 6.5, t1: 7.5, thick: .016, y: G + .002 });
 { // pont d'Iéna : cinq arches, tympans en carte découpée, tablier, candélabres, piédestaux des statues
   const br = group(); br.position.set(0, G, SZ);
@@ -480,12 +496,12 @@ const jetMat = paperMat('#eef3f5', { emissive: new THREE.Color('#ffffff'), emiss
   const jets = [];
   for (let k = 0; k < 22; k++) {
     const a = k / 22 * Math.PI * 2, j = new THREE.Mesh(new THREE.CylinderGeometry(.0018, .0034, 1, 6, 1), jetMat);
-    j.userData.noShadow = true; fg.add(j); jets.push({ j, x: Math.cos(a) * .5, z: Math.sin(a) * .26, ph: k * .9, h: k % 2 ? .12 : .18 });
+    j.userData.noShadow = true; j.userData.liquide = true; fg.add(j); jets.push({ j, x: Math.cos(a) * .5, z: Math.sin(a) * .26, ph: k * .9, h: k % 2 ? .12 : .18 });
   }
-  const big = new THREE.Mesh(new THREE.CylinderGeometry(.003, .006, 1, 8, 1), jetMat); big.userData.noShadow = true; fg.add(big);
+  const big = new THREE.Mesh(new THREE.CylinderGeometry(.003, .006, 1, 8, 1), jetMat); big.userData.noShadow = true; big.userData.liquide = true; fg.add(big);   // jets : de l'eau
   onUpdate(t => {
     const on = life(t, 10.0, 10.6), ts = step12(t);
-    jets.forEach(q => { const h = Math.max(.002, on * q.h * (.85 + .15 * osc(ts, 3, q.ph))); q.j.visible = on > 0; q.j.scale.y = h; q.j.position.set(q.x, .03 + h / 2, q.z); });
+    jets.forEach(q => { const h = Math.max(.002, on * q.h * (.85 + .15 * osc(ts, 3, q.ph))); q.j.visible = on > 0; q.j.scale.y = h; q.j.position.set(q.x, .018 + h / 2, q.z); });   // les jets sortent de l'eau (dessus à 0,02)
     const hb = Math.max(.002, on * .42 * (.9 + .1 * osc(ts, 2.2))); big.visible = on > 0; big.scale.y = hb; big.position.set(-.03, .27 + hb / 2 - .02, 0);
   });
   blockers.push({ x: 0, z: FZ, r: .8 });
@@ -494,6 +510,7 @@ const jetMat = paperMat('#eef3f5', { emissive: new THREE.Color('#ffffff'), emiss
 
 // ---------------------------------------------------------------- arbres : marronniers en alignement, quelques platanes
 const CHESTNUT = ['#5d8a45', '#6b9750', '#527d3f', '#78a05a'];
+const nVeg = world.children.length;
 for (let k = 0; k < 9; k++) for (const sx of [-1, 1]) popTree(sx * 3.15, -3.25 + k * .5 + (k > 4 ? .05 : 0), 'round', 9.3 + k * .06 + (sx > 0 ? .03 : 0), { h: R(.3, .38), colors: CHESTNUT });
 for (let k = 0; k < 12; k++) { const x = -5.4 + k * .98; if (Math.abs(x) < .55) continue; popTree(x, 2.38 + R(-.03, .03), 'round', 9.6 + k * .05, { h: R(.32, .4), colors: CHESTNUT }); }
 scatter(10, [-5.6, 5.6, -.6, 2.2], (x, z) => popTree(x, z, pick(['round', 'round', 'cypress']), 9.8 + R(0, .8), { colors: CHESTNUT }), {
@@ -502,6 +519,9 @@ scatter(10, [-5.6, 5.6, -.6, 2.2], (x, z) => popTree(x, z, pick(['round', 'round
 scatter(80, [-5.7, 5.7, -4.0, 3.0], (x, z) => grassTuft(x, z, 10 + R(0, 1.2), { color: pick(['#6d8f45', '#7e9d4e', '#5f8240', '#8aa55a']), h: R(.025, .045), w: R(.04, .06) }), {
   minDist: .12, accept: (x, z) => groundAt(x, z) < G + .005 && (Math.abs(x) > 3.3 || z > .3) && Math.abs(z - 2.72) > .1 && z < 3.0, pad: .03,
 });
+// ce qui tombe hors des couches (bande du bord, jeu autour du sable, hors de la page) est retiré : il y flotterait
+const vegetation = world.children.slice(nVeg);
+vegetation.forEach(g => { if (!onLawn(g.position.x, g.position.z)) g.removeFromParent(); });
 
 // ---------------------------------------------------------------- la voie Decauville le long du quai, ses portails de tunnel et sa halte
 const TRZ = 2.72, TX0 = -5.35, TX1 = 5.35;
@@ -515,8 +535,8 @@ const TRZ = 2.72, TX0 = -5.35, TX1 = 5.35;
     const pg = group(); pg.position.set(sx * (TX1 + .02), G, TRZ); pg.rotation.y = Math.PI / 2;
     const s = shapeOf([[-.16, 0], [.16, 0], [.16, .2], [.12, .23], [-.12, .23], [-.16, .2]]); const h = new THREE.Path(); h.moveTo(-.07, 0); h.lineTo(.07, 0); h.lineTo(.07, .08); h.absarc(0, .08, .07, 0, Math.PI, false); h.lineTo(-.07, 0); s.holes.push(h);
     const face = cardPiece(s, '#cfc5b0', .03); pg.add(face);
-    const dark = cardPiece(shapeOf([[-.07, 0], [.07, 0], [.07, .08], ...Array.from({ length: 9 }, (_, i) => [Math.cos(i / 8 * Math.PI) * .07, .08 + Math.sin(i / 8 * Math.PI) * .07]), [-.07, .08]]), '#1d1814', .004); dark.position.z = .016 * sx; pg.add(dark);
-    const mound = new THREE.Mesh(new THREE.BoxGeometry(.36, .2, .25), paperMat('#a8b07c')); mound.position.set(0, .1, -sx * .14); pg.add(mound);
+    const dark = cardPiece(shapeOf([[-.07, 0], [.07, 0], [.07, .08], ...Array.from({ length: 9 }, (_, i) => [Math.cos(i / 8 * Math.PI) * .07, .08 + Math.sin(i / 8 * Math.PI) * .07]), [-.07, .08]]), '#1d1814', .004); dark.position.z = -.016 * sx; pg.add(dark);   // la bouche regarde la voie, la butte est derrière
+    const mound = new THREE.Mesh(new THREE.BoxGeometry(.36, .2, .25), paperMat('#a8b07c')); mound.position.set(0, .1, sx * .14); pg.add(mound);
     for (let k = 0; k < 7; k++) { const st = cardPiece(rect(-.15 + k * .045, .195, -.15 + k * .045 + .04, .23), shade('#cfc5b0', .92), .034, null, { cut: false }); pg.add(st); }
     bake(pg); rise(pg, 10.4 + (sx > 0 ? .2 : 0), .5);
   }
@@ -603,9 +623,11 @@ LEGS.forEach(([sx, sz], li) => {
 });
 // 1re plate-forme (57,6 m) : plancher en anneau, frise ajourée d'arcatures, balustrade, quatre restaurants
 const Y1 = 57.6 * K, Y2 = 115.7 * K, Y3 = 276 * K;
-function platform(y, half, hole, friezeH, t0, nArc) {
+function platform(y, half, hole, friezeH, t0, nArc, legHoles = false) {
   const g = new THREE.Group(); g.position.y = y; tower.add(g);
   const s = rect(-half, -half, half, half); if (hole) s.holes.push(new THREE.Path([[-hole, -hole], [hole, -hole], [hole, hole], [-hole, hole]].map(([a, b]) => new THREE.Vector2(a, b))));
+  // les piliers traversent le plancher : un puits à chacun, par où passent les cabines d'ascenseur
+  if (legHoles) { const c = (hOut(y / K) - wLeg(y / K) / 2) * K, h = .055; for (const [sx, sz] of LEGS) s.holes.push(new THREE.Path([[-h, -h], [h, -h], [h, h], [-h, h]].map(([a, b]) => new THREE.Vector2(sx * c + a, sz * c + b)))); }
   const deck = flatPiece(s, '#8f6a4c', .012); g.add(deck);
   for (const [ry, i] of [[0, 0], [Math.PI / 2, 1], [Math.PI, 2], [-Math.PI / 2, 3]]) {
     const fs = shapeOf([[-half, -friezeH], [half, -friezeH], [half, .012], [-half, .012]]);
@@ -618,12 +640,12 @@ function platform(y, half, hole, friezeH, t0, nArc) {
   bake(g); dropIn(g, t0, .5, .45, .03);
   return g;
 }
-const P1 = platform(Y1, 37 * K, 14 * K, .07, 11.2, 7);
+const P1 = platform(Y1, 37 * K, 14 * K, .07, 11.2, 7, true);
 // restaurants du 1er étage : pavillons à colonnes, toits d'ardoise, petits dômes, fenêtres qui s'allument le soir
 const restGlow = glowMat(0xffc27a);
 [[0, 1, '#e9dcc0'], [1, 0, '#e8d1bf'], [0, -1, '#dfe0c6'], [-1, 0, '#eadbb4']].forEach(([nx, nz, wall], k) => {
   const pv = new THREE.Group(); pv.position.set(nx * .26, Y1 + .012, nz * .26); pv.rotation.y = Math.atan2(nx, nz); tower.add(pv);
-  const L = .5, Dd = .1, Hh = .07;
+  const L = .38, Dd = .1, Hh = .07;   // entre les piliers : les ascenseurs montent à côté, pas à travers
   const front = shapeOf([[-L / 2, 0], [L / 2, 0], [L / 2, Hh], [-L / 2, Hh]]);
   for (let i = 0; i < 9; i++) { const cx = -L / 2 + (i + .5) * L / 9; const p = new THREE.Path(); p.moveTo(cx - .014, .012); p.lineTo(cx + .014, .012); p.lineTo(cx + .014, .04); p.absarc(cx, .04, .014, 0, Math.PI, false); p.lineTo(cx - .014, .012); front.holes.push(p); }
   for (const sz of [1, -1]) { const w = cardPiece(front, wall, .006); w.position.z = sz * Dd / 2; pv.add(w); const gl = cardPiece(rect(-L / 2 + .01, .01, L / 2 - .01, .058), '#000', .002, restGlow, { cut: false }); gl.position.z = sz * (Dd / 2 - .006); pv.add(gl); }
@@ -695,7 +717,7 @@ onUpdate(t => {
     const u = t < 15 ? 0 : t < 26 ? (1 - Math.cos(2 * Math.PI * 2 * prog(t, 15 + ph * .3, 25.6))) / 2 : 0;      // deux allers-retours
     const y = 6 + u * (yTop - 8), o = hOut(y), i = o - wLeg(y);
     cab.visible = p > 0; cab.scale.setScalar(Math.max(.01, spring(p)));
-    cab.position.set(sx * (i - .005 / K) * K, y * K, (o - wLeg(y) * .5) * K);
+    cab.position.set(sx * (o - wLeg(y) * .5) * K, y * K, (o - wLeg(y) * .5) * K);   // au milieu du pilier creux, pas à cheval sur son treillis
     cab.rotation.z = sx * .45;
   });
 });
@@ -757,7 +779,7 @@ onUpdate(t => {
   const x = trainX(t), ts = step12(t), app = life(t, 11.6, 12.0);
   train.forEach(c => {
     const cx = x + c.off; c.g.position.set(cx, G + .012, TRZ);
-    c.g.visible = app > 0 && cx > TX0 + .04 && cx < TX1 - .04;
+    c.g.visible = app > 0 && cx > TX0 + .13 && cx < TX1 - .13;   // la voiture (±0,1) disparaît avant que son nez n'atteigne la bouche du tunnel
     c.wheels.forEach(w => w.rotation.y = -cx / .016);
     c.g.position.y = G + .012 + (Math.abs(x - trainX(t - .1)) > .001 ? .0015 * Math.abs(osc(ts, 20)) : 0);
   });
@@ -814,9 +836,10 @@ const BX = -4.85, BZ = .8;
     const inf = life(t, 10.8, 11.8), ts = step12(t), y = balY(t);
     bal.visible = inf > 0; env.scale.setScalar(Math.max(.01, lerp(.15, 1, easeOut(inf)))); env.position.y = .37 * Math.max(.15, easeOut(inf));
     const sway = y > .05 ? .05 * osc(ts, .7) * y : 0;
-    bal.position.set(BX + sway, G + .02 + y, BZ); bal.rotation.z = -sway * .4;
-    cable.visible = y > .02; const top = G + .02 + y + .02; cable.scale.y = Math.max(.001, top - G - .03); cable.position.set(BX + sway / 2 + .065, G + .03 + (top - G - .03) / 2, BZ); cable.rotation.z = Math.atan2(-sway + .065, top - G);
+    bal.position.set(BX + sway, G + y, BZ); bal.rotation.z = -sway * .4;   // au sol, la nacelle pose sur l'aire (dessus à G + 0,02)
+    cable.visible = y > .02; const top = G + .02 + y, B0 = G + .018; cable.scale.y = Math.max(.001, top - B0); cable.position.set(BX + sway / 2 + .065, B0 + (top - B0) / 2, BZ); cable.rotation.z = Math.atan2(-sway + .065, top - G);   // le câble part de l'aire
   });
+  vegetation.forEach(g => { if (g.parent && Math.hypot(g.position.x - BX, g.position.z - BZ) < .34) g.removeFromParent(); });   // l'aire du ballon (treuil, cabane, nacelle) est dégagée
   bal.userData.coulisses = { nom: 'Le ballon captif', note: 'Douze fuseaux jaune et or, un filet de fils, une nacelle d’osier en carton.' };
 }
 
@@ -849,29 +872,32 @@ function parasol(p, col) {
   return g;
 }
 const visitors = [];
+const onHalt0 = (x, z) => (Math.abs(x - 1.05) < .345 && Math.abs(z - (TRZ + .12)) < .045 ? G + .014 : groundAt(x, z));   // le quai de bois de la halte
+const onHalt = (x, z) => Math.max(...[[0, 0], [.03, 0], [-.03, 0], [0, .03], [0, -.03]].map(([a, b]) => onHalt0(x + a, z + b)));   // un pied dessus : on monte (3 cm : la marche fait 2 cm depuis la bande du bord)
 function visitor(i, keys, t0, opts = {}) {
   const woman = opts.woman ?? i % 2 === 0;
   const col = woman ? WOMEN[i % WOMEN.length] : MEN[i % MEN.length];
   const hat = woman ? 'lady' : pick(['top', 'top', 'bowler', 'boater']);
   const p = puppet({ body: col, body2: col, legs: woman ? col : '#2a292e', dress: woman, bustle: woman, hat, hatColor: hat === 'boater' ? '#e3cf8e' : hat === 'lady' ? pick(['#3a2b2e', '#e0d2b0', '#5c2632']) : '#1c1b1f', hatBand: hat === 'boater' ? '#2b3a5c' : undefined,
     hair: pick(['#3a2a20', '#5a3e2a', '#2a1d16', '#8a6a3e']), mustache: !woman && R() < .6 ? '#3a2a20' : undefined, tie: woman ? undefined : '#e9e1cf', shirt: '#efe9dc', scale: opts.scale || 1 });
-  actor(p, keys, t0, { face: opts.face || faceTower, pose: opts.pose || ((t, m) => cheer(t, m, i)), ph: i * 1.3 });
+  actor(p, keys, t0, { face: opts.face || faceTower, pose: opts.pose || ((t, m) => cheer(t, m, i)), ph: i * 1.3, ...(opts.yAt ? { yAt: opts.yAt } : {}) });
   if (woman && opts.parasol !== false) { const ps = parasol(p, pick(['#efe3c6', '#d9a3a3', '#f2ede2', '#c9d3b8'])); onUpdate(t => { const m = p.arms[1].rotation.z; if (Math.abs(m) < 1.2) { p.arms[1].rotation.z = .9; } ps.rotation.z = -p.arms[1].rotation.z; ps.visible = t < 22.4 || t > 24.8 ? true : false; }); }
   visitors.push(p); return p;
 }
 // sous la tour : on lève le nez
-[[-.35, 1.9], [.3, 1.95], [-.15, 2.15], [.42, 1.3], [-.45, 1.1], [.12, .85], [-.25, .78]].forEach(([x, z], i) =>
+[[-.28, 1.95], [.3, 1.95], [-.15, 2.15], [.42, 1.3], [-.3, 1.12], [.28, .85], [-.25, .78]].forEach(([x, z], i) =>
   visitor(i, [[0, [x, z]], [16 + i * .4, [x, z]], [19 + i * .4, [x + .15 * Math.sign(.1 - x), z - .1]], [22, [x + .15 * Math.sign(.1 - x), z - .1]]], 13.6 + i * .07));
 // promeneurs de l'allée centrale, entre la tour et la fontaine
-[[[.12, .2], [.15, -1.0], [.0, -.95]], [[-.1, -.9], [-.12, .3], [-.05, .45]], [[.6, .05], [.55, -1.1], [.6, -1.15]], [[-.6, -1.15], [-.58, .0], [-.62, .1]], [[1.6, .18], [.9, .15], [.7, .1]], [[-1.7, .15], [-.95, .1], [-.75, .12]]].forEach((path, j) => {
+[[[.12, .2], [.15, -1.0], [.2, -.92]], [[-.1, -.9], [-.12, .3], [-.05, .45]], [[.38, .05], [.38, -.62], [.38, -.7]], [[-.38, -.75], [-.38, .0], [-.4, .1]], [[1.6, .18], [.9, .15], [.7, .1]], [[-1.7, .15], [-.95, .1], [-.75, .12]]].forEach((path, j) => {
   const i = 7 + j, a = 14.6 + j * .5, b = 21 + j * .3;
   visitor(i, [[0, path[0]], [a, path[0]], [b, path[1]], [b + 2.2, path[2]], [26, path[2]]], 13.7 + j * .08);
 });
 // sur le quai de la halte : on attend le train, on monte
-[[.85, 2.95], [1.0, 2.97], [1.25, 2.93]].forEach(([x, z], j) => visitor(13 + j, [[0, [x, z]], [19.2, [x, z]], [20.2, [x - .05, z - .04]], [26, [x - .05, z - .04]]], 13.9 + j * .07, { face: () => [x, TRZ] }));
+// ils montent sur le quai de bois, entre les poteaux de l'abri (x = 0,8 ; 1,05 ; 1,3)
+[[.88, 2.95, .88], [.96, 2.97, .96], [1.25, 2.93, 1.18]].forEach(([x, z, xq], j) => visitor(13 + j, [[0, [x, z]], [19.2, [x, z]], [20.2, [xq, TRZ + .125]], [26, [xq, TRZ + .125]]], 13.9 + j * .07, { face: () => [x, TRZ], yAt: onHalt, parasol: false }));   // sous l'auvent, l'ombrelle reste fermée
 // soldats en capote bleue et pantalon garance
 [[2.2, -.05], [2.36, -.08]].forEach(([x, z], j) => actor(puppet({ body: '#2b3a6a', body2: '#2b3a6a', legs: '#b8322a', hat: 'kepi', hatColor: '#b8322a', hatBand: '#2b3a6a', buttons: '#d9c27a', mustache: '#3a2a20' }), [
-  [0, [x, z]], [15.5, [x, z]], [20.5, [x - 1.1, z + .2]], [26, [x - 1.1, z + .2]]], 13.8 + j * .1, { face: faceTower, pose: (t, m) => cheer(t, m, 20 + j), ph: j * 2 }));
+  [0, [x, z]], [15.5, [x, z]], [20.5, [x - 1.1, z + .32]], [26, [x - 1.1, z + .32]]], 13.8 + j * .1, { face: faceTower, pose: (t, m) => cheer(t, m, 20 + j), ph: j * 2 }));
 // le gardien de la paix
 actor(puppet({ body: '#1f2433', body2: '#1f2433', legs: '#1f2433', hat: 'kepi', hatColor: '#1f2433', buttons: '#c9b46a', mustache: '#2a1d16' }), [[0, [-1.0, 2.45]]], 13.9, { face: () => [0, 2.6], pose: (t, m) => (t > 18.6 && t < 19.4 ? 'point' : m) });
 // l'allumeur de réverbères et sa perche
@@ -879,7 +905,7 @@ actor(puppet({ body: '#1f2433', body2: '#1f2433', legs: '#1f2433', hat: 'kepi', 
   const lam = puppet({ body: '#4a4436', body2: '#4a4436', legs: '#2f2b26', hat: 'cap', hatColor: '#3a352c', mustache: '#5a4030' });
   const pole = new THREE.Group(); lam.arms[1].add(pole); pole.position.set(0, -.045, 0); rod(pole, [0, -.02, 0], [0, .2, 0], .0015, '#5b4a3a');
   const wick = new THREE.Mesh(new THREE.SphereGeometry(.004, 6, 4), new THREE.MeshStandardMaterial({ color: 0x332211, emissive: new THREE.Color('#ffb040'), emissiveIntensity: 2 })); wick.position.y = .2; pole.add(wick);
-  actor(lam, [[0, [0, 1.0]], [20.5, [0, 1.0]], [23.8, [0, -1.4]], [26, [0, -1.4]]], 14.0, { face: () => [.3, -1.4], pose: (t, m) => m });
+  actor(lam, [[0, [0, 1.0]], [20.5, [0, 1.0]], [23.5, [0, -1.1]], [26, [0, -1.1]]], 14.0, { face: () => [.3, -1.4], pose: (t, m) => m });   // il s'arrête devant les marches de la cascade (z > −1,18)
   onUpdate(t => { lam.arms[1].rotation.z = .5; pole.rotation.z = -.2; wick.visible = t > 20.3 && t < 24; });
 }
 // le peintre qui boude la tour : chevalet, toile, palette
@@ -901,17 +927,21 @@ actor(puppet({ body: '#1f2433', body2: '#1f2433', legs: '#1f2433', hat: 'kepi', 
   actor(girl, path, 14.0, { face: faceTower, pose: (t, m) => (m === 'idle' ? cheer(t, m, 3) : 'run') });
   const hoop = new THREE.Mesh(new THREE.TorusGeometry(.04, .0022, 5, 24), paperMat('#a87a3e')); world.add(hoop);
   const hp = track(path, x => x);
-  onUpdate(t => { const a = life(t, 14.0, 14.6), q = hp(t + .12), q0 = hp(t); hoop.visible = a > 0; hoop.position.set(q[0], G + .04 * Math.max(.01, a), q[1]); hoop.rotation.y = -Math.atan2(q[1] - q0[1], q[0] - q0[0] + 1e-6) + Math.PI / 2; hoop.rotation.x = -(q[0] + q[1]) / .04; });
+  // le cerceau roule 7 cm devant elle, dans le sens de sa marche (ou de sa prochaine course quand elle est arrêtée) :
+  // jamais dans ses jambes, même quand elle fait demi-tour
+  const dirAt = t => { for (let k = 1; k < 200; k++) for (const [a, b] of [[t - .05 * k, t + .05 * k], [t, t + .05 * k], [t - .05 * k, t]]) { const q1 = hp(b), q0 = hp(a), l = Math.hypot(q1[0] - q0[0], q1[1] - q0[1]); if (l > 1e-3) return [(q1[0] - q0[0]) / l, (q1[1] - q0[1]) / l]; } return [1, 0]; };
+  onUpdate(t => { const a = life(t, 14.0, 14.6), q0 = hp(t), d = dirAt(t), q = [q0[0] + d[0] * .07, q0[1] + d[1] * .07]; hoop.visible = a > 0; hoop.position.set(q[0], G + .04 * Math.max(.01, a), q[1]); hoop.rotation.y = -Math.atan2(d[1], d[0]) + Math.PI / 2; hoop.rotation.x = -hp(t).reduce((u, v) => u + v) / .04; });
   actor(puppet({ body: '#e9e1cf', legs: '#5a3d2b' }, 'dog'), [[0, [-2.2, .1]], [16.4, [-2.2, .1]], [18.4, [-1.05, -.05]], [20.4, [-1.55, .3]], [22.6, [-2.55, 0]], [24.4, [-2.0, .25]]], 14.05, { face: () => [-1.8, .15] });
 }
 // autour de la fontaine : on s'assoit sur la margelle, on regarde les jets
 [[-.38, -1.15], [.4, -1.17], [-.15, -1.12], [.22, -1.14], [.36, -.98]].forEach(([x, z], j) => visitor(17 + j, [[0, [x, z]], [17 + j * .7, [x, z]], [19.5 + j * .5, [x * 1.08, z + .02]], [26, [x * 1.08, z + .02]]], 13.75 + j * .06, { face: () => [0, FZ] }));
 // on traverse le pont d'Iéna vers la tour (le tablier est à 0,13 au-dessus du sol)
 const onBridge = (x, z) => (Math.abs(x) < .17 && Math.abs(z - SZ) < .53 ? G + .142 : groundAt(x, z));
-[[.07, 4.05, 14.8], [-.06, 4.1, 16.2], [.04, 4.12, 17.4], [-.08, 3.0, 15.0]].forEach(([x, z, ta], j) => {
+// le tablier (z de 3,03 à 4,07) n'a ni rampe ni escalier : on y reste, et chacun garde sa file (sens contraires écartés)
+[[.09, 3.95, 14.8, 3.1], [-.02, 3.85, 16.2, 3.12], [.04, 4.02, 17.4, 3.25], [-.12, 3.15, 15.0, 3.7]].forEach(([x, z, ta, zEnd], j) => {
   const woman = j % 2 === 1, col = woman ? WOMEN[(j + 3) % WOMEN.length] : MEN[(j + 2) % MEN.length];
   const p = puppet({ body: col, body2: col, legs: woman ? col : '#2a292e', dress: woman, bustle: woman, hat: woman ? 'lady' : (j ? 'boater' : 'top'), hatColor: woman ? '#e0d2b0' : j ? '#e3cf8e' : '#1c1b1f', hair: '#3a2a20', mustache: woman ? undefined : '#3a2a20', tie: woman ? undefined : '#e9e1cf' });
-  actor(p, j < 3 ? [[0, [x, z]], [ta, [x, z]], [ta + 4.2, [x, 2.95]], [ta + 5.2, [x + .2 * (j - 1), 2.6]], [26, [x + .2 * (j - 1), 2.6]]] : [[0, [x, z]], [15, [x, z]], [19.5, [x, 4.08]], [26, [x, 4.08]]], 13.85 + j * .05, { yAt: onBridge, face: faceTower, pose: (t, m) => cheer(t, m, 30 + j), ph: j * 1.9 });
+  actor(p, [[0, [x, z]], [ta, [x, z]], [ta + Math.abs(z - zEnd) * 4.2, [x, zEnd]], [26, [x, zEnd]]], 13.85 + j * .05, { yAt: onBridge, face: faceTower, pose: (t, m) => cheer(t, m, 30 + j), ph: j * 1.9 });
   if (woman) parasol(p, '#efe3c6');
 });
 // le quai : bancs, candélabres, platanes, bornes

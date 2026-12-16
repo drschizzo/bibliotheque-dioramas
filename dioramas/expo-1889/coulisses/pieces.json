@@ -1,7 +1,7 @@
 {
  "id": "expo-1889",
  "titre": "Exposition universelle",
- "genere": "2026-12-13",
+ "genere": "2026-12-16",
  "pieces": [
   {
    "fichier": "01-le-dome-central.glb",
@@ -84,7 +84,7 @@
    "taille": [
     0.087,
     0.171,
-    0.101
+    0.1
    ]
   },
   {

@@ -183,7 +183,7 @@ function rOf(th) {
   }
   return RK[RK.length - 1][1];
 }
-const T_LAUNCH = 14.7, CRUISE_END = 18.45, Y_CRUISE = .42;
+const T_LAUNCH = 14.7, CRUISE_END = 18.45, Y_CRUISE = .5;   // .5 : la sonde (antennes comprises) passe au-dessus de Vénus et de la Terre (sommets à .40), pas au travers
 const TH_END = 700;
 const thOf = track([[T_LAUNCH, 45], [15.4, 185], [15.9, 295], [16.5, 435], [16.9, 485], [17.8, 635], [CRUISE_END, TH_END]], x => x);
 const cruisePos = t => { const th = thOf(t), [x, z] = polar(th, rOf(th)); return V3(x, Y_CRUISE, z); };
@@ -194,7 +194,7 @@ const TITAN = V3(3.75, .75, .75), R_TI = .22, TOP = V3(TITAN.x, TITAN.y + R_TI, 
 const ENC = V3(0, 1.1, -.5), R_EN = .075, PLUME = V3(Math.sin(TILT), -Math.cos(TILT), 0);   // le pôle sud d'Encelade, aligné sur l'axe de Saturne
 const WAY = [
   [CRUISE_END, cruisePos(CRUISE_END)],
-  [18.95, toWorld(-1.66, -.35, 1.3)],                     // arrive par-dessous le plan des anneaux
+  [18.95, toWorld(-1.66, -.2, 1.3)],                      // arrive par-dessous le plan des anneaux (assez haut : pendant la poussée, le mât de 33 cm pointe vers la page)
   [19.25, toWorld(-1.62, 0, 1.22)],                        // le franchit entre les anneaux F et G (rayon 2,03)
   [19.5, toWorld(-1.6, .35, 1.15)],
   [19.8, toWorld(-1.5, .8, 1.4)],
@@ -237,7 +237,7 @@ function casPos(t) {
     const p = casPos(t), l = toLocal(p), rr = Math.hypot(l.x, l.z);
     if (p.distanceTo(SAT) < RS + .1 && t < T_END - .25) console.warn('Cassini touche Saturne à', t.toFixed(2));
     if (Math.abs(l.y) < .1 && RINGS.some(([a, b]) => rr > a - .03 && rr < b + .03)) console.warn('Cassini touche les anneaux à', t.toFixed(2), rr.toFixed(2));
-    if (p.y < .15) console.warn('Cassini trop bas à', t.toFixed(2));
+    if (p.y < (t > 18.75 && t < 20.0 ? .37 : .15)) console.warn('Cassini trop bas à', t.toFixed(2));
     if (p.distanceTo(TITAN) < R_TI + .17) console.warn('Cassini touche Titan à', t.toFixed(2));
   }
 }
@@ -328,7 +328,8 @@ const sunCol = group(sunCore);
 {
   const base = new THREE.Mesh(new THREE.CylinderGeometry(.13, .15, .02, 32), paperMat('#a07a32')); base.position.y = .01; sunCol.add(base);
   rod(sunCol, [0, .02, 0], [0, .3, 0], .012, BRASS, { metal: true });
-  for (const y of [.07, .09, .11]) { const ring = new THREE.Mesh(new THREE.CylinderGeometry(.02, .02, .008, 20), foilMat(BRASS, { metal: .8, rough: .3 })); ring.position.y = y; sunCol.add(ring); }
+  // trois bagues fixes : chaque bras (rayon .0045, à hArm = .07, .09, .11) repose sur la sienne et tourne autour de la colonne
+  for (const y of [.07, .09, .11].map(h => h - G - .0085)) { const ring = new THREE.Mesh(new THREE.CylinderGeometry(.026, .026, .008, 24), foilMat(BRASS, { metal: .8, rough: .3 })); ring.position.y = y; sunCol.add(ring); }
   bake(sunCol);
 }
 onUpdate(t => { const p = life(t, 7.4, 7.9); sunCol.visible = p > 0; sunCol.scale.y = Math.max(.01, spring(p)); });
@@ -354,12 +355,12 @@ const T_FLY = { V1: 15.4, V2: 16.5, E2: 16.9, J: 17.8 };
 function planetArm({ r, hArm, hPl, rad, draw, name, keys, t0, color = BRASS, ring = null }) {
   const arm = group(sunG); arm.position.y = hArm - G;
   const bar = group(arm);
-  rod(bar, [0, 0, 0], [r, 0, 0], .0045, color, { metal: true });
-  const bush = new THREE.Mesh(new THREE.CylinderGeometry(.02, .02, .01, 16), foilMat(color, { metal: .8, rough: .3 })); bar.add(bush);
+  // le bras part de la colonne, posé sur sa bague fixe : il tourne autour, il ne la traverse pas
+  rod(bar, [.0205, 0, 0], [r, 0, 0], .0045, color, { metal: true });
   bake(bar, { skip: [] });
   const stalk = group(arm); stalk.position.x = r;
-  rod(stalk, [0, 0, 0], [0, hPl - hArm - rad * .9, 0], .003, color, { metal: true });
-  const cap = new THREE.Mesh(new THREE.CylinderGeometry(.009, .006, .008, 12), foilMat(color, { metal: .8, rough: .3 })); cap.position.y = hPl - hArm - rad * .9; stalk.add(cap);
+  rod(stalk, [0, 0, 0], [0, hPl - hArm - rad - .004, 0], .003, color, { metal: true });   // la planète repose sur la coupelle, elle ne l'avale pas
+  const cap = new THREE.Mesh(new THREE.CylinderGeometry(.009, .006, .008, 12), foilMat(color, { metal: .8, rough: .3 })); cap.position.y = hPl - hArm - rad - .004; stalk.add(cap);
   const pl = group(stalk); pl.position.y = hPl - hArm;
   const ball = globe(rad, draw); pl.add(ball);
   const tag = label(name, { w: .13 + name.length * .012, h: .045, post: .035 }); tag.position.set(r - .1, .002, .0); tag.rotation.y = HP; arm.add(tag);
@@ -538,7 +539,9 @@ moonOnRod(V3(5.0, .55, -.35), .085, drawIapetus, 11.25, { rot: .3 });
   const side = V3(0, 0, 1), side2 = PLUME.clone().cross(side).normalize();
   uvScale(5);
   for (let i = 0; i < N; i++) {
-    const m = cardPiece(shapeOf(blob(0, 0, .0075, .005, 8, 1.4)), pick(['#f4f8fa', '#d8ecf4', '#bfe0ec']), .0012); m.userData.noShadow = true; world.add(m);
+    const m = cardPiece(shapeOf(blob(0, 0, .0075, .005, 8, 1.4)), pick(['#f4f8fa', '#d8ecf4', '#bfe0ec']), .0012); m.userData.noShadow = true;
+    m.userData.noContact = true;   // grains de glace d'un jet de vapeur : la sonde le traverse exprès (comme en 2008), ce n'est pas un solide
+    world.add(m);
     flakes.push({ m, ph: i / N, j: (i % 4) - 1.5, a: R(-1, 1), b: R(-1, 1), sp: R(.8, 1.2), rot: R(2, 7) });
   }
   uvScale(1);
@@ -667,7 +670,8 @@ const parts = {};
     const st = cardPiece(shapeOf(pts), '#fffbe8', .001, paperMat('#fffbe8', { emissive: new THREE.Color('#fffbe8'), emissiveIntensity: 1.6 })); st.userData.noShadow = true; flash.add(st); }
 }
 // Huygens (repère : y = axe, bouclier vers −y) : bouclier avant conique, module de descente, couvercle arrière en coupole
-const hu = group(); const HUM = { pos: V3(0, .016, .042), quat: new THREE.Quaternion().setFromEuler(new THREE.Euler(-HP, 0, 0)) };
+const hu = group(); const HUM = { pos: V3(0, .016, .047),   // .047 : le bouclier contre le flanc de Cassini sans s'y enfoncer (à .042, 6 mm dedans)
+   quat: new THREE.Quaternion().setFromEuler(new THREE.Euler(-HP, 0, 0)) };
 const huParts = {};
 {
   const shield = group(hu); huParts.shield = shield;
@@ -716,12 +720,13 @@ const relPose = (() => { const q = casQuat(T_REL), p = casPos(T_REL).add(HUM.pos
 // le berceau de présentation près de la Terre : tige de laiton et pince qui tient les réservoirs par le côté
 const cradle = group();
 {
-  const q = casQuat(T_LAUNCH - .5), tip = V3(0, 0, -.0295).applyQuaternion(q).add(P0), root = V3(0, 0, -.085).applyQuaternion(q).add(P0);
+  const q = casQuat(T_LAUNCH - .5), tip = V3(0, -.007, -.0325).applyQuaternion(q).add(P0), root = V3(0, -.007, -.085).applyQuaternion(q).add(P0);   // sous la palette de télédétection, au-dessus du RTG
   const f = new THREE.Mesh(new THREE.CylinderGeometry(.045, .055, .014, 22), paperMat('#9b7533')); f.position.set(root.x, G + .007, root.z); cradle.add(f);
   rod(cradle, [root.x, G + .01, root.z], [root.x, root.y, root.z], .0045, BRASS, { metal: true });
   rod(cradle, [root.x, root.y, root.z], [tip.x, tip.y, tip.z], .0035, BRASS, { metal: true });
-  const jaw = new THREE.Mesh(new THREE.TorusGeometry(.012, .0022, 6, 16, Math.PI), foilMat(BRASS, { metal: .8, rough: .3 }));
-  jaw.position.copy(tip).addScaledVector(V3(0, 0, -1).applyQuaternion(q), .004); jaw.quaternion.copy(q).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(0, HP, 0))); cradle.add(jaw);
+  const jaw = new THREE.Mesh(new THREE.TorusGeometry(.01, .0022, 6, 16, Math.PI), foilMat(BRASS, { metal: .8, rough: .3 }));
+  // la pince : un C dans le plan (axe, rayon), ouvert vers le réservoir ; ses deux bouts s'appuient sur la feuille d'or sans y entrer
+  jaw.position.copy(tip); jaw.quaternion.copy(q).multiply(new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(V3(0, 1, 0), V3(0, 0, -1), V3(-1, 0, 0)))); cradle.add(jaw);
   bake(cradle, { skip: [] });
 }
 onUpdate(t => { const p = life(t, 11.45, 11.85); cradle.visible = p > 0; cradle.scale.y = Math.max(.01, spring(p)); });
@@ -744,7 +749,7 @@ onUpdate(t => { const p = life(t, 11.45, 11.85); cradle.visible = p > 0; cradle.
   });
 }
 onUpdate(t => {
-  cas.visible = t > 11.9 && t < T_END;
+  cas.visible = t > 11.9 && t < T_END && (t < T_END - .3 || casPos(t).distanceTo(SAT) > RS + .1);   // elle s'éteint au bord de l'atmosphère, avant de toucher le globe de papier
   if (!cas.visible) return;
   cas.position.copy(t < T_LAUNCH ? P0 : casPos(t)); casQuat(Math.max(t, T_LAUNCH - .5), cas.quaternion);
 });
@@ -767,7 +772,7 @@ onUpdate(t => {
   if (t < 21.75) { const u = easeInOut(prog(t, T_REL, 21.75)), mid = relPose.p.clone().lerp(ENTRY, .5).add(V3(0, .12, 0));
     pos = relPose.p.clone().multiplyScalar((1 - u) ** 2).addScaledVector(mid, 2 * u * (1 - u)).addScaledVector(ENTRY, u * u); }
   else if (t < CHUTE_T) pos = ENTRY.clone().lerp(TOP.clone().add(V3(0, .33, 0)), easeOut(prog(t, 21.75, CHUTE_T)));
-  else pos = TOP.clone().add(V3(0, lerp(.33, .0115, Math.pow(prog(t, CHUTE_T, LAND_T), .85)), 0));
+  else pos = TOP.clone().add(V3(0, lerp(.33, .002, Math.pow(prog(t, CHUTE_T, LAND_T), .85)), 0));   // .002 : le module de descente (sans son bouclier, largué à 22,5 s) se pose sur le sol, il ne flotte pas
   hu.position.copy(pos);
   const up = Q1.setFromEuler(new THREE.Euler(0, cyc(t, 20) * TAU, 0));
   const tilt = Q2.copy(relPose.q).slerp(new THREE.Quaternion(), smooth(prog(t, T_REL, 21.7)));
@@ -779,7 +784,8 @@ onUpdate(t => {
     const u = prog(t, t0, t1), start = pos.clone(), inv = hu.quaternion.clone().invert();
     const arc = start.clone().lerp(land[0], u).add(V3(0, .1 * Math.sin(u * Math.PI) * (part === huParts.back ? 1 : .2), 0));
     part.position.copy(arc.sub(pos).applyQuaternion(inv));
-    const qLand = new THREE.Quaternion().setFromUnitVectors(UP, land[1]).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(part === huParts.back ? Math.PI : 0, 0, 0)));
+    // au sol, chacun sur son côté plat : le couvercle coupole en haut, le bouclier retourné pointe en haut (la pointe ou le dôme en bas entreraient dans Titan)
+    const qLand = new THREE.Quaternion().setFromUnitVectors(UP, land[1]).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(part === huParts.back ? 0 : Math.PI, 0, 0)));
     part.quaternion.copy(inv).multiply(new THREE.Quaternion().slerp(qLand, smooth(u)).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(u * (1 - u) * 14, 0, 0))));
   };
   place(huParts.back, CHUTE_T - .08, 23.0, COVER_LAND);
@@ -794,9 +800,9 @@ onUpdate(t => {
   else {
     // la coupole retombe à plat sur le sol, à côté de la sonde, et épouse la courbure de Titan
     const u = smooth(prog(t, LAND_T, LAND_T + .55)), [lp, ln] = CHUTE_LAND, top = TOP.clone().add(V3(0, .012, 0));
-    c.position.copy(top.lerp(lp.clone().addScaledVector(ln, .004), u));
+    c.position.copy(top.lerp(lp.clone().addScaledVector(ln, .0005), u));
     c.quaternion.copy(new THREE.Quaternion().slerp(new THREE.Quaternion().setFromUnitVectors(UP, ln), u));
-    c.scale.set(1, lerp(1, .1, u), 1);
+    c.scale.set(1, lerp(1, .02, u), 1);   // à plat : la toile retombe sur le sol, elle ne reste pas en l'air
   }
 });
 // la poussière « crème brûlée » soulevée au contact
@@ -807,6 +813,7 @@ paperSmoke(() => P0.clone().add(V3(0, -.06, 0)), { t0: T_LAUNCH - .05, count: 9,
 const IMPACT = WAY[WAY.length - 1][1];
 {
   const burst = group(); burst.position.copy(IMPACT);
+  burst.userData.noContact = true;   // l'éclair de l'entrée dans l'atmosphère : du feu, pas un solide ; il naît dans la couche de nuages
   const n = toLocal(IMPACT).normalize(), nW = V3(n.x * Math.cos(TILT) - n.y * Math.sin(TILT), n.x * Math.sin(TILT) + n.y * Math.cos(TILT), n.z);
   burst.quaternion.setFromUnitVectors(UP, nW);
   const petalsB = [];

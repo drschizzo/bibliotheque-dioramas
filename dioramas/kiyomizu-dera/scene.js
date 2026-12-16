@@ -156,7 +156,11 @@ Le temple doit son nom à la source d'Otowa, l'« eau pure » (kiyomizu), qui to
 });
 
 // ---------------------------------------------------------------- la vallée, collée sur la page
-groundPiece({ pts: symBlob(4.6, 3.2), color: '#6d8a4c', second: { pts: blob(-.1, .45, 3.95, 2.55, 120, .7, 5.1), color: '#8ba35f' }, t0: 5.8 });
+const PAGE = symBlob(4.6, 3.2), SECOND = blob(-.1, .45, 3.95, 2.55, 120, .7, 5.1);
+groundPiece({ pts: PAGE, color: '#6d8a4c', second: { pts: SECOND, color: '#8ba35f' }, t0: 5.8 });
+const inPoly = (x, z, P) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [xi, zi] = P[i], [xj, zj] = P[j]; if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) c = !c; } return c; };
+// hors de la seconde couche du sol, la page n'a que sa première couche : 8 mm plus bas que groundAt
+const solAt = (x, z) => { const g = groundAt(x, z); return g > G + 1e-6 || inPoly(x, z, SECOND) ? g : G - .008; };
 
 // ---------------------------------------------------------------- le mont Otowa, en courbes de niveau
 const HILL = ['#5b7846', '#67854e', '#536f42', '#718c54', '#60804a'];
@@ -187,9 +191,11 @@ moon.position.set(-2.7, 1.3, BOOK.Zg + .5); hangOnSky(moon, BOOK.Zg + .5, { ph: 
 const sando = ribbon([[-2.15, 3.15], [-2.55, 2.35], [-2.62, 1.55], [-2.35, .9], [-1.45, .74], [.1, .96], [1.5, .74], [2.62, .22]], {
   width: u => .1 + .012 * Math.sin(u * 23), color: '#b7ad99', t0: 8.0, t1: 9.6, thick: .008,
 });
+const nBrook = world.children.length;
 const brook = ribbon([[3.15, -.06], [3.3, .6], [3.0, 1.25], [3.35, 1.95], [3.05, 2.75]], {
   width: u => .05 + .02 * u, color: '#5a8fb0', t0: 8.8, t1: 9.9, waves: 16, flow: 3, thick: .008, waveSide: .5,
 });
+world.children.slice(nBrook).forEach(o => o.userData.liquide = true);   // le ruisseau et ses vaguelettes : de l'eau, on y entre
 // pas japonais au bord de l'allée, gravier
 litter(45, [-3.0, 2.9, -.2, 3.1], 9.6, { colors: ['#a7a194', '#bdb6a6', '#8f8a80', '#cfc8b8'], size: [.012, .028], accept: (x, z) => { const d = sando.dist(x, z); return d > .055 && d < .12; } });
 
@@ -359,7 +365,9 @@ for (const [wx, k] of [[-.775, 0], [1.175, 1]]) {
     const k = Math.round(N * prog(t, 12.8, 13.8)); treads.visible = k > 0; if (baked) baked.geometry.setDrawRange(0, k * per);
   });
 }
-const stairY = x => YF - (x - STAIR.x0) / (STAIR.x1 - STAIR.x0) * (YF - G);
+// le dessus de la marche sous x (marche par marche, comme les marches bâties ci-dessus), et le plus haut sous les deux pieds
+const STEPN = Math.round((YF - G) / .0135), stepTop = x => (x < STAIR.x0 ? YF : YF - (clamp(Math.floor((x - STAIR.x0) / ((STAIR.x1 - STAIR.x0) / STEPN)), 0, STEPN - 1) + 1) * ((YF - G) / STEPN) + .0005);
+const stairY = x => Math.max(stepTop(x - .022), stepTop(x + .022));
 
 // ---------------------------------------------------------------- la pagode vermillon de trois étages (Sanjūnotō)
 const VERM = '#c5452d', WHITE = '#efe7d6', TILE = '#5c6067';
@@ -429,7 +437,7 @@ const VERM = '#c5452d', WHITE = '#efe7d6', TILE = '#5c6067';
   const up = group(g); up.position.y = .3;
   walls(up, { w: .62, d: .22, h: .09, t0: 10.9, col: WHITE, step: .06, deco: (side, c, L, w, h) => { for (let k = 0; k <= 4; k++) { const bx = -w / 2 + k * w / 4; const col = cardPiece(rect(bx - .009, 0, bx + .009, h), VERM, .003, null, { cut: false }); col.position.z = L(0); c.add(col); } const b = cardPiece(rect(-w / 2, h - .02, w / 2, h), '#d8b04a', .003, null, { cut: false }); b.position.z = L(1); c.add(b); } });
   hipRoof(up, { y: .09 - .1 * Math.tan(.62) + .015, W: .82, D: .42, theta: .62, col: BARK, stripCol: BARK2, bandCol: BARKE, t0: 11.25, dur: .55, band: .04, bandTh: .02, strips: 5 });
-  const big = chochin(g, 0, .26, .0, { r: .04, h: .085, col: '#c8382b', glow: '#ff9a50' }); onUpdate(t => { big.visible = t > 11.5; });
+  const big = chochin(g, 0, .285, .0, { r: .04, h: .085, col: '#c8382b', glow: '#ff9a50' }); onUpdate(t => { big.visible = t > 11.5; });
 }
 
 // ---------------------------------------------------------------- le clocher (shōrō)
@@ -479,7 +487,7 @@ const OT = { x: 3.15, z: -.28 };
   bake(wall); dropIn(wall, 11.2, .5, .5, .03);
   gableRoof(g, { y: .34, W: .3, L: .74, theta: .6, col: BARK, stripCol: BARK2, bandCol: BARKE, t0: 11.7 }).g.rotation.y = Math.PI / 2;
   // trois filets d'eau : bandes de papier bleu-blanc dont les tirets descendent
-  const streams = group(g);
+  const streams = group(g); streams.userData.liquide = true;   // filets d'eau et leurs tirets qui tombent : de l'eau
   for (const x of [-.12, 0, .12]) {
     const s = cardPiece(rect(-.005, .03, .005, .278), '#bcdcec', .003, paperMat('#bcdcec', { emissive: new THREE.Color('#a8d0ee'), emissiveIntensity: .25 }), { cut: false }); s.position.set(x, 0, .095); streams.add(s);
     for (let k = 0; k < 5; k++) { const d = cardPiece(rect(-.004, 0, .004, .03), '#f4fbff', .0015, null, { cut: false }); d.position.set(x, 0, .0975); d.userData.k = k; streams.add(d); }
@@ -523,6 +531,7 @@ const benches = [];
   onUpdate(t => { const p = life(t, 11.3, 11.8); um.visible = p > 0; um.scale.y = Math.max(.01, spring(p)); });
 }
 // lanternes de pierre le long de l'allée
+const nVeg = world.children.length;
 const lanterns = [];
 [[-2.35, 2.55, -1], [-2.4, 1.15, 1], [-1.0, .62, -1], [.85, .62, -1], [1.95, .62, 1], [-2.85, 2.0, 1]].forEach(([x, z], k) => lanterns.push(stoneLantern(world, x, z, 12.6 + k * .08)));
 lanterns.forEach(l => blockers.push({ x: l.position.x, z: l.position.z, r: .06 }));
@@ -530,7 +539,7 @@ lanterns.forEach(l => blockers.push({ x: l.position.x, z: l.position.z, r: .06 }
 // ---------------------------------------------------------------- arbres : pins sur la crête, cèdres, cerisiers en fleurs
 const inHill = (x, z) => groundAt(x, z) > G + .01;
 const nearHall = (x, z) => x > HALL.x0 - .35 && x < STAIR.x1 + .1 && z > HALL.z0 - .35 && z < STAGE.z1 + .2;
-scatter(16, [-3.0, 3.8, -4.2, -1.9], (x, z, i) => popTree(x, z, i % 4 ? 'pine' : 'cypress', 9.4 + i * .06, { h: R(.4, .62), colors: ['#2f5a43', '#3a6a4d', '#2a4f3c', '#44714f'] }), {
+const pines = scatter(16, [-3.0, 3.8, -4.2, -1.9], (x, z, i) => popTree(x, z, i % 4 ? 'pine' : 'cypress', 9.4 + i * .06, { h: R(.4, .62), colors: ['#2f5a43', '#3a6a4d', '#2a4f3c', '#44714f'] }), {
   minDist: .32, accept: (x, z) => groundAt(x, z) > .55 && !nearHall(x, z) && Math.hypot(x + 2.15, z + 1.95) > .5 && Math.hypot(x - .2, z + 1.7) > .9,
 });
 // axes de caméra à garder dégagés (de la caméra au sujet, dans le plan du sol)
@@ -538,28 +547,51 @@ const segD = (x, z, [ax, az], [bx, bz]) => { const dx = bx - ax, dz = bz - az, u
 const VIEWS = [[[-2.1, 3.3], [-2.6, 1.7], .3], [[3.55, 1.3], [3.1, -.15], .4], [[1.9, 2.35], [1.0, 1.05], .38], [[1.65, 2.0], [.92, 1.25], .32], [[1.75, 3.2], [.3, .1], .25], [[-1.28, -.02], [-1.78, -.62], .28], [[-.25, 2.75], [-.95, 1.85], .3]];
 const clearView = (x, z) => VIEWS.every(([a, b, r]) => segD(x, z, a, b) > r);
 const sakuraAt = [];
-scatter(46, [-4.2, 4.2, -3.0, 2.9], (x, z, i) => { sakuraAt.push([x, z]); return sakura(world, x, z, 10.0 + (x + 4.2) / 8.4 * 3.0 + R(0, .3), { h: R(.3, .52) }); }, {
+const cherries = scatter(46, [-4.2, 4.2, -3.0, 2.9], (x, z, i) => { sakuraAt.push([x, z]); return sakura(world, x, z, 10.0 + (x + 4.2) / 8.4 * 3.0 + R(0, .3), { h: R(.3, .52) }); }, {
   minDist: .3, pad: .05,
   accept: (x, z) => (x / 4.2) ** 2 + ((z + .1) / 3.1) ** 2 < 1 && !nearHall(x, z) && sando.dist(x, z) > .1 && brook.dist(x, z) > .08 && Math.hypot(x - .2, z - 1.0) > .6 && !(z > 1.8 && Math.abs(x - .3) < 1.2) && groundAt(x, z) < .9 && clearView(x, z),
   density: (x, z) => (Math.abs(x - .2) < 2.2 && z > -1.3 && z < 1.1 ? 1 : .55),
 });
 // érables au vert tendre près de la cascade et du salon de thé
+const nMaple = world.children.length;
 for (const [x, z] of [[3.75, -.2], [3.9, .9], [2.75, 2.45], [-3.4, .5], [-3.6, 2.3]]) if (clearView(x, z) && !blockers.some(b => Math.hypot(b.x - x, b.z - z) < b.r)) popTree(x, z, 'round', 11.4 + x * .05, { h: R(.28, .36), colors: ['#94b85a', '#a6c565', '#86ab51'] });
+// (retirés après coup, le tirage ne change pas) : un érable sous la couronne d'un cerisier, leurs branches se traversaient
+world.children.slice(nMaple).forEach(g => { if (sakuraAt.some(([a, b]) => Math.hypot(a - g.position.x, b - g.position.z) < .3)) g.removeFromParent(); });
 // herbes et touffes dans la vallée, pétales tombés autour des cerisiers
-scatter(100, [-4.3, 4.3, -1.2, 3.0], (x, z) => grassTuft(x, z, 10.6 + (x + 4.5) / 9 * 2.4 + R(0, .3), { color: pick(['#7b9450', '#89a35a', '#6f8a47', '#98ac63']), h: R(.035, .07), w: R(.05, .08) }), {
+const tufts = scatter(100, [-4.3, 4.3, -1.2, 3.0], (x, z) => grassTuft(x, z, 10.6 + (x + 4.5) / 9 * 2.4 + R(0, .3), { color: pick(['#7b9450', '#89a35a', '#6f8a47', '#98ac63']), h: R(.035, .07), w: R(.05, .08) }), {
   minDist: .1, pad: .03, accept: (x, z) => (x / 4.3) ** 2 + ((z - .5) / 2.6) ** 2 < 1 && !nearHall(x, z) && sando.dist(x, z) > .07 && brook.dist(x, z) > .06 && !inHill(x, z),
 });
 litter(75, [-4.0, 4.0, -2.6, 2.9], 13.0, { colors: ['#f3cdd6', '#f8e2e6', '#eab3c2', '#fbeef0'], size: [.008, .016], span: 1.4, accept: (x, z) => sakuraAt.some(([a, b]) => Math.hypot(a - x, b - z) < .3) && sando.dist(x, z) > .01 && brook.dist(x, z) > .01 });
+{
+  // les arbres qui débordent : couronne dans la porte, le salon de thé, la colline ou le fond ; cerisiers dont les couronnes se mêlent
+  const kept = [];
+  cherries.forEach(g => { const { x, z, y } = g.position;
+    const slope = [0, 1, 2, 3, 4, 5, 6, 7].some(k => groundAt(x + Math.cos(k * .785) * .2, z + Math.sin(k * .785) * .2) > y + .03);
+    if (Math.hypot(x + 2.62, z - 1.6) < .62 || Math.hypot(x - TEA.x, z - TEA.z) < .62 || slope || kept.some(([a, b]) => Math.hypot(a - x, b - z) < .36)) g.removeFromParent(); else kept.push([x, z]); });
+  pines.forEach(g => { if (g.position.z < -3.5) g.removeFromParent(); });
+  // les touffes sur le chemin des pantins (serveuse, chien, enfant, pèlerins de la cascade)
+  const walks = [[[TEA.x - .05, TEA.z + .07], [benches[0].x + .05, benches[0].z + .1]], [[TEA.x - .05, TEA.z + .07], [benches[1].x - .04, benches[1].z + .12]],
+    [[TEA.x + .35, TEA.z + .45], [TEA.x - .2, TEA.z + .55]], [[TEA.x - .2, TEA.z + .55], [.95, 1.3]], [[.2, 1.36], [.97, 1.24]], [[.97, 1.24], [.45, 1.5]],
+    [[3.23, .55], [3.03, .02]], [[3.03, .02], [STAIR.x1 + .03, .02]], [[3.47, .55], [3.27, .02]], [[3.27, .02], [STAIR.x1 + .03, .06]]];
+  tufts.forEach(g => { if (walks.some(([a, b]) => segD(g.position.x, g.position.z, a, b) < .1)) g.removeFromParent(); });
+  // hors de la page : enlevés ; plantés hors de la seconde couche du sol : posés sur la première, 8 mm plus bas
+  world.children.slice(nVeg).forEach(o => { const { x, z } = o.position; if (!inPoly(x, z, PAGE)) o.removeFromParent(); else if (Math.abs(o.position.y - G) < 1e-6 && !inPoly(x, z, SECOND)) o.position.y = G - .008; });
+}
 
 // ---------------------------------------------------------------- le vent, la pluie de pétales
 const GUSTT = [20.3, 22.4];
 setGust(t => smooth(prog(t, GUSTT[0], GUSTT[0] + .6)) * (1 - smooth(prog(t, GUSTT[1] - .8, GUSTT[1]))));
+const teaFloor = (x, z) => Math.max(...[[0, 0], [.02, 0], [-.02, 0], [0, .02], [0, -.02]].map(([a, b]) => teaFloor0(x + a, z + b)));   // un pied dessus : on monte
+const teaFloor0 = (x, z) => { const dx = x - TEA.x, dz = z - TEA.z, c = Math.cos(TEA.rot), s = Math.sin(TEA.rot), lx = c * dx - s * dz, lz = s * dx + c * dz; return Math.abs(lx) < .25 && Math.abs(lz) < .16 ? G + .012 : -1; };   // plancher du salon de thé
 const floorAt = (x, z) => {
   if (x > STAGE.x0 && x < STAGE.x1 && z > STAGE.z0 && z < STAGE.z1) return YF;
   if (x >= STAIR.x0 && x < STAIR.x1 && z > STAIR.z0 && z < STAIR.z1) return stairY(x);
-  return groundAt(x, z) + (sando.dist(x, z) < .01 ? .0075 : 0);
+  if (Math.abs(x + 2.62) < .36 && Math.abs(z - 1.6) < .18) return G + .02;          // le soubassement de pierre de la porte Niōmon
+  return Math.max(solAt(x, z) + (sando.dist(x, z) < .01 ? .0075 : 0), teaFloor(x, z));
 };
+const nPetals = world.children.length;
 petalSnow(world, { n: 130, area: [-3.8, 3.2, -2.4, 2.4], top: 2.1, t0: 13.4, t1: 26.0, cycles: 7, ground: floorAt });
+world.children.slice(nPetals).forEach(o => o.userData.noContact = true);   // pluie de pétales : des particules légères comme la poussière, qui traversent les toits en tombant
 
 // ---------------------------------------------------------------- les gens du temple et les pèlerins
 const SKINS = ['#efd3b6', '#ead0b0', '#f2dac0', '#e6c7a6'];
@@ -570,7 +602,7 @@ const hold = (p, obj, x = 0, y = -.046) => { const h = new THREE.Group(); h.posi
 // le moine qui balaie les pétales sur la terrasse (balai de bambou)
 {
   const m = kimonoPerson({ kind: 'monk', kimono: '#2f2c33', kesa: '#b8862e', skin: SKINS[1] });
-  const broom = new THREE.Group(); rod(broom, [0, .02, 0], [0, -.09, 0], .0016, '#b89a5c'); const br = cardPiece(shapeOf([[-.012, -.088], [.012, -.088], [.02, -.12], [-.02, -.12]]), '#c9b07a', .003); broom.add(br); broom.rotation.z = .5;
+  const broom = new THREE.Group(); rod(broom, [0, .02, 0], [0, -.052, 0], .0016, '#b89a5c'); const br = cardPiece(shapeOf([[-.012, -.05], [.012, -.05], [.02, -.079], [-.02, -.079]]), '#c9b07a', .003);   // balai court : il frôle les planches sans y entrer broom.add(br); broom.rotation.z = .5;
   hold(m, broom);
   actor(m, [[0, [-.7, .22]], [14.8, [-.7, .22]], [19.6, [.7, .24]], [21.0, [.7, .24]], [24.0, [-.3, -.2]], [27, [-.3, -.2]]], 13.6, { yAt: floorAt, face: () => [0, .6], pose: (t, a) => (t > 14.8 && t < 19.6 ? 'idle' : a) });
   onUpdate(t => { if (t > 14.8 && t < 19.6) { const s = osc(step12(t), 7); m.arms[1].rotation.z = .55 + .35 * s; m.arms[0].rotation.z = .4 + .3 * s; m.body.rotation.z = -.12; } });
@@ -587,21 +619,21 @@ const PAR = { off: 20.55, land: 23.25, pick: 23.5, kid: null };
 // sa compagne, un samouraï et un marchand accoudés au garde-corps
 actor(kimonoPerson({ kind: 'f', kimono: '#5d7fa8', pattern: '#e8eef6', obi: '#c9a24a', skin: SKINS[0] }), [[0, [.45, .02]], [16.0, [.45, .02]], [19.4, [.78, .26]], [27, [.78, .26]]], 14.0, { yAt: floorAt, face: () => [.8, 1.2], pose: (t, a) => (t > 20.6 && t < 22.8 ? 'cheer' : a) });
 actor(kimonoPerson({ kind: 'samurai', haori: '#2e3a4f', hakama: '#6a6c78', skin: SKINS[3] }), [[0, [-.35, .3]], [27, [-.35, .3]]], 14.1, { yAt: floorAt, face: t => (t < 20.5 ? [-.3, 1.4] : [.9, 1.2]), pose: t => (t > 20.8 && t < 22.4 ? 'point' : 'idle') });
-actor(kimonoPerson({ kind: 'm', kimono: '#7a5f3c', haori: '#5c4a35', skin: SKINS[1] }), [[0, [-.12, .3]], [17, [-.12, .3]], [18.5, [.0, -.1]], [22, [.0, -.1]], [24, [-.6, -.3]], [27, [-.6, -.3]]], 14.2, { yAt: floorAt, face: () => [-.12, 1.4] });
+actor(kimonoPerson({ kind: 'm', kimono: '#7a5f3c', haori: '#5c4a35', skin: SKINS[1] }), [[0, [-.12, .3]], [17, [-.12, .3]], [18.5, [.0, -.1]], [22, [.0, -.1]], [24, [-.45, -.05]], [27, [-.45, -.05]]], 14.2, { yAt: floorAt, face: () => [-.12, 1.4] });
 // les deux pèlerins de la cascade : ils boivent, puis montent l'escalier
-const ladle = () => { const l = new THREE.Group(); rod(l, [0, .01, 0], [.09, -.02, 0], .0012, '#c9b07a'); const cup = new THREE.Mesh(new THREE.CylinderGeometry(.008, .007, .01, 10), paperMat('#b89a62')); cup.position.set(.09, -.02, 0); l.add(cup); return l; };
+const ladle = () => { const l = new THREE.Group(); rod(l, [0, .01, 0], [.07, .005, 0], .0012, '#c9b07a'); const cup = new THREE.Mesh(new THREE.CylinderGeometry(.008, .007, .01, 10), paperMat('#b89a62')); cup.position.set(.07, .005, 0); l.add(cup); return l; };   // louche courte, tenue haute : elle ne plonge ni dans le bassin de pierre ni dans le sol
 [[{ kind: 'm', kimono: '#e6e0d2', obi: '#7c6a4a', hat: 'kasa', skin: SKINS[1] }, 3.03, 15.6], [{ kind: 'f', kimono: '#8a6aa0', pattern: '#e6d7ee', obi: '#e2c070', skin: SKINS[2] }, 3.27, 16.3]].forEach(([o, x, tDrink], i) => {
   const p = kimonoPerson(o); hold(p, ladle());
   const top = [STAIR.x0 + .08, .02 + i * .04];
-  actor(p, [[0, [x + .2, .55]], [14.6 + i * .4, [x + .2, .55]], [15.4 + i * .5, [x, .02]], [18.2 + i * .3, [x, .02]], [19.0 + i * .3, [STAIR.x1 + .03, .02 + i * .04]], [22.2 + i * .3, top], [24.0 + i * .3, [1.0 - i * .25, .2]], [27, [1.0 - i * .25, .2]]], 13.8 + i * .1, {
+  actor(p, [[0, [x + .2, .55]], [14.6 + i * .4, [x + .2, .55]], [15.4 + i * .5, [x, .02]], [18.2 + i * .3, [x, .02]], [19.0 + i * .3, [STAIR.x1 + .03, .02 + i * .04]], [22.2 + i * .3, top], [24.0 + i * .3, [.75 + i * .25, .12]], [27, [.75 + i * .25, .12]]], 13.8 + i * .1, {
     yAt: floorAt, face: t => (t < 19 ? [x, -.5] : [.6, 1.2]), pose: (t, a) => (t > tDrink - .3 && t < 18.0 + i * .3 ? 'reach' : a),
   });
 });
 // les pèlerins qui passent la porte Niōmon et montent l'allée
 [[{ kind: 'm', kimono: '#4a5f4a', haori: '#3a4a3a', hat: 'kasa', hatColor: '#d2b273', skin: SKINS[3] }, 14.4, .0, [.02, 0]], [{ kind: 'f', kimono: '#b5543e', pattern: '#f0d9c8', obi: '#2f3a5e', skin: SKINS[0] }, 14.6, .05, [-.03, .02]],
   [{ kind: 'child', girl: true, kimono: '#e3b23c', pattern: '#fff1c8', obi: '#c4372d', skin: SKINS[2] }, 14.9, .1, [.03, -.02]]].forEach(([o, tStart, du, off], i) => {
-  const pts = pathPts(.02 + du * .2, .62 - i * .05, 10);
-  actor(kimonoPerson(o), [[0, pts[0]], ...along(pts, tStart, tStart + 10.5 + i * .6, off)], 13.9 + i * .1, { yAt: floorAt, face: () => [.2, -.2] });
+  const pts = pathPts(.06 - du * .4, .62 - du * .4, 10);                      // même allure, celui qui part le premier est devant : la file ne se traverse pas
+  actor(kimonoPerson(o), [[0, pts[0]], ...along(pts, tStart, tStart + 10.5, off)], 13.9 + i * .1, { yAt: floorAt, face: () => [.2, -.2] });
 });
 // le garçon qui ramasse l'ombrelle
 const kid = kimonoPerson({ kind: 'child', kimono: '#4f6fa0', pattern: '#dde6f3', obi: '#e0c068', skin: SKINS[1] });
@@ -611,8 +643,10 @@ actor(kid, [[0, [.2, 1.36]], [22.5, [.2, 1.36]], [23.4, [.97, 1.24]], [24.3, [.9
 {
   const tray = () => { const g = new THREE.Group(); block(g, -.02, -.002, -.014, .02, .002, .014, '#2d1f1a'); const cup = new THREE.Mesh(new THREE.CylinderGeometry(.005, .004, .008, 10), paperMat('#e8e1d0')); cup.position.y = .006; g.add(cup); g.position.x = .012; return g; };
   const w = kimonoPerson({ kind: 'f', kimono: '#3c5a7c', pattern: '#cfe0ef', obi: '#c4372d', skin: SKINS[2] }); hold(w, tray());
-  const a = [TEA.x - .05, TEA.z + .14], b = [benches[0].x + .05, benches[0].z + .1], c = [benches[1].x - .04, benches[1].z + .12];
-  actor(w, [[0, a], [15.2, a], [16.0, b], [17.0, b], [17.8, a], [19.0, a], [19.8, c], [20.8, c], [21.6, a], [27, a]], 13.9, { pose: (t, m) => (m === 'idle' ? 'carry' : m), face: () => [TEA.x, TEA.z + .6] });
+  const a = [TEA.x - .05, TEA.z + .07], b = [benches[0].x + .05, benches[0].z + .1], c = [benches[1].x - .04, benches[1].z + .12];
+  // elle sort sous l'auvent entre deux lanternes (x local −0,05 ou +0,05), pas au travers
+  const teaW = (lx, lz) => { const v = new THREE.Vector3(lx, 0, lz).applyAxisAngle(V3(0, 1, 0), TEA.rot); return [TEA.x + v.x, TEA.z + v.z]; }, gL = teaW(-.05, .175), gR = teaW(.05, .175);
+  actor(w, [[0, a], [15.2, a], [15.6, gL], [16.0, b], [17.0, b], [17.4, gL], [17.8, a], [19.0, a], [19.4, gR], [19.8, c], [20.8, c], [21.2, gR], [21.6, a], [27, a]], 13.9, { yAt: floorAt, pose: (t, m) => (m === 'idle' ? 'carry' : m), face: () => [TEA.x, TEA.z + .6] });
   onUpdate(t => { w.arms[1].rotation.z = 1.3; });
   benches.forEach((bn, i) => {
     const p = kimonoPerson(i ? { kind: 'm', kimono: '#6b5a7a', haori: '#4a3f58', skin: SKINS[0] } : { kind: 'f', kimono: '#e19a5b', pattern: '#fbe8d6', obi: '#556b3f', skin: SKINS[3] });
@@ -620,7 +654,7 @@ actor(kid, [[0, [.2, 1.36]], [22.5, [.2, 1.36]], [23.4, [.97, 1.24]], [24.3, [.9
     actor(p, [[0, [sx, sz]]], 13.95 + i * .1, { yAt: () => bn.y - .006, face: () => [sx + .3, sz + .6], pose: () => 'sit' });
   });
   // le chien shiba du salon de thé
-  actor(puppet({ body: '#c98b4a', legs: '#efe1c8' }, 'dog'), [[0, [TEA.x + .35, TEA.z + .45]], [18.0, [TEA.x + .35, TEA.z + .45]], [19.2, [TEA.x - .2, TEA.z + .55]], [23.2, [TEA.x - .2, TEA.z + .55]], [23.9, [.95, 1.3]], [25.5, [.95, 1.3]]], 14.2, { face: () => [TEA.x, TEA.z] });
+  actor(puppet({ body: '#c98b4a', legs: '#efe1c8' }, 'dog'), [[0, [TEA.x + .35, TEA.z + .45]], [18.0, [TEA.x + .35, TEA.z + .45]], [19.2, [TEA.x - .2, TEA.z + .55]], [23.2, [TEA.x - .2, TEA.z + .55]], [23.9, [.95, 1.3]], [25.5, [.95, 1.3]]], 14.2, { yAt: floorAt, face: () => [TEA.x, TEA.z] });
 }
 // le pique-nique de hanami : un feutre rouge sous les cerisiers, une boîte laquée, un flacon de saké, et une danseuse à l'éventail
 {
@@ -635,7 +669,9 @@ actor(kid, [[0, [.2, 1.36]], [22.5, [.2, 1.36]], [23.4, [.97, 1.24]], [24.3, [.9
   const seat = (x, z) => { const v = new THREE.Vector3(x, 0, z).applyAxisAngle(V3(0, 1, 0), rot); return [PX + v.x, PZ + v.z]; };
   [[{ kind: 'm', kimono: '#556b8c', haori: '#3e4f6a', skin: SKINS[0] }, -.11, -.05], [{ kind: 'f', kimono: '#7aa06a', pattern: '#eef6e4', obi: '#c4372d', skin: SKINS[2] }, .1, -.07]].forEach(([o, x, z], i) => {
     const [sx, sz] = seat(x, z);
-    actor(kimonoPerson(o), [[0, [sx, sz]]], 14.0 + i * .1, { yAt: () => top - (i ? .02 : .038), face: () => [PX, PZ], pose: t => (i === 0 && t > 18 && t < 22 ? 'cheer' : 'sit') });
+    const p = kimonoPerson(o);   // assis sur le feutre (la pose assise descend le corps de 3,9 cm sous l'origine) ; il trinque sans se lever
+    actor(p, [[0, [sx, sz]]], 14.0 + i * .1, { yAt: () => top + .039, face: () => [PX, PZ], pose: () => 'sit' });
+    if (i === 0) onUpdate(t => { if (t > 18 && t < 22) { const c = osc(step12(t), 9); p.arms[0].rotation.z = 2.5 + .3 * c; p.arms[1].rotation.z = 2.7 - .3 * c; } });
   });
   const dancer = kimonoPerson({ kind: 'f', kimono: '#f0e6f0', pattern: '#d9a3c0', obi: '#7a3a6a', skin: SKINS[0] });
   const fan = new THREE.Group(); { const pts = [[0, 0]]; for (let k = 0; k <= 12; k++) { const a = -.4 + k / 12 * 2.2; pts.push([Math.cos(a) * .035, Math.sin(a) * .035]); } const f = cardPiece(shapeOf(pts), '#e8c25a', .0015); fan.add(f); for (let k = 0; k < 6; k++) { const a = -.4 + k / 5 * 2.2; rod(fan, [0, 0, .001], [Math.cos(a) * .033, Math.sin(a) * .033, .001], .0006, '#5a3a24'); } fan.rotation.z = -.6; }
@@ -660,7 +696,7 @@ actor(kid, [[0, [.2, 1.36]], [22.5, [.2, 1.36]], [23.4, [.97, 1.24]], [24.3, [.9
   const hand = new THREE.Vector3(), fly = track([
     [PAR.off, [0, 0, 0]], [PAR.off + .5, [.08, .32, .25]], [PAR.off + 1.0, [.22, .22, .55]], [PAR.off + 1.6, [.3, -.22, .75]], [PAR.off + 2.2, [.37, -.72, .87]], [PAR.land, [.4, -1.13, .92]],
   ], smooth);
-  let rel = null;
+  let rel = null; const pbox = new THREE.Box3();
   onUpdate(t => {
     const hp = lady.arms[1]; lady.g.updateMatrixWorld(true);
     if (t < PAR.off) {                                                     // tenue au-dessus de l'épaule
@@ -675,10 +711,15 @@ actor(kid, [[0, [.2, 1.36]], [22.5, [.2, 1.36]], [23.4, [.97, 1.24]], [24.3, [.9
       const d = fly(t), spin = prog(t, PAR.off, PAR.land), land = prog(t, PAR.land - .25, PAR.land);
       parasol.position.set(start[0] + d[0], Math.max(floorAt(start[0] + d[0], start[2] + d[2]) + .004, start[1] + d[1]), start[2] + d[2]);
       parasol.rotation.set(.3 + spin * 2.2 + land * .25, spin * 9, -.3 - spin * 1.0 + land * 1.0);
+      // la toile inclinée ne doit pas entrer dans le sol : on relève l'ombrelle de ce qui dépasse sous le plancher
+      parasol.updateMatrixWorld(true); pbox.setFromObject(parasol);
+      const fl = floorAt(parasol.position.x, parasol.position.z); if (pbox.min.y < fl + .001) parasol.position.y += fl + .001 - pbox.min.y;
       return;
     }
     kid.g.updateMatrixWorld(true); kid.arms[1].updateMatrixWorld(true);
     kid.arms[1].localToWorld(hand.set(0, -.044, 0)); parasol.position.copy(hand); parasol.rotation.set(0, 0, -.15);
+    // le manche tenu à l'écart du corps de l'enfant (il y entrait de 7 mm) : 1,2 cm vers l'extérieur
+    { const dx = hand.x - kid.g.position.x, dz = hand.z - kid.g.position.z, L = Math.hypot(dx, dz) || 1; parasol.position.x += .012 * dx / L; parasol.position.z += .012 * dz / L; }
   });
 }
 

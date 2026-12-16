@@ -189,6 +189,19 @@ function roundRect(xa, xb, zF, zB, n = 120, p = .32) {
 // ---------------------------------------------------------------- le fond de vallée, collé sur la page
 const groundPts = []; for (let i = 0; i < 160; i++) { const a = i / 160 * Math.PI * 2, c = Math.cos(a), s = Math.sin(a); groundPts.push([6.0 * Math.sign(c) * Math.abs(c) ** .2, 4.22 * Math.sign(s) * Math.abs(s) ** .2]); }
 groundPiece({ pts: groundPts, color: '#3f5a37', second: { pts: blob(-.1, -.4, 5.2, 3.3, 140, .7, 3.7), color: '#4c6a3f' }, t0: 5.6 });
+// la couche « second » a son dessus à G ; hors d'elle (bande du bord), la page n'est qu'à G − 0,008 (blob est déterministe :
+// le même appel redonne le même contour sans tirage). pageAt : hauteur vraie de la page ; yReal : sol vrai sous (x, z)
+const SECOND = blob(-.1, -.4, 5.2, 3.3, 140, .7, 3.7);
+const pageAt = (x, z) => (inPoly(x, z, SECOND) ? G : inPoly(x, z, groundPts) ? G - .008 : 0);
+const yReal = (x, z) => { const y = groundAt(x, z); return y > G + 1e-4 ? y : pageAt(x, z); };
+// une pièce posée avec groundAt (arbre, touffe) : gardée si toute son empreinte est sur la couche ou une colline,
+// descendue à la vraie hauteur si elle est toute dans la bande du bord, retirée si elle est à cheval sur le bord
+function onRealGround(g, x, z, r) {
+  const ys = [[0, 0], ...Array.from({ length: 8 }, (_, k) => [Math.cos(k * Math.PI / 4) * r, Math.sin(k * Math.PI / 4) * r])].map(([dx, dz]) => yReal(x + dx, z + dz));
+  if (ys.every(y => Math.abs(y - ys[0]) < 1e-4)) g.position.y = ys[0];
+  else if (Math.min(...ys) < G - 1e-4) g.removeFromParent();
+  return g;
+}
 
 // ---------------------------------------------------------------- la selle : quatorze couches de carton
 const N = 16, STEP = .055;
@@ -215,9 +228,16 @@ const PLAT = massif[N - 1].y;                              // niveau de la ville
 const onPlat = (x, z, m = .08) => inPoly(x, z, massif[N - 1].pts) && groundUnder(x, z, m * 2) < PLAT + .002 && groundAt(x, z) > PLAT - .001;
 
 // ---------------------------------------------------------------- l'Urubamba en fer à cheval
-const river = ribbon([[5.95, -3.9], [5.7, -2.6], [4.9, -1.2], [4.2, .4], [3.3, 1.9], [1.5, 2.75], [-.5, 3.05], [-2.5, 2.85], [-4.0, 2.1], [-4.95, .7], [-5.5, -.7], [-5.9, -1.75]], {
+// la rivière naît derrière la carte des lointains (z = −3,76) sans la traverser : son bout s'arrête juste devant
+const river = ribbon([[5.93, -3.6], [5.7, -2.6], [4.9, -1.2], [4.2, .4], [3.3, 1.9], [1.5, 2.75], [-.5, 3.05], [-2.5, 2.85], [-4.0, 2.1], [-4.95, .7], [-5.5, -.7], [-5.9, -1.75]], {
   width: u => .24 + .04 * Math.sin(u * 17), color: '#5d7d6c', t0: 6.5, t1: 8.8, waves: 52, flow: 2, waveCols: ['#a9c4b2', '#eef2e8'], waveSide: .8,
 });
+// le décor éparpillé plus bas a été tiré avec l'ancien tracé (bout en [5,95, −3,9]) : on garde sa distance pour ne rien changer au tirage
+{
+  const c0 = new THREE.CatmullRomCurve3([[5.95, -3.9], [5.7, -2.6], [4.9, -1.2], [4.2, .4], [3.3, 1.9], [1.5, 2.75], [-.5, 3.05], [-2.5, 2.85], [-4.0, 2.1], [-4.95, .7], [-5.5, -.7], [-5.9, -1.75]].map(p => V(p[0], 0, p[1])), false, 'centripetal');
+  const p0 = []; for (let i = 0; i <= 320; i++) { const u = i / 320, q = c0.getPointAt(u); p0.push([q.x, q.z, .24 + .04 * Math.sin(u * 17)]); }
+  river.dist = (x, z) => { let d = 1e9; for (const [px, pz, w] of p0) d = Math.min(d, Math.hypot(x - px, z - pz) - w); return d; };
+}
 
 // ---------------------------------------------------------------- les montagnes, patrons en étoile qui tombent et se referment
 // sommet en couches de carton : profil de pain de sucre, forêt sur les gradins et sur la tranche, roche en haut
@@ -361,7 +381,18 @@ patches(18, [-1.0, 2.4, -1.9, .4], ['#a59f8a', '#b4ad97', '#8d9a5c', '#96a764', 
 });
 // le mur d'enceinte et la porte principale (entre secteur agricole et secteur urbain)
 const WALLX = -1.12, GATEZ = -.95;
-enclosure({ x: WALLX, y: PLAT, z0: -1.92, z1: .36, zg: GATEZ, t0: 9.4 });
+const encl = enclosure({ x: WALLX, y: PLAT, z0: -1.92, z1: .36, zg: GATEZ, t0: 9.4 });
+// la porte de la brique n'a que 6 cm de jour et 18 cm de haut : la litière (11 cm avec ses porteurs) ne passait pas.
+// On l'élargit à 25 cm (≈ 2,7 m à l'échelle des pantins) et on la hausse à 34 cm : les deux pans de mur sont raccourcis
+// côté porte (assises un peu resserrées), les jambages écartés, le linteau allongé. Même tirage, seule la géométrie bouge.
+const GATE_W = .095;                     // 25 cm de jour : les plumes de l'ombrelle, qui passe en biais, ne touchent pas les jambages
+{
+  const [seg0, seg1, gate] = encl.g.children;
+  const squeeze = (o, zFix, zEnd, dz) => o.traverse(m => { if (!m.isMesh) return; const a = m.geometry.attributes.position, f = (zEnd + dz - zFix) / (zEnd - zFix); for (let i = 0; i < a.count; i++) a.setZ(i, zFix + (a.getZ(i) - zFix) * f); a.needsUpdate = true; m.geometry.computeBoundingBox(); m.geometry.computeBoundingSphere(); });
+  squeeze(seg0, -1.92, GATEZ - .06, -GATE_W); squeeze(seg1, .36, GATEZ + .06, GATE_W);
+  gate.traverse(m => { if (!m.isMesh) return; const a = m.geometry.attributes.position; for (let i = 0; i < a.count; i++) { const z = a.getZ(i); if (Math.abs(z) > .02) a.setZ(i, z + Math.sign(z) * GATE_W); } a.needsUpdate = true; m.geometry.computeVertexNormals(); m.geometry.computeBoundingBox(); m.geometry.computeBoundingSphere(); });
+  gate.scale.y = 1.9;                     // linteau à 34 cm : l'ombrelle de l'Inca (fichée sur la litière) passe dessous
+}
 blockers.push(...Array.from({ length: 12 }, (_, k) => ({ x: WALLX, z: -1.9 + k * .2, r: .07 })));
 
 // le Torreón sur sa roche, au bord de la ville haute ; l'arc regarde l'est (vers +x, où se lève le soleil)
@@ -450,7 +481,7 @@ const CLOUDF = ['#2f5233', '#3a6238', '#2b4a2f', '#466e3e', '#335a35'];
 const nearPeak = (x, z) => [[-4.7, -2.8, 1.3], [HP.x, HP.z, 1.0], [3.45, -1.85, .48], [5.35, .6, .7]].some(([px, pz, r]) => Math.hypot(x - px, z - pz) < r);
 const inMassif = (x, z) => inPoly(x, z, massif[0].pts);
 // au fond de la vallée, entre la rivière et le massif
-scatter(46, [-5.8, 5.9, -3.9, 4.0], (x, z, i) => popTree(x, z, 'round', 11.0 + R(0, 1.5), { h: R(.18, .32), colors: CLOUDF }), {
+scatter(46, [-5.8, 5.9, -3.9, 4.0], (x, z, i) => onRealGround(popTree(x, z, 'round', 11.0 + R(0, 1.5), { h: R(.18, .32), colors: CLOUDF }), x, z, .09), {
   minDist: .22, accept: (x, z) => !inMassif(x, z) && !nearPeak(x, z) && river.dist(x, z) > .3 && groundUnder(x, z, .14) < G + .03 && Math.abs(x) < 5.9 && z > -4.1,
 });
 // sur les pentes de la selle, hors des terrasses : un arbre par couche, posé bien à plat
@@ -458,11 +489,11 @@ scatter(85, [-3.3, 3.0, -3.4, 2.0], (x, z) => popTree(x, z, 'round', 11.3 + R(0,
   minDist: .15, accept: (x, z) => { const y = groundAt(x, z); return y > G + .01 && y < PLAT - .06 && TZ(x) < .1 && groundUnder(x, z, .07) - y < .001; },
 });
 // broméliacées rouges et fougères
-scatter(36, [-5.8, 5.9, -3.9, 4.0], (x, z) => grassTuft(x, z, 11.6 + R(0, 1.2), { color: pick(['#4f7a3e', '#5e8a44', '#c0452f', '#6b8f4a']), h: R(.03, .055), w: R(.04, .07) }), {
+scatter(36, [-5.8, 5.9, -3.9, 4.0], (x, z) => onRealGround(grassTuft(x, z, 11.6 + R(0, 1.2), { color: pick(['#4f7a3e', '#5e8a44', '#c0452f', '#6b8f4a']), h: R(.03, .055), w: R(.04, .07) }), x, z, .04), {
   minDist: .16, accept: (x, z) => !nearPeak(x, z) && river.dist(x, z) > .2 && (groundUnder(x, z, .07) - groundAt(x, z) < .001), pad: .02,
 });
 // herbes de la ville et des terrasses (ichu doré)
-scatter(30, [-2.7, 2.5, -2.0, .5], (x, z) => grassTuft(x, z, 12.0 + R(0, 1), { color: pick(['#a9a25a', '#9aa252', '#b8ab62']), h: R(.022, .035), w: R(.03, .045) }), {
+const ICHU = scatter(30, [-2.7, 2.5, -2.0, .5], (x, z) => grassTuft(x, z, 12.0 + R(0, 1), { color: pick(['#a9a25a', '#9aa252', '#b8ab62']), h: R(.022, .035), w: R(.03, .045) }), {
   minDist: .2, accept: (x, z) => (onPlat(x, z, .05) && !inPoly(x, z, plazaPts)) || false, pad: .06,
 });
 litter(40, [-5.8, 5.9, -3.9, 4.0], 10.2, { colors: ['#9c968a', '#b5afa2', '#7d786d', '#c8c2b4'], size: [.012, .03], accept: (x, z) => { const d = river.dist(x, z); return d > .16 && d < .32; } });
@@ -489,6 +520,7 @@ const MIST = [];
 const SLIT_Y = 2.95;
 MIST.forEach(([x, y, z, w, d, rot, tOut], k) => {
   const g = group();
+  g.userData.noContact = true;   // brume : papier de soie qui figure le brouillard, comme la fumée ; elle passe entre les arbres et rentre par les fentes du ciel
   const inner = new THREE.Group(); inner.rotation.y = rot; g.add(inner);
   for (let l = 0; l < 2; l++) {
     const pts = blob(l * .06, 0, w / 2 * (1 - l * .22), d / 2 * (1 - l * .3), 60, 1.4, k * 3 + l);
@@ -522,66 +554,103 @@ MIST.forEach(([x, y, z, w, d, rot, tOut], k) => {
 });
 
 // ---------------------------------------------------------------- les habitants
+// les pieds sur ce qui les porte (comme au Mont-Saint-Michel) : une fois le pantin posé (jambes, roulis, révérence),
+// on le relève si un de ses points bas (pieds, jambes) passe sous le sol, la marche ou la terrasse qu'il survole
+const _v = new THREE.Vector3();
+function grounded(p, yAt = groundAt) {
+  p.g.updateMatrixWorld(true);
+  const low = [];
+  p.g.traverse(o => { if (o.isMesh && new THREE.Box3().setFromObject(o).min.y < p.g.position.y + .03 * (p.s || 1)) low.push(o); });
+  onUpdate(() => {
+    if (!p.g.visible) return;
+    p.g.updateMatrixWorld(true);
+    let lift = 0;
+    for (const o of low) {
+      const a = o.geometry.attributes.position;
+      for (let i = 0; i < a.count; i++) { _v.fromBufferAttribute(a, i).applyMatrix4(o.matrixWorld); lift = Math.max(lift, yAt(_v.x, _v.z) + .0008 - _v.y); }
+    }
+    if (lift > 0) p.g.position.y += lift;
+  });
+}
 const face = (x, z) => () => [x, z];
-// le cortège de l'Inca : deux dignitaires devant, la litière à quatre porteurs, l'ombrelle de plumes derrière
-const ROUTE = track([[14.4, [-2.35, -.2]], [16.4, [-1.52, -.66]], [17.3, [-1.12, GATEZ]], [18.0, [-.84, -.84]], [18.7, [-.72, -.62]]], x => x);
-const routeAt = s => {   // position et cap le long du trajet, s secondes de retard (négatif = en avance)
-  const t = s, p = ROUTE(t), q = ROUTE(t + .08), dx = q[0] - p[0], dz = q[1] - p[1];
-  return { x: p[0], z: p[1], moving: Math.hypot(dx, dz) > .002, hd: Math.atan2(dz, dx) };
+// le cortège de l'Inca : deux dignitaires devant, la litière à quatre porteurs, l'ombrelle de plumes, un serviteur derrière
+// Tracé (abscisse curviligne s), vérifié au calcul (./diorama contacts) :
+//  · on arrive à la porte dans l'axe du dernier tronçon, assez raide (53°) pour passer à 6 cm du coin des terrasses hautes ;
+//  · les porteurs marchent ENTRE les brancards (comme pour une chaise à porteurs), deux devant, deux derrière : le cortège
+//    n'a que 8 cm de large et franchit la porte (élargie plus haut) avec 1 cm de jeu de chaque côté ;
+//  · la litière et ses porteurs forment un bloc rigide qui ne tourne qu'une fois son arrière dégagé du mur (coin A) et
+//    loin du temple principal (coin B) ; les dignitaires (devant) et le serviteur (derrière) suivent le tracé, à distance ;
+//  · il s'arrête au sud-est du Torreón, hors du passage de la caravane qui viendra plus tard.
+const CPTS = [[-2.777, -.056], [-2.35, -.2], [-1.46, -.5], [-1.12, GATEZ], [-.88, -1.27], [-.2, -1.27], [-.2, -.7], [-.2, -.1]];
+const CL = [0]; for (let i = 1; i < CPTS.length; i++) CL.push(CL[i - 1] + Math.hypot(CPTS[i][0] - CPTS[i - 1][0], CPTS[i][1] - CPTS[i - 1][1]));
+const cAt = s => {
+  s = clamp(s, 0, CL[CL.length - 1] - 1e-6); let i = 1; while (s > CL[i]) i++;
+  const [ax, az] = CPTS[i - 1], [bx, bz] = CPTS[i], u = (s - CL[i - 1]) / (CL[i] - CL[i - 1]);
+  return [lerp(ax, bx, u), lerp(az, bz, u)];
 };
-const hdAt = t => { const r = routeAt(t); if (r.moving) return r.hd; const r2 = routeAt(Math.min(t, 18.6) - .1); return r2.hd; };
-function follower(p, lag, side, t0, { pose, faceT } = {}) {
+const SK = track([[0, [CL[1]]], [14.4, [CL[1]]], [15.95, [CL[2]]], [16.9, [CL[3]]], [17.55, [CL[4]]], [18.7, [CL[5]]], [19.6, [CL[6]]]], x => x);
+const sAt = t => SK(t)[0];
+const hdS = s => { const p = cAt(s - .06), q = cAt(s + .06); return Math.atan2(q[1] - p[1], q[0] - p[0]); };   // cap lissé aux coins
+const litterHd = t => hdS(sAt(t));
+const movingAt = t => Math.abs(sAt(t + .05) - sAt(t)) > 1e-3;
+// un membre du cortège à t : rigide (along, side autour de la litière) ou sur le tracé (décalage ds)
+const rigidAt = (along, side) => t => { const [x0, z0] = cAt(sAt(t)), hd = litterHd(t); return { x: x0 + Math.cos(hd) * along - Math.sin(hd) * side, z: z0 + Math.sin(hd) * along + Math.cos(hd) * side, hd, moving: movingAt(t) }; };
+const pathAt = (ds, side) => t => { const s = sAt(t) + ds, hd = hdS(s), [x0, z0] = cAt(s); return { x: x0 - Math.sin(hd) * side, z: z0 + Math.cos(hd) * side, hd, moving: movingAt(t) }; };
+function follower(p, at, t0, { pose, faceT } = {}) {
   world.add(p.g);
   const ph = R(0, 6);
   onUpdate(t => {
     const a = life(t, t0, t0 + .6); p.g.visible = a > 0; p.g.scale.y = Math.max(.01, spring(a, 5, 12)) * p.s;
-    // formation rigide autour de la litière : décalage le long du cap (jamais deux pantins au même point à l'arrêt)
-    const d = -lag * .42, r = routeAt(t), hd = hdAt(t), nx = -Math.sin(hd), nz = Math.cos(hd);
-    const x = r.x + Math.cos(hd) * d + nx * side, z = r.z + Math.sin(hd) * d + nz * side;
-    p.g.position.set(x, groundAt(x, z), z);
-    p.g.rotation.y = -hd;
-    if (!r.moving && faceT) { const [fx, fz] = faceT(t); p.g.rotation.y = -Math.atan2(fz - z, fx - x); }
+    const r = at(t);
+    p.g.position.set(r.x, groundAt(r.x, r.z), r.z);
+    p.g.rotation.y = -r.hd;
+    if (!r.moving && faceT) { const [fx, fz] = faceT(t); p.g.rotation.y = -Math.atan2(fz - r.z, fx - r.x); }
     posePuppet(p, t, pose ? pose(t, r.moving) : (r.moving ? 'walk' : 'idle'), ph);
   });
+  grounded(p);
 }
+// chemins dégagés : on retire après coup (sans toucher au tirage) les touffes d'ichu qui tombent sur un tracé foulé
+const segDist = (x, z, [ax, az], [bx, bz]) => { const dx = bx - ax, dz = bz - az, u = clamp(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1)); return Math.hypot(x - ax - u * dx, z - az - u * dz); };
+const clearPath = (pts, r) => ICHU.forEach(g => { if (g.parent && pts.some((q, i) => i && segDist(g.position.x, g.position.z, pts[i - 1], q) < r)) g.removeFromParent(); });
+clearPath(CPTS, .1);
 const bow = t => t > 20.8 && t < 22.2;
 // porteurs en tunique à damier
 const LITTER = royalLitter(); world.add(LITTER);
 const inca = puppet(incaPuppet({ unku: '#c9a13a' }));
 dressInca(inca, { unku: '#c9a13a', trim: '#b2392e', inca: true, cape: '#8a2b3c' });
 inca.g.position.set(-.012, .057, 0); LITTER.add(inca.g);
-const LIFT = .101;
+const LIFT = .0815;                       // les brancards sur l'épaule des porteurs (mesuré : ils passaient 2 cm au-dessus)
 onUpdate(t => {
-  const a = life(t, 13.0, 13.6), r = routeAt(t), hd = hdAt(t), ts = step12(t);
+  const a = life(t, 13.0, 13.6), s = sAt(t), [x, z] = cAt(s), hd = litterHd(t), mv = movingAt(t), ts = step12(t);
   LITTER.visible = a > 0;
-  LITTER.position.set(r.x, groundUnder(r.x, r.z, .18) + LIFT + (r.moving ? .003 * Math.abs(osc(ts, 9)) : 0) + .4 * (1 - easeOut(a)), r.z);
-  LITTER.rotation.set(0, -hd, r.moving ? .02 * osc(ts, 4.5) : 0);
+  LITTER.position.set(x, groundUnder(x, z, .18) + LIFT + (mv ? .003 * Math.abs(osc(ts, 9)) : 0) + .4 * (1 - easeOut(a)), z);
+  LITTER.rotation.set(0, -hd, mv ? .02 * osc(ts, 4.5) : 0);
   posePuppet(inca, t, 'sit', 1);
   if (t > 19.9 && t < 21.0) { inca.arms[1].rotation.z = 1.2; }
 });
-[[.11, .036], [.11, -.036], [-.11, .036], [-.11, -.036]].forEach(([along, side], i) => {
+[[.16, 0], [.09, 0], [-.09, 0], [-.16, 0]].forEach(([along, side], i) => {
   const p = puppet(incaPuppet({ pattern: 'check' }));
   dressInca(p, { pattern: 'check' });
-  follower(p, -along / .42, side * 1.25, 13.0 + i * .08, { pose: (t, mv) => 'carry' });
+  follower(p, rigidAt(along, side), 13.0 + i * .08, { pose: (t, mv) => 'carry' });
 });
 // dignitaires aux disques d'oreille
 [['#3e6a8c', .03], ['#7a2f3a', -.03]].forEach(([col, side], i) => {
   const p = puppet(incaPuppet({ unku: col }));
   dressInca(p, { unku: col, trim: '#e1b33f', ears: true, llautu: '#e1b33f', cape: shade(col, .6) });
   if (i === 0) { const staff = new THREE.Group(); rod(staff, [0, -.02, 0], [0, .17, 0], .002, '#6b4a30'); const ax = cardPiece(shapeOf([[0, .14], [.02, .15], [.024, .17], [0, .165]]), '#d9a53a', .002, foilMat('#d9a53a')); staff.add(ax); staff.position.set(0, -.046, .004); p.arms[1].add(staff); }
-  follower(p, -.62 - i * .18, side, 13.1 + i * .1, { pose: (t, mv) => (bow(t) ? 'reach' : mv ? 'walk' : 'idle'), faceT: () => [TOR.x, TOR.z] });
+  follower(p, pathAt(.36 + i * .1, 0), 13.1 + i * .1, { pose: (t, mv) => (bow(t) ? 'reach' : mv ? 'walk' : 'idle'), faceT: () => [TOR.x, TOR.z] });
 });
 // le porteur de l'ombrelle de plumes, et l'ombrelle tenue au-dessus de la litière
 {
   const p = puppet(incaPuppet({ unku: '#b2392e' }));
   dressInca(p, { unku: '#b2392e', trim: '#3d8a54' });
-  follower(p, .5, .07, 13.2, { pose: (t, mv) => (mv ? 'walk' : 'carry') });
-  const um = achihua({ pole: .38, r: .085 }); world.add(um);
+  follower(p, pathAt(-.4, 0), 13.2, { pose: (t, mv) => (mv ? 'walk' : 'carry') });
+  // l'ombrelle est fichée à l'arrière de la litière, derrière le dossier (posée au sol à côté, elle ne passait pas la porte)
+  // hampe courte et plumes resserrées (r 0,062) : juste au-dessus de la tête de l'Inca, sous le linteau et entre les jambages
+  const um = achihua({ pole: .235, r: .062 }); LITTER.add(um); um.position.set(-.058, -.013, 0);
   onUpdate(t => {
-    const a = life(t, 13.3, 13.9), r = routeAt(t - .12), hd = hdAt(t - .12), nx = -Math.sin(hd), nz = Math.cos(hd);
-    um.visible = a > 0; um.scale.y = Math.max(.01, spring(a));
-    const x = r.x + nx * .055, z = r.z + nz * .055;
-    um.position.set(x, groundAt(x, z), z); um.rotation.set(0, -hd, -.06 + .02 * osc(step12(t), 3));
+    const a = life(t, 13.3, 13.9);
+    um.visible = a > 0; um.scale.y = Math.max(.01, spring(a)); um.rotation.set(0, 0, -.06 + .02 * osc(step12(t), 3));
   });
 }
 // le prêtre (willaq umu) à la porte du Torreón, avec le kero d'or
@@ -590,6 +659,7 @@ onUpdate(t => {
   dressInca(p, { unku: '#efe8d8', trim: '#b2392e', ears: true, llautu: '#b2392e', cape: '#5a3a6a' });
   const kero = new THREE.Mesh(new THREE.CylinderGeometry(.009, .006, .016, 10), foilMat('#d9a53a')); kero.position.set(.004, -.05, .004); p.arms[1].add(kero);
   actor(p, [[0, [TOR.x - .23, TOR.z - .02]]], 13.0, { face: t => (t > 19.6 && t < 21 ? [TOR.x, TOR.z] : [-.8, -.58]), pose: (t, m) => (t > 19.7 && t < 20.9 ? 'wave' : bow(t) ? 'reach' : m), ph: 2 });
+  grounded(p);                          // sa révérence le penchait dans la pelouse
 }
 // le rayon du solstice : ruban de papier doré qui entre par la fenêtre est et se déroule jusqu'à la roche taillée
 {
@@ -600,8 +670,10 @@ onUpdate(t => {
   g.rotation.set(0, Math.PI, Math.asin(dir.y));
   const rib = flatPiece(rect(0, -.012, L, .012), '#e8b84a', .0015, foilMat('#e8b84a', { metal: .7, rough: .25 }), { cut: false });
   rib.material[0].emissive = new THREE.Color('#ffb24a'); rib.material[0].emissiveIntensity = .6; rib.userData.noShadow = true; rib.castShadow = false; g.add(rib);
+  g.userData.noContact = true;          // rayon de soleil : de la lumière figurée par un ruban d'or, pas un objet
   const spot = flatPiece(circle(.022), '#f3c45a', .0015, foilMat('#f3c45a', { metal: .6, rough: .3 }), { cut: false }); spot.material[0].emissive = new THREE.Color('#ffc050'); spot.material[0].emissiveIntensity = .8;
   spot.position.set(B.x, PLAT + .093, B.z); spot.castShadow = false; world.add(spot);
+  spot.userData.noContact = true;       // la tache de soleil sur la roche taillée : une lueur
   onUpdate(t => {
     const p = easeOut(life(t, 19.8, 20.6)) * (1 - life(t, 24.0, 24.6)); g.visible = p > .01; g.scale.x = Math.max(.01, p);
     const q = life(t, 20.4, 20.7) * (1 - life(t, 24.0, 24.4)); spot.visible = q > 0; spot.scale.setScalar(Math.max(.01, spring(q)));
@@ -613,9 +685,21 @@ onUpdate(t => {
   const [px, pz] = terrAt(i, x);
   const p = puppet(incaPuppet({ unku: col }));
   dressInca(p, { unku: col, trim: '#e1b33f', bag: '#c9a35a' });
-  const tool = new THREE.Group(); rod(tool, [0, -.05, .004], [.05, -.135, .004], .0022, '#8a6a42'); rod(tool, [.032, -.106, .004], [.044, -.1, .004], .0018, '#8a6a42');
-  const blade = cardPiece(shapeOf([[.046, -.13], [.054, -.135], [.058, -.152], [.05, -.15]]), '#6b5a46', .002); tool.add(blade); tool.position.z = .002; p.arms[1].add(tool);
+  // la taclla pivote dans la main (y = −0,05) : à chaque image on la relève juste assez pour que la lame touche la terre
+  // (elle plongeait jusqu'à 5 cm dans la terrasse quand le bras pendait)
+  const tool = new THREE.Group(); tool.position.set(0, -.05, .002);
+  rod(tool, [0, 0, .004], [.05, -.085, .004], .0022, '#8a6a42'); rod(tool, [.032, -.056, .004], [.044, -.05, .004], .0018, '#8a6a42');
+  const blade = cardPiece(shapeOf([[.046, -.08], [.054, -.085], [.058, -.102], [.05, -.1]]), '#6b5a46', .002); tool.add(blade); p.arms[1].add(tool);
   actor(p, [[0, [px, pz]], [17 + k, [px, pz]], [23 + k, [px + .2, terrAt(i, px + .2)[1]]]], 13.2 + k * .1, { face: () => [px + 1, pz], pose: (t, m) => (t > 15 && t < 26.5 ? 'reach' : m), ph: k * 2 });
+  const tips = [V(.058, -.102, .004), V(.05, -.1, .004), V(.05, -.085, .004)], _t = new THREE.Vector3();
+  onUpdate(() => {
+    tool.rotation.z = 0;
+    for (let n = 0; n < 40; n++) {
+      p.g.updateMatrixWorld(true);
+      if (!tips.some(q => { _t.copy(q).applyMatrix4(tool.matrixWorld); return _t.y < groundAt(_t.x, _t.z) + .001; })) break;
+      tool.rotation.z += .04;
+    }
+  });
 });
 {
   const [px, pz] = terrAt(5, -2.1);
@@ -638,29 +722,50 @@ onUpdate(t => { const e = step12(t); const s = 1 - Math.floor(prog(e, 22.2, 24.0
 });
 // la caravane : trois lamas chargés et deux bergers, de la hutte du gardien jusqu'à la place
 {
-  const CAR = [[20.0, [-2.52, STAIR_Z]], [20.3, [-2.15, STAIR_Z]], [22.0, [-1.32, STAIR_Z]], [22.7, [-1.2, -1.05]], [23.0, [-1.1, GATEZ]], [23.6, [-.86, -1.16]], [25.0, [-.05, -1.18]], [25.8, [.18, -.92]]];
-  const shift = (keys, d) => keys.map(([t, p]) => [t + d, p]);
+  // Une file où personne ne double : chacun attend à sa place sur la terrasse haute (en quinconce, à 4 cm de part et
+  // d'autre de l'axe de l'escalier, jamais deux sur le même point), puis rejoint l'axe et suit le même tracé à vitesse
+  // constante, 19 cm derrière celui qui le précède (un lama mesure 15 cm). Escalier : marche à marche (groundAt donne le
+  // dessus exact de chaque marche) et relevé après la pose. La porte se franchit dans l'axe, la file s'arrête sur la place.
+  const V_CAR = .5, GAP = .19, J = [-2.17, STAIR_Z];
+  const CP = [J, [-1.31, STAIR_Z], [-1.24, -1.13], [-1.2, -1.0], [-1.12, GATEZ], [-.96, -1.05], [-.75, -1.17], [-.05, -1.18], [.18, -.92], [.42, -.68]];
+  const CLc = [0]; for (let i = 1; i < CP.length; i++) CLc.push(CLc[i - 1] + Math.hypot(CP[i][0] - CP[i - 1][0], CP[i][1] - CP[i - 1][1]));
+  const carAt = s => { s = clamp(s, 0, CLc[CLc.length - 1]); let i = 1; while (i < CLc.length - 1 && s > CLc[i]) i++; const u = (s - CLc[i - 1]) / (CLc[i] - CLc[i - 1]); return [lerp(CP[i - 1][0], CP[i][0], u), lerp(CP[i - 1][1], CP[i][1], u)]; };
+  const S_STOP = CLc[CLc.length - 1] - .05;
   const members = [
     ['driver', 0], ['llama', .38], ['llama', .76], ['llama', 1.14], ['driver', 1.5],
   ];
+  const WAIT = [[-2.22, STAIR_Z], [-2.32, STAIR_Z + .04], [-2.42, STAIR_Z - .04], [-2.52, STAIR_Z + .04], [-2.62, STAIR_Z]];
+  const dist0 = Math.hypot(J[0] - WAIT[0][0], J[1] - WAIT[0][1]), T0 = 20.0 + dist0 / V_CAR;
+  clearPath(CP, .09); WAIT.forEach(w => clearPath([J, w], .09));
+  const endDir = [CP[CP.length - 1][0] - CP[CP.length - 2][0], CP[CP.length - 1][1] - CP[CP.length - 2][1]];
   members.forEach(([kind, lag], k) => {
-    const END = [[.34, -.8], [.17, -.97], [-.02, -1.04], [.12, -.74], [-.16, -.9]][k];   // chacun sa place sur l'esplanade
-    const keys = [[0, CAR[0][1]], ...shift(CAR, lag)].map(([t, [x, z]], j, a) => [t, j === a.length - 1 ? END : [x - (j ? 0 : lag * .3), z]]);
+    const W = WAIT[k], dW = Math.hypot(J[0] - W[0], J[1] - W[1]);
+    const posAt = t => {
+      const s = Math.min(V_CAR * (t - T0), S_STOP) - GAP * k;
+      if (s >= 0) return carAt(s);
+      const u = clamp(-s / dW); return [lerp(J[0], W[0], u), lerp(J[1], W[1], u)];
+    };
+    const keys = []; for (let t = 0; t <= 44; t = +(t + .05).toFixed(2)) keys.push([t, posAt(t)]);
+    const faceK = t => (t < 20 ? [W[0] + 1, W[1]] : (() => { const [x, z] = posAt(t); return [x + endDir[0] * 10, z + endDir[1] * 10]; })());
     if (kind === 'llama') {
       const L = llama({ body: ['#e8dcc4', '#6e4a32', '#d9c4a0'][k % 3], load: true, tassels: [['#d13b5c', '#e7a52e'], ['#2f6fb0', '#e7c24a'], ['#c8343a', '#3d8a54']][k % 3] });
-      actor(L, keys, 13.5 + k * .1, { face: () => [-1.5, STAIR_Z], pose: (t, m) => (m === 'run' ? 'walk' : m), ph: k });
+      actor(L, keys, 13.5 + k * .1, { face: faceK, pose: (t, m) => (m === 'run' ? 'walk' : m), ph: k });
+      grounded(L);
       if (k === 1) L.g.userData.coulisses = { nom: 'Un lama de la caravane', note: 'Toison découpée aux ciseaux cranteurs, pompons de laine aux oreilles, deux sacs tissés à rayures.' };
     } else {
       const p = puppet(incaPuppet({ unku: k ? '#6a4a2a' : '#3e5a8c' }));
       dressInca(p, { unku: k ? '#6a4a2a' : '#3e5a8c', trim: '#efe8d8', bag: '#c9a35a', llautu: '#2f2f3a' });
       const stick = new THREE.Group(); rod(stick, [0, -.02, .004], [.03, -.12, .004], .0018, '#8a6a42'); p.arms[1].add(stick);
-      actor(p, keys, 13.5 + k * .1, { face: () => [-1.5, STAIR_Z], pose: (t, m) => (m === 'run' ? 'walk' : m), ph: k + 1 });
+      actor(p, keys, 13.5 + k * .1, { face: faceK, pose: (t, m) => (m === 'run' ? 'walk' : m), ph: k + 1 });
+      grounded(p);
     }
   });
   // l'enfant qui court à côté des lamas, puis saute de joie sur la place
   const child = puppet({ ...incaPuppet({ unku: '#e1b33f' }), scale: .66 });
   dressInca(child, { unku: '#e1b33f', trim: '#b2392e' });
-  actor(child, [[0, [.3, -.55]], [23.2, [.3, -.55]], [24.0, [-.4, -1.05]], [24.8, [-.2, -1.0]], [25.9, [.35, -.8]]], 13.6, { face: () => [.18, -.92], pose: (t, m) => (t > 26 && t < 26.9 ? 'cheer' : m), ph: 4 });
+  // il attend les lamas à l'écart du cortège arrêté, court à côté d'eux (13 cm de leur file) et saute de joie sur la place
+  clearPath([[.3, -.55], [-.05, -.98], [.15, -.75]], .06);
+  actor(child, [[0, [.3, -.55]], [23.2, [.3, -.55]], [24.0, [-.05, -.98]], [25.0, [-.05, -.98]], [25.9, [.15, -.75]]], 13.6, { face: t => (t < 25.5 ? [-.5, -1.18] : [.3, -.8]), pose: (t, m) => (t > 26 && t < 26.9 ? 'cheer' : m), ph: 4 });
 }
 // la tisserande au métier de ceinture, devant la grande salle
 {
@@ -682,9 +787,10 @@ onUpdate(t => { const e = step12(t); const s = 1 - Math.floor(prog(e, 22.2, 24.0
   uvScale(5);
   for (let k = 0; k < 6; k++) { const a = k / 6 * Math.PI * 2, st = new THREE.Mesh(crumpleGeo(k % 4), paperMat(pick(GRANITE), { flatShading: true })); st.scale.setScalar(.011); st.position.set(Math.cos(a) * .03, .006, Math.sin(a) * .03); fire.add(st); }
   uvScale(1); bake(fire);
-  const jar = aribalo(1.15, '#a8553a'); jar.position.set(0, .006, 0); fire.add(jar);
+  const jar = aribalo(1.15, '#a8553a'); jar.position.set(0, .006, 0); fire.add(jar);   // (relevée sur les pierres plus bas, après mesure)
   const flame = cardPiece(shapeOf([[-.012, 0], [.012, 0], [.004, .02], [0, .03], [-.006, .018]]), '#f2a33a', .002, new THREE.MeshBasicMaterial({ color: new THREE.Color('#ffb040').multiplyScalar(2) }));
   flame.position.set(.0, .002, .022); flame.userData.noShadow = true; fire.add(flame);
+  flame.userData.noContact = true;     // flamme : du feu, pas un solide
   onUpdate(t => { const p = life(t, 12.8, 13.2); fire.visible = p > 0; flame.scale.set(.8 + .25 * osc(step12(t), 9), .8 + .3 * osc(step12(t), 13, 1), 1); });
   paperSmoke(() => V(C.x, PLAT + .1, C.z), { t0: 14.0, count: 6, rise: .3, size: .013, color: '#e2ddd4', cycles: 12, drift: [-.06, -.04] });
   const p = puppet(incaPuppet({ woman: true }));
@@ -728,7 +834,7 @@ onUpdate(t => { const e = step12(t); const s = 1 - Math.floor(prog(e, 22.2, 24.0
 {
   const b = spectacledBear({ scale: 1.1 });
   b.g.userData.coulisses = { nom: 'L’ours à lunettes', note: 'Carton noir aux pattes sur attaches parisiennes, les « lunettes » crème collées autour des yeux.' };
-  actor(b, [[0, [-3.55, 1.55]], [20.6, [-3.55, 1.55]], [23.2, [-3.86, 2.18]]], 13.0, { face: () => [-3.95, 2.6], pose: (t, m) => (m === 'run' ? 'walk' : m), ph: 2 });
+  actor(b, [[0, [-3.55, 1.55]], [20.6, [-3.55, 1.55]], [23.2, [-3.86, 2.18]]], 13.0, { face: () => [-3.95, 2.6], pose: (t, m) => (m === 'run' ? 'walk' : m), ph: 2, yAt: yReal });   // la berge est dans la bande du bord (page à G − 0,008)
 }
 // le condor tourne au-dessus de la vallée puis se pose sur le Rocher sacré
 {
@@ -740,11 +846,15 @@ onUpdate(t => { const e = step12(t); const s = 1 - Math.floor(prog(e, 22.2, 24.0
     const p = life(t, 18.8, 20.0), land = smooth(prog(t, 25.6, 26.9)), ts = step12(t);
     c.g.visible = p > 0;
     let [x, y, z, hd] = at(Math.min(t, 25.6));
-    if (land > 0) { const c0 = at(25.6); x = lerp(c0[0], ROCKS.x, land); y = lerp(c0[1], ROCKTOP + .07, easeOut(land)); z = lerp(c0[2], ROCKS.z, land); hd = lerp(c0[3], Math.atan2(ROCKS.z - c0[2], ROCKS.x - c0[0]), Math.min(1, land * 3)); }
+    // approche à haute altitude puis descente à la verticale du Rocher (avant, il rasait les toits et la tranche de la
+    // selle) ; à l'atterrissage les ailes battent au-dessus de l'horizontale et se replient en V vers le haut : à
+    // l'envergure du condor (37 cm), une aile pendante entrait de 3 cm dans le Rocher et dans la pente
+    if (land > 0) { const c0 = at(25.6), h = easeOut(clamp(land / .7)); x = lerp(c0[0], ROCKS.x, h); y = lerp(c0[1], ROCKTOP + .07, smooth(land)); z = lerp(c0[2], ROCKS.z, h); hd = lerp(c0[3], Math.atan2(ROCKS.z - c0[2], ROCKS.x - c0[0]), Math.min(1, land * 3)); }
     c.g.position.set(x - 3 * (1 - easeOut(p)), y + 1.2 * (1 - easeOut(p)), z);
     c.g.rotation.set(0, -hd, land > 0 ? 0 : -.3);
-    if (land > .2 && land < .96) c.flap(t, 0, 8);
-    else c.g.children.filter(o => o.isGroup).forEach((wg, i) => wg.rotation.x = (i ? -1 : 1) * (land >= .96 ? 1.2 : .1 + .04 * osc(ts, 2)));
+    const wgs = c.g.children.filter(o => o.isGroup);
+    if (land > .2 && land < .96) wgs.forEach((wg, i) => wg.rotation.x = (i ? -1 : 1) * (-.6 + .5 * osc(step12(t), 8)));
+    else wgs.forEach((wg, i) => wg.rotation.x = (i ? -1 : 1) * (land >= .96 ? -1.3 : .1 + .04 * osc(ts, 2)));
   });
 }
 
