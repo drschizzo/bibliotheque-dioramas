@@ -1,7 +1,7 @@
 {
   "$schema": "../../schema/diorama.schema.json",
   "id": "gardien-du-phare",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "titre": "La Petite Gardienne",
   "sousTitre": "Phare des Trois-Soupirs — une nuit de tempête",
   "famille": "fiction",
@@ -12,7 +12,7 @@
   "auteur": "drschizzo",
   "licence": "MIT",
   "langue": "fr",
-  "moteur": "2.2.0",
+  "moteur": "2.2.1",
   "livre": { "toile": "#1d3344", "or": "#d9b45f" },
   "affiche": { "t": 47.9 },
   "tags": ["phare", "tempête", "mer", "bateau de pêche", "père et fille"],

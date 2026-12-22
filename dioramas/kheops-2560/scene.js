@@ -466,8 +466,8 @@ const stairY = x => Math.max(stepTop(x - .022), stepTop(x), stepTop(x + .022)) +
     p.g.position.set(x, stairY(x), z); p.g.rotation.y = moving ? 0 : t > 22.4 ? Math.PI : 0;
     p.parcours = x; posePuppet(p, t, moving ? 'walk' : t > 24.2 && t < 25.6 ? 'point' : 'idle', .7);
     if (!(t > 24.2 && t < 25.6)) p.arms[1].rotation.z = .25;
-    piedsPoses(p, (x, z) => stepTop(x));   // l'orteil ne mord plus la marche suivante
   });
+  piedsPoses(p, (x, z) => stepTop(x));   // l'orteil ne mord plus la marche suivante
   p.g.userData.coulisses = { nom: 'Le chef des travaux', note: 'Pagne long, collier d’or et bâton de baguette : il monte l’escalier de la rampe.' };
 }
 // tailleurs de pierre sur la plate-forme : maillet de bois, éclats de calcaire
