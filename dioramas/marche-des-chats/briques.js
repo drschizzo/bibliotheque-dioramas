@@ -3,6 +3,7 @@
 // de tuiles ou de zinc qui se replient sur leurs égouts, souches de cheminée à pots, lucarnes et tabatières),
 // lanternes de papier qu'on allume une à une, stores rayés, flèche d'ardoise pliée.
 import {
+  relief,
   THREE, TEX, TL, R, pick, lerp, clamp, prog, life, spring, easeInOut, easeOut, smooth, osc, cyc, step12, mod, track, dayAmount,
   onUpdate, cardPiece, flatPiece, rect, circle, shapeOf, paperMat, shade, jitter, bake, glowMats, uvScale, rod,
   makeHinge, group, dropIn, bradMat, G,
@@ -123,7 +124,7 @@ export function chat(o = {}) {
     both(hip, shapeOf([[.05, .0145], [.0535, .0125], [.0535, -.004], [.05, -.006]]), o.collar, T / 2 + .0024, .0008);
     const bell = new THREE.Mesh(new THREE.SphereGeometry(.0028, 12, 8), bradMat); bell.position.set(.0545, -.006, 0); hip.add(bell);
   }
-  legs.forEach(l => bake(l.g)); bake(eyeOpen); bake(eyeShut);
+  relief({ body: hip, legs, head }); legs.forEach(l => bake(l.g)); bake(eyeOpen); bake(eyeShut);
   bake(head, { skip: [eyeOpen, eyeShut] });
   tailSegs.forEach((s, i) => bake(s, { skip: tailSegs.slice(i + 1, i + 2) }));
   bake(hip, { skip: [...legs.map(l => l.g), head, tailRoot] });
@@ -201,7 +202,8 @@ export function catActor(world, c, keys, t0, { pose, face, heading, ph = R(0, 6)
   const pos = track(keys, x => x);
   const s = c.s;
   onUpdate(t => {
-    const a = life(t, t0, t0 + .5), out = 1 - life(t, gone, gone + .35);
+    const a = life(t, t0, t0 + .5), out = 1 - life(t, gone - .35, gone);      // replié quand il atteint l'ouverture, pas une fois dedans
+   
     c.g.visible = a > 0 && out > 0;
     const tp = freeze && t >= freeze[0] && t < freeze[1] ? freeze[0] : t;
     const q0 = pos(t), q1 = pos(t + .08);
@@ -212,6 +214,7 @@ export function catActor(world, c, keys, t0, { pose, face, heading, ph = R(0, 6)
     let m = Math.abs(vv) > .5 && vh < .05 ? 'climb' : Math.abs(vv) > .25 ? 'leap' : vh > .32 ? 'trot' : vh > .015 ? 'walk' : idle;
     const m2 = pose ? pose(tp, m) : null; if (m2) m = m2;
     if (heading) c.g.rotation.y = heading(t);
+    else if (t > gone - .1) { const a = pos(gone - .25), b = pos(gone); c.g.rotation.y = -Math.atan2(b[2] - a[2], b[0] - a[0]); }      // il rentre : il garde son cap au lieu de se retourner dans l'ouverture
     else if (vh > .015) c.g.rotation.y = -Math.atan2(vz, vx);
     else if (face) { const [fx, fz] = face(t); c.g.rotation.y = -Math.atan2(fz - q0[2], fx - q0[0]); }
     // inclinaison : le long d'une pente, d'une gouttière, d'un saut
@@ -380,7 +383,7 @@ export function maison(world, o) {
         const n = Math.round(2 * W2 / .05);
         for (let s2 = 1; s2 < n; s2++) { const xa = -W2 + s2 * 2 * W2 / n; const m = flatPiece(rect(xa - .0022, -ov + .004, xa + .0022, Ls - .006), shade(roof, 1.15), .003, null, { cut: false }); m.position.y = lay(0) - .003; f.add(m); }
       }
-      const gut = flatPiece(rect(-W2, -ov, W2, -ov + .012), '#5b6068', .004, null, { cut: false }); gut.position.y = -.0055 - .012; f.add(gut);   // gouttière de zinc
+      const gut = flatPiece(rect(-W2, -ov, W2, -ov + .012), '#5b6068', .004, null, { cut: false }); gut.position.y = kind === 'tile' ? -.0175 : -.0078; f.add(gut);   // gouttière de zinc
       bake(f); planes.push({ f, k });
     }
     const ridge = new THREE.Group(); roofG.add(ridge);

@@ -3,6 +3,7 @@
 // plumes (d'après Guaman Poma de Ayala), viscache, ours à lunettes, colibri, condor.
 // Tout est construit comme le moteur : cartes de papier, tourillons, assemblages cuits (bake).
 import {
+  relief,
   THREE, R, pick, lerp, clamp, prog, life, spring, easeInOut, easeOut, osc, step12, cyc,
   onUpdate, cardPiece, flatPiece, rect, circle, shapeOf, paperMat, shade, jitter, bake, uvScale, rod,
   makeHinge, group, foilMat, glowMat, bradMat, zigzag, crumpleGeo, dropIn, origamiBird,
@@ -139,8 +140,8 @@ export function torreon({ x, z, y, t0, r = .15, H = .13, courses = 9, eastA = 0 
     const m = new THREE.Mesh(crumpleGeo(k % 4), paperMat(pick(GRANITE), { flatShading: true }));
     const a = k / 6 * Math.PI * 2; m.scale.set(r * R(.5, .7), r * R(.3, .5), r * R(.45, .6)); m.position.set(Math.cos(a) * r * .55, -r * .05, Math.sin(a) * r * .55); m.rotation.y = R(0, 6); rock.add(m);
   }
-  const altar = new THREE.Mesh(new THREE.BoxGeometry(r * .62, r * .18, r * .42), paperMat('#dcd6c9')); altar.position.set(r * .05, r * .42, 0); rock.add(altar);
-  const step = new THREE.Mesh(new THREE.BoxGeometry(r * .3, r * .1, r * .42), paperMat('#cfc9bb')); step.position.set(-r * .36, r * .36, 0); rock.add(step);
+  const altar = new THREE.Mesh(new THREE.BoxGeometry(r * .62, r * .5, r * .42), paperMat('#dcd6c9')); altar.position.set(r * .05, r * .26, 0); rock.add(altar);
+  const step = new THREE.Mesh(new THREE.BoxGeometry(r * .3, r * .4, r * .42), paperMat('#cfc9bb')); step.position.set(-r * .36, r * .21, 0); rock.add(step);
   const cave = cardPiece(shapeOf([[-.03, 0], [.03, 0], [.022, .03], [0, .036], [-.024, .028]]), '#1f1a17', .003); cave.position.set(-r * .2, 0, r * 1.06); rock.add(cave);
   bake(rock); dropIn(rock, t0, .5, .6, .04);
   const base = r * .22, CH = H / courses, A0 = eastA - .7 * Math.PI, A1 = eastA + .7 * Math.PI;   // l'arc passe par l'est ; le pan droit ferme l'ouest
@@ -289,7 +290,7 @@ export function dressInca(p, { unku = '#b2392e', trim = '#e1b33f', pattern = 'to
   if (llautu || inca) both(head, rect(-.021, .0095, .0175, .0135), llautu || '#6b3d8a', .0026, .0008);
   if (ears || inca) both(head, circle(.0062, -.003, -.002), '#d9a53a', .0034, .0009, GOLD());
   if (inca) {
-    for (let k = 0; k < 5; k++) both(head, rect(.009 + k * .0022, -.0005, .0105 + k * .0022, .009), '#c42a22', .0036, .0006);   // mascaypacha
+    for (let k = 0; k < 5; k++) both(head, rect(.009 + k * .0022, .0066, .0105 + k * .0022, .0105), '#c42a22', .0036, .0006);   // mascaypacha
     both(head, shapeOf([[-.004, .012], [-.001, .012], [.004, .042], [.0, .044]]), '#f2efe6', .0036, .0006);                     // plumes de corequenque
     both(head, shapeOf([[-.0005, .012], [.0025, .012], [.009, .04], [.005, .041]]), '#1d1a1a', .0042, .0006);
   }
@@ -339,7 +340,7 @@ export function llama({ body = '#e8dcc4', dark = null, tassels = ['#d13b5c', '#e
   }
   brads(b, -.038, .072, .009); brads(b, .032, .072, .009);
   uvScale(1);
-  legs.forEach(l => bake(l)); bake(head); bake(neck, { skip: [head] }); bake(b, { skip: [...legs, neck] });
+  relief({ body: b, legs, neck, head }); legs.forEach(l => bake(l)); bake(head); bake(neck, { skip: [head] }); bake(b, { skip: [...legs, neck] });
   return { g, body: b, legs, arms: [], neck, head, kind: 'beast', s: scale };
 }
 
@@ -361,7 +362,7 @@ export function spectacledBear({ scale = 1 } = {}) {
   both(head, circle(.0022, .029, -.004), '#0c0a0a', T * .6 + .0008, .0006);
   both(b, shapeOf([[.03, .05], [.048, .07], [.044, .05]]), '#e8d6a8', T * .65, .0008);
   brads(b, -.03, .045, .008); brads(b, .03, .045, .008);
-  uvScale(1); legs.forEach(l => bake(l)); bake(head); bake(b, { skip: [...legs, head] });
+  uvScale(1); relief({ body: b, legs, head }); legs.forEach(l => bake(l)); bake(head); bake(b, { skip: [...legs, head] });
   return { g, body: b, legs, arms: [], head, kind: 'beast', s: scale };
 }
 export function vizcacha() {

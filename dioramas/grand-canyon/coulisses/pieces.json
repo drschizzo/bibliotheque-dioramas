@@ -1,7 +1,7 @@
 {
  "id": "grand-canyon",
  "titre": "Le Grand Canyon",
- "genere": "2026-12-16",
+ "genere": "2026-12-22",
  "pieces": [
   {
    "fichier": "01-le-sommet-de-la-tour-de-guet.glb",
@@ -47,7 +47,7 @@
    "page": 1,
    "taille": [
     0.211,
-    0.057,
+    0.058,
     0.301
    ]
   },
@@ -70,9 +70,9 @@
    "t": 26.9,
    "page": 1,
    "taille": [
-    0.052,
-    0.158,
-    0.042
+    0.084,
+    0.159,
+    0.083
    ]
   },
   {

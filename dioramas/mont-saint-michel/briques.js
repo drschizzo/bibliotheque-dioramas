@@ -24,7 +24,7 @@ export function hingeUp(parent, x, y, z, rotY, t0, build, { dur = .75, dir = 1 }
   return { outer, holder, c };
 }
 // décor collé sur une carte debout d'épaisseur th : couche k (chaque pièce sur son propre plan, jamais deux au même)
-export const onCard = th => k => th / 2 + .0011 + k * .0024;
+export const onCard = th => k => th / 2 + .0011 + k * .0013;
 // rotation y qui envoie l'axe x local de A vers B ; renvoie aussi le sens de la normale locale +z
 const dirOf = (A, B) => { const dx = B[0] - A[0], dz = B[1] - A[1], L = Math.hypot(dx, dz); return { rot: Math.atan2(-dz, dx), L, nx: -dz / L, nz: dx / L }; };
 
@@ -63,6 +63,7 @@ export function wallRun(parent, A, B, y, h, t0, { col = GRANITE[0], th = .022, o
       if (slits && sg > 0) for (let i = 0; i < n; i++) { const xm = gap + i * pitch + (pitch - gap) / 2; add(rect(xm - .0018, h + .004, xm + .0018, h + mh - .006), '#2a2622', 3); }
     }
     if (slits) for (let x = .05; x < L - .03; x += .09) { const m = cardPiece(rect(x - .002, h * .35, x + .002, h * .35 + .03), '#2a2622', .0014, null, { cut: false }); m.position.z = z(3); c.add(m); }
+    c.userData.encastre = true;     // les tours sont bâties dans le rempart
   }, { dur });
 }
 // tour ronde : n facettes de pierre qui se dressent toutes ensemble (fleur qui se referme), chacune portant son merlon,
@@ -313,7 +314,7 @@ export function pilgrim(o = {}) {
     const st = new THREE.Group(); st.position.set(0, -.046, .004); p.arms[1].add(st);
     rod(st, [0, -.085, 0], [0, .1, 0], .0016, '#7a5634');
     const knob = new THREE.Mesh(new THREE.SphereGeometry(.0035, 8, 6), paperMat('#6a4a2c')); knob.position.y = .1; st.add(knob);
-    const gourd = new THREE.Mesh(new THREE.SphereGeometry(.0055, 10, 8), paperMat('#b88a4a')); gourd.scale.set(1, 1.3, 1); gourd.position.set(.003, .075, .002); st.add(gourd);
+    const gourd = new THREE.Mesh(new THREE.SphereGeometry(.0055, 10, 8), paperMat('#b88a4a')); gourd.scale.set(1, 1.3, 1); gourd.position.set(.003, .075, .002); st.add(gourd); p.baton = st;
   }
   const bag = cardPiece(shapeOf([[-.018, .06], [-.006, .06], [-.005, .078], [-.016, .08], [-.022, .07]]), o.bag || '#8b6b45', .003); bag.position.z = -.005; p.body.add(bag);
   uvScale(1);

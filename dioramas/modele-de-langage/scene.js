@@ -177,10 +177,10 @@ function forwardPass(S, C, { cols, last, t0, dRow = .22, dCol = .04, weights, co
   for (let r = 0; r < S.rows; r++) for (const k of cols) C[r][k].userData.flips.push([t0 + r * dRow + (k - cols[0]) * dCol, tDown]);
   const threads = [];
   for (let r = 1; r < S.rows; r++) {
-    const yTop = S.rowY(r) + SL.cardH + .012, arcs = [];
+    const yTop = S.rowY(r) + SL.cardH + .005, arcs = [];     // les fils partent du bord haut des cartes
     for (let k = 0; k < last; k++) {
       const w = weights(r, k), d = last - k;
-      arcs.push({ a: [S.sx(last) - .02, yTop, S.cardZ + .03], b: [S.sx(k) + .02, yTop, S.cardZ + .03], h: Math.min(.12, .03 + .022 * d), r: .0016 + .005 * w });
+      arcs.push({ a: [S.sx(last) - .02, yTop, S.cardZ], b: [S.sx(k) + .02, yTop, S.cardZ], h: Math.min(.12, .03 + .022 * d), r: .0016 + .005 * w });
     }
     const ts = threadSet(S.g, arcs, colors[r % 2]), ta = t0 + r * dRow - .05;
     onUpdate(t => ts.reveal(prog(t, ta, ta + .35) * (1 - prog(t, tThread, tThread + .25))));
@@ -197,7 +197,7 @@ function probBars(S, items, t0, t1 = 1e9, col = '#e2b03c') {
     const cap = cardPiece(rect(-.11, 0, .11, .014), shade(col, .7), .012); g.add(cap);
     return { b, cap, h: Math.max(.03, p * 1.15), x };
   });
-  const strip = barStrip(items, sp); strip.position.set(0, .04, S.D / 2 - .03); strip.rotation.x = -.35; g.add(strip);
+  const strip = barStrip(items, sp); strip.position.set(0, .037, S.D / 2 - .03); for (const x of [-1, 0, 1]) { const pat = cardPiece(shapeOf([[-.03, 0], [.012, 0], [-.012, .052]]), '#4f8a52', .01); pat.rotation.y = -HALF; pat.position.set(x * (items.length - 1) / 2 * sp * .9, 0, S.D / 2 - .024); g.add(pat); } strip.rotation.x = -.35; g.add(strip);
   onUpdate(t => {
     const on = life(t, t0, t0 + .2) * (1 - life(t, t1, t1 + .3)); g.visible = on > 0;
     strip.scale.y = Math.max(.01, on);
@@ -304,19 +304,21 @@ const P1 = page(1, { end: { title: 'La machine a beaucoup lu', text: 'Des millia
     };
     const bd = printedCard(W, H, .012, draw, paperMat('#c9b896'), '#e7dcc4', { px: 512 }); bd.position.set(0, .3 + H / 2, 0); bd.rotation.x = -.12; board.add(bd);
     const frame = new THREE.Group(); board.add(frame);
-    for (const [x0, z0] of [[-.3, .12], [.3, .12], [0, -.22]]) rod(frame, [x0, 0, z0], [x0 * .55, .9, z0 * .2 - .02], .01, '#8a5f3a');
-    rod(frame, [-.4, .3, .06], [.4, .3, .06], .012, '#8a5f3a');
+    // les montants passent derrière la feuille (ils barraient le texte), la tablette la porte par-dessous
+    for (const x0 of [-.3, .3]) rod(frame, [x0, 0, .054], [x0 * .55, .9, -.0545], .01, '#8a5f3a');
+    rod(frame, [0, 0, -.3], [0, .88, -.058], .01, '#8a5f3a'); rod(frame, [-.17, .87, -.051], [.17, .87, -.051], .009, '#8a5f3a');
+    rod(frame, [-.4, .291, .033], [.4, .291, .033], .012, '#8a5f3a');
     bake(frame);
     appear(board, b + 6.0, .7);
     board.userData.coulisses = { nom: 'Le tableau de l’erreur', note: 'Chevalet en tourillons, papier quadrillé imprimé, trois attaches parisiennes rouges reliées par un fil : l’erreur baisse à chaque lecture.' };
     blockers.push({ x: CH[0], z: CH[1], r: .5 });
     // trois points piqués (attaches parisiennes rouges) et le fil qui les relie : l'erreur baisse
     const pts = [[.6, .62], [.7, .74], [.8, .8]].map(([u, v]) => [-W / 2 + u * W * .88 + W * .04, .3 + H - (.1 + v * .76) * H]);
-    const brad = new THREE.SphereGeometry(.014, 14, 8);
-    board.userData.pts = pts.map(([x, y]) => { const m = new THREE.Mesh(brad, new THREE.MeshStandardMaterial({ color: 0xb8342a, metalness: .5, roughness: .4 })); m.position.set(x, y - .012, .05); m.castShadow = true; board.add(m); return m; });
+    const brad = new THREE.SphereGeometry(.014, 14, 8), zf = y => .0066 + (.3 + H / 2 - y) * Math.tan(.12);   // face de la feuille, inclinée
+    board.userData.pts = pts.map(([x, y]) => { const m = new THREE.Mesh(brad, new THREE.MeshStandardMaterial({ color: 0xb8342a, metalness: .5, roughness: .4 })); m.position.set(x, y - .012, zf(y - .012) + .004); m.castShadow = true; board.add(m); return m; });
     board.userData.links = [];
     // le fil s'arrête au bord de chaque attache (il la traversait de part en part)
-    const cut = (a, b, da, db) => { const dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy); return [[a[0] + dx / l * da, a[1] + dy / l * da, .045], [b[0] - dx / l * db, b[1] - dy / l * db, .045]]; };
+    const cut = (a, b, da, db) => { const dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy); const p = (x, y) => [x, y, zf(y) + .004]; return [p(a[0] + dx / l * da, a[1] + dy / l * da), p(b[0] - dx / l * db, b[1] - dy / l * db)]; };
     for (let i = 0; i < pts.length - 1; i++) board.userData.links.push(rod(board, ...cut([pts[i][0], pts[i][1] - .012], [pts[i + 1][0], pts[i + 1][1] - .012], .015, .015), .004, '#b8342a'));
     // dernier point du pointillé imprimé → premier point piqué
     board.userData.links.unshift(rod(board, ...cut([-W / 2 + W * (.08 + .52 * .88), .3 + H - (.1 + .52 * .76) * H - .012], [pts[0][0], pts[0][1] - .012], 0, .015), .004, '#b8342a'));
@@ -345,7 +347,7 @@ const P1 = page(1, { end: { title: 'La machine a beaucoup lu', text: 'Des millia
     const p = life(t, b + 7.6, b + 8.2); cart.visible = p > 0; cart.scale.y = Math.max(.01, spring(p));
     const q0 = libPos(t), q1 = libPos(t + .1), vx = q1[0] - q0[0], vz = q1[1] - q0[1];
     const dir = Math.hypot(vx, vz) > .001 ? Math.atan2(vz, vx) : (t > b + 17 ? Math.PI : 0);
-    cart.position.set(q0[0] + Math.cos(dir) * .34, groundAt(q0[0], q0[1]), q0[1] + Math.sin(dir) * .32); cart.rotation.y = -dir + Math.PI;
+    cart.position.set(q0[0] + Math.cos(dir) * .36, groundAt(q0[0], q0[1]), q0[1] + Math.sin(dir) * .345); cart.rotation.y = -dir + Math.PI;
   });
 
   // --- une grue de papier s'échappe du livre ouvert et tourne au-dessus des piles
@@ -478,6 +480,7 @@ const P2 = page(2, { ground: '#b4a9c2', title: 'Répondre', text: 'Un mot à la 
     const body = new THREE.Mesh(new THREE.BoxGeometry(.56, .16, .4), paperMat('#2f3438')); body.position.y = .08; g.add(body);
     const hood = new THREE.Mesh(new THREE.BoxGeometry(.5, .08, .2), paperMat('#3a4045')); hood.position.set(0, .2, -.08); hood.rotation.x = -.35; g.add(hood);
     const platen = new THREE.Mesh(new THREE.CylinderGeometry(.045, .045, .66, 20), paperMat('#1e2124')); platen.rotation.z = HALF; platen.position.set(0, .27, -.16); g.add(platen);
+    for (const s of [-1, 1]) { const joue = new THREE.Mesh(new THREE.BoxGeometry(.022, .15, .11), paperMat('#2f3438')); joue.position.set(s * .275, .225, -.15); g.add(joue); }   // les deux joues qui portent le rouleau
     for (const s of [-1, 1]) { const knob = new THREE.Mesh(new THREE.CylinderGeometry(.05, .05, .03, 18), paperMat('#c9b48a')); knob.rotation.z = HALF; knob.position.set(s * .35, .27, -.16); g.add(knob); }
     const sheet = cardPiece(rect(-.2, 0, .2, .28), '#f4ecda', .004); sheet.position.set(0, .29, -.2); sheet.rotation.x = -.2; g.add(sheet);
     uvScale(5);
@@ -565,9 +568,10 @@ const P2 = page(2, { ground: '#b4a9c2', title: 'Répondre', text: 'Un mot à la 
   // le jeton porté à bout de bras : il suit le porteur (même trajectoire), un peu devant lui et à hauteur de poitrine,
 // tenu côté spectateur (+.09 en z) : plus près, il passait dans les mains et le corps du pantin
   let carrierPos = null;
+  // la carte reste devant lui, côté public, d'un bout à l'autre de la marche ; arrivé, il la lance par-dessus sa tête
+  const tenue = dest => { const dx = dest[0] - HOME[0], dz = dest[1] - HOME[1], l = Math.hypot(dx, dz); return [dx / l * .07, dz / l * .07 + .15]; };
   function carried(t, go, from, dest) {
-    const q = carrierPos(t), q2 = carrierPos(t + .05), dx = q2[0] - q[0], dz = q2[1] - q[1], l = Math.hypot(dx, dz) || 1;
-    const k = smooth(prog(t, go, go + .25)), x = q[0] + dx / l * .07, z = q[1] + dz / l * .07 + .09, y = groundAt(q[0], q[1]) + .3;
+    const q = carrierPos(t), o = tenue(dest), k = smooth(prog(t, go, go + .25)), x = q[0] + o[0], z = q[1] + o[1], y = groundAt(q[0], q[1]) + .3;
     return [lerp(from[0], x, k), lerp(from[1], y, k), lerp(from[2], z, k) + .2 * Math.sin(k * Math.PI), 0, lerp(-.42, 0, k)];   // passe devant le porteur, pas à travers
   }
   const WCOL = ['#e8b84a', '#d9742f', '#7d9cc4', '#8fb07a', '#c78aa6'];
@@ -608,8 +612,8 @@ const P2 = page(2, { ground: '#b4a9c2', title: 'Répondre', text: 'Un mot à la 
     onUpdate(t => tk.scale.setScalar(Math.max(.01, smooth(life(t, pop - .3, pop)))));
     flight(tk, [
       { t: [pop - .3, pop], A: [...boxTop, 0, -.42], B: [...boxTop, 0, -.42] },
-      { t: [go, arrive], A: [...boxTop, 0, -.42], B: [dest[0], .3, dest[1] - .05, 0, 0], fn: t => carried(t, go, boxTop, dest) },
-      { t: [put, put + .4], A: [dest[0], .3, dest[1] - .05, 0, 0], B: [...slotP(k1), 0, 0], h: .05 },
+      { t: [go, arrive], A: [...boxTop, 0, -.42], B: [dest[0] + tenue(dest)[0], groundAt(...dest) + .3, dest[1] + tenue(dest)[1], 0, 0], fn: t => carried(t, go, boxTop, dest) },
+      { t: [put, put + .5], A: [dest[0] + tenue(dest)[0], groundAt(...dest) + .3, dest[1] + tenue(dest)[1], 0, 0], B: [...slotP(k1), 0, 0], h: .68 },
     ]);
     onUpdate(t => { if (t < go) tk.position.y -= (1 - tk.scale.y) * TILE.h / 2; });   // il grandit debout sur la fente, sans flotter
     flash.userData.t = (flash.userData.t || []).concat([s1]);
@@ -665,6 +669,7 @@ const P2 = page(2, { ground: '#b4a9c2', title: 'Répondre', text: 'Un mot à la 
     const g = new THREE.Group(); placeOn(g, -1.85, 1.35);
     const pts = []; for (let i = 0; i <= 6; i++) pts.push(new THREE.Vector2(.09 + i * .008, i * .03));
     const bin = new THREE.Mesh(new THREE.LatheGeometry(pts, 14, 0, Math.PI * 2), paperMat('#8a6d52', { flatShading: true, side: THREE.DoubleSide })); bin.castShadow = true; g.add(bin);
+    { const m = new THREE.Mesh(crumpleGeo(5), paperMat('#e6dcc6')); m.scale.set(.118, .07, .118); m.position.y = .1; g.add(m); }     // la corbeille est pleine : les derniers brouillons reposent sur les autres
     for (let i = 0; i < 4; i++) { const m = new THREE.Mesh(crumpleGeo(i), paperMat('#f2ead8')); m.scale.setScalar(.055); m.position.set(R(-.04, .04), .17 + i * .02, R(-.04, .04)); g.add(m); }
     bake(g); dropIn(g, b + 6.9, .5, .8, .05);
     const ball = new THREE.Mesh(crumpleGeo(7), paperMat('#f4eddc')); ball.scale.setScalar(.06); ball.castShadow = true; world.add(ball);

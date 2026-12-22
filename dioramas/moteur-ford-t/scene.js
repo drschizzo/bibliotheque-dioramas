@@ -71,7 +71,7 @@ import {
   world, G, paperMat, shade, jitter, flatPiece, cardPiece, shapeOf, rect, circle, blob, symBlob, uvScale, foilMat, bradMat,
   group, onUpdate, dropIn, blockers, popupBook, groundPiece, groundAt, groundUnder, contourHill, foldHouse, popTree, grassTuft, field, scatter,
   ribbon, skyTheatre, paperSmoke, bake, patches, litter, rod, curvedCard, tornPiece, origamiBird, barnAnimal, puppet, actor, posePuppet,
-  rule, run, bookShots,
+  rule, run, bookShots, distance,
 } from 'diorama';
 import meta from './diorama.json' with { type: 'json' };
 import { printedMat, hatchMat, sectionSolid, rectPath, polyPath, halfPipe, camBump, camShape, coilSpring, standUp, label, printedPlane, printedDisc } from './briques.js';
@@ -322,7 +322,7 @@ const block = group(ENG), head = group(ENG), crankcase = group(ENG);
   cover.add(cardPiece(rect(-.48, 0, .48, .95), shade(C.iron, 1.12), .03));
   for (const x of [-.25, .25]) { const n = new THREE.Mesh(new THREE.CylinderGeometry(.04, .04, .04, 6), foilMat(C.brass, { metal: .7 })); n.rotation.x = HALF; n.position.set(x, .6, .03); cover.add(n); }
   const lip = cardPiece(rect(-.46, .02, .46, .07), shade(C.iron, .9), .036); cover.add(lip);
-  cover.position.set(1.62, .02, -1.55); cover.rotation.set(0, HALF, 0); cover.rotation.order = 'YXZ'; cover.rotation.x = -.2;
+  cover.position.set(1.62, .0015, -1.55); cover.rotation.set(0, HALF, 0); cover.rotation.order = 'YXZ'; cover.rotation.x = -.2;
   cover.position.x = 1.62 + .28;
   bake(cover); dropIn(cover, 10.6, .5, .6, .03);
 }
@@ -675,15 +675,15 @@ let needle;
     for (let k = 0; k < 72; k++) { const a = k / 72 * TAU; c.beginPath(); c.moveTo(cx + Math.cos(a) * R0 * .95, cy + Math.sin(a) * R0 * .95); c.lineTo(cx + Math.cos(a) * R0 * (k % 9 ? .975 : 1), cy + Math.sin(a) * R0 * (k % 9 ? .975 : 1)); c.stroke(); }
   }, { px: 1024 });
   const face = group(DIAL); face.position.y = .78; face.rotation.x = -.32;
-  disc.position.z = .012; face.add(disc);
+  disc.position.z = .012; face.add(disc); rod(face, [0, 0, .008], [0, 0, .0525], .012, C.brass, { metal: true });     // l'axe de l'aiguille
   const back = cardPiece(circle(r + .03), '#7a2f2a', .02); face.add(back);
   needle = group(face); needle.position.z = .03;
   needle.add(cardPiece(shapeOf([[-.025, -.06], [.025, -.06], [.012, .4], [0, .46], [-.012, .4]]), C.brass, .006, foilMat(C.brass, { metal: .75 })));
   const brad = new THREE.Mesh(new THREE.SphereGeometry(.035, 14, 8, 0, TAU, 0, Math.PI / 2.4), bradMat); brad.rotation.x = HALF; brad.scale.y = .5; brad.position.z = .036; face.add(brad);
   // chevalet : trois pieds et une tablette
-  for (const [x, z] of [[-.3, .12], [.3, .12], [0, -.32]]) rod(DIAL, [x, 0, z], [x * .4, .7, -.05 + z * .2], .025, C.woodL);
+  for (const [x, z] of [[-.3, .12], [.3, .12], [0, -.32]]) rod(DIAL, [x, 0, z], [x * .4, .7, -.03 + z * .2], .025, C.woodL);
   const title = printedPlane(.8, .12, (c, w, h) => { c.fillStyle = '#f3ead6'; c.fillRect(0, 0, w, h); c.strokeStyle = INK; c.lineWidth = h * .06; c.strokeRect(h * .1, h * .1, w - h * .2, h - h * .2); c.fillStyle = INK; c.font = `italic ${Math.round(h * .55)}px Georgia, serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('Les quatre temps', w / 2, h * .54); }, { px: 768 });
-  title.position.set(0, r + .12, .015); face.add(title);
+  title.position.set(0, r + .08, .0165); face.add(title); { const pl = cardPiece(rect(-.4, r + .02, .4, r + .14), '#e2d6ba', .008); pl.position.z = .0115; face.add(pl); }     // l'écriteau est fixé au bord du cadran
   bake(face, { skip: [disc, needle, title] });
 }
 standUp(ENG, DIAL, 12.4, .7, 1).position.set(-2.05, 0, .45);
@@ -698,7 +698,7 @@ LABELS.forEach(([txt, x, y, z, target, t0]) => {
   const L = label(txt, { size: 2.1 });
   const st = group(ENG); st.position.set(x, 0, z);
   const y0 = y - L.H / 2;
-  rod(st, [0, 0, -.01], [0, y0 + .02, -.01], .012, C.brass, { metal: true });
+  rod(st, [0, 0, -.01], [0, y0 + .12, -.012], .012, C.brass, { metal: true });
   const foot = new THREE.Mesh(new THREE.CylinderGeometry(.06, .07, .03, 12), paperMat(C.wood)); foot.position.y = .015; st.add(foot);
   L.g.position.y = y0; st.add(L.g);
   const side = target[0] < x ? -1 : 1;
@@ -744,7 +744,9 @@ const millWheel = group(MILL);
   for (let k = 1; k < 5; k++) { const y = k * .12, s = 1 - y / .62 * .8; for (const [a, b] of [[[-1, -1], [1, -1]], [[1, -1], [1, 1]], [[1, 1], [-1, 1]], [[-1, 1], [-1, -1]]]) rod(MILL, [a[0] * .06 * s, y, a[1] * .06 * s], [b[0] * .06 * s, y, b[1] * .06 * s], .0025, '#8a7a66'); }
   millWheel.position.set(.02, .63, 0);
   uvScale(5);
-  for (let k = 0; k < 16; k++) { const bl = group(millWheel); bl.rotation.x = k / 16 * TAU; const c = cardPiece(rect(-.012, .03, .012, .13), '#efe9da', .003); c.rotation.y = .5; bl.add(c); }
+  for (let k = 0; k < 16; k++) { const bl = group(millWheel); bl.rotation.x = k / 16 * TAU; const c = cardPiece(shapeOf([[-.002, 0], [.002, 0], [.003, .03], [.012, .034], [.012, .13], [-.012, .13], [-.012, .034], [-.003, .03]]), '#efe9da', .003); c.rotation.y = .5; bl.add(c); }
+  for (const r of [.045, .115]) { const c = new THREE.Mesh(new THREE.TorusGeometry(r, .0018, 5, 40), paperMat('#8a7a66')); c.rotation.y = HALF; millWheel.add(c); }   // deux cercles tiennent les pales
+  rod(MILL, [-.05, .63, 0], [.024, .63, 0], .006, '#8a7a66'); rod(MILL, [0, .6, 0], [0, .635, 0], .008, '#8a7a66');   // l'arbre, du gouvernail à la roue
   uvScale(1);
   const tail = cardPiece(shapeOf([[0, 0], [-.16, .04], [-.16, -.04]]), '#a8322c', .003); tail.rotation.x = HALF; tail.position.set(-.04, .63, 0); MILL.add(tail);
   bake(millWheel); bake(MILL, { skip: [millWheel] });
@@ -755,7 +757,7 @@ blockers.push({ x: 3.65, z: -.05, r: .2 });
 // clôture de piquets le long du pré de la ferme
 uvScale(5);
 for (let i = 0; i < 14; i++) {
-  const x = 2.6 + i * .12, z = -1.3 + Math.sin(i * .6) * .04;
+  const x = 2.6 + i * .12, z = -1.37 + Math.sin(i * .6) * .04;
   const post = cardPiece(shapeOf([[-.006, 0], [.006, 0], [.006, .07], [0, .08], [-.006, .07]]), jitter('#8f7556'), .005);
   post.position.set(x, groundAt(x, z), z); post.rotation.y = R(-.2, .2); world.add(post);
   const t0 = 10.4 + i * .05; onUpdate(t => { const p = life(t, t0, t0 + .4); post.visible = p > 0; post.scale.y = Math.max(.01, spring(p)); });
@@ -764,8 +766,8 @@ uvScale(1);
 
 // arbres, haies, herbes
 const treeOK = (x, z) => inOval(x, z, .97) && !ENGINE_ZONE(x, z) && !nearRoad(x, z, .35);
-const TREES = scatter(36, [-5, 5, -3.4, 3.4], (x, z) => popTree(x, z, R() < .35 ? 'cypress' : 'round', 10.5 + (x + 4.4) / 8.8 * 2.0 + R(0, .3), { h: R(.26, .42), colors: R() < .5 ? ['#7fa04f', '#8fae58', '#6e9247'] : ['#5f8a45', '#6f9a4e', '#527d3f'] }), { minDist: .45, accept: treeOK, pad: .1 });
-const TUFTS = scatter(320, [-5, 5, -3.5, 3.5], (x, z) => grassTuft(x, z, 11.0 + (x + 4.5) / 9 * 2.2 + R(0, .3), { color: pick(['#6f8a46', '#7d9850', '#5e7a3c', '#8aa05a', '#a3b26a']), h: R(.035, .07), w: R(.04, .07) }), {
+const TREES = scatter(36, [-5, 5, -3.4, 3.4], (x, z) => popTree(x, Math.hypot(x + 2.55, z - .85) < .22 ? z - .2 : z, R() < .35 ? 'cypress' : 'round', 10.5 + (x + 4.4) / 8.8 * 2.0 + R(0, .3), { h: R(.26, .42), colors: R() < .5 ? ['#7fa04f', '#8fae58', '#6e9247'] : ['#5f8a45', '#6f9a4e', '#527d3f'] }), { minDist: .45, accept: treeOK, pad: .1 });
+const TUFTS = scatter(320, [-5, 5, -3.5, 3.5], (x, z) => grassTuft(Math.hypot(x + 2.09, z + 1.357) < .1 ? x - .16 : x, z, 11.0 + (x + 4.5) / 9 * 2.2 + R(0, .3), { color: pick(['#6f8a46', '#7d9850', '#5e7a3c', '#8aa05a', '#a3b26a']), h: R(.035, .07), w: R(.04, .07) }), {
   minDist: .12, accept: (x, z) => inOval(x, z) && !ENGINE_ZONE(x, z) && !nearRoad(x, z, .2), pad: .02,
 });
 // après coup (même tirage) : pas de touffe dans le pied d'un arbre ; dans la bande du bord, hors de la seconde couche de
@@ -846,7 +848,7 @@ let carCrank;
 }
 // le chauffeur, en cache-poussière, assis
 const driver = puppet({ body: '#c8b48a', body2: '#b9a47a', legs: '#4a4038', hat: 'cap', hatColor: '#5a4e40', hair: '#3a2a20', mustache: '#3a2a20' });
-driver.g.position.set(-.005, .075, .024); CAR.add(driver.g); driver.g.scale.setScalar(.85);
+driver.g.position.set(-.002, .0945, .024); CAR.add(driver.g); driver.g.scale.setScalar(.85);
 onUpdate(t => posePuppet(driver, t, 'sit'));
 // trajet : la voiture avance au rythme du moteur (prise directe) ; garée devant le garage, elle finit devant la ferme
 const S0 = .06 * ROAD_LEN, S1 = .885 * ROAD_LEN;
@@ -894,13 +896,13 @@ const cartRoad = u => { const q = road.curve.getPointAt(u), d = road.curve.getTa
   for (const s of [-1, 1]) rod(cg, [-.09, .07, s * .03], [.02, .08, s * .03], .003, '#7a5a3a');
   uvScale(1);
   bake(cg); cart.add(horse.g); horse.g.position.x = .06;
-  const carter = puppet({ body: '#5c6a3a', legs: '#3a3228', hat: 'cap', hatColor: '#4a4030', hair: '#3a2a20' }); carter.g.position.set(-.13, .085, 0); carter.g.scale.setScalar(.85); cart.add(carter.g);
+  const carter = puppet({ body: '#5c6a3a', legs: '#3a3228', hat: 'cap', hatColor: '#4a4030', hair: '#3a2a20' }); carter.g.position.set(-.112, .112, 0); carter.g.scale.setScalar(.85); cart.add(carter.g);
   world.add(cart); cart.traverse(o => { o.userData.noZCheck = true; });
-  const U0 = .86, U1 = .52, TA = 17.0, TB = 26.4;
+  const U0 = .86, U1 = .52, TA = 17.0, TB = 26.4, trot = distance(t => { const c = cartRoad(lerp(U0, U1, prog(t, TA, TB))); return [c.x, c.z]; });
   onUpdate(t => {
     const p = life(t, 13.2, 13.8), u = lerp(U0, U1, prog(t, TA, TB)), c = cartRoad(u), moving = t > TA && t < TB;
     cart.visible = p > 0; cart.position.set(c.x, groundAt(c.x, c.z) + .4 * (1 - easeOut(p)), c.z); cart.rotation.y = c.h + Math.PI;
-    posePuppet(horse, t, moving ? 'walk' : 'idle'); posePuppet(carter, t, 'sit');
+    horse.parcours = trot(t); posePuppet(horse, t, moving ? 'walk' : 'idle'); posePuppet(carter, t, 'sit');
   });
 }
 // les poules, sur la route : elles s'écartent en battant des ailes quand la voiture approche
@@ -949,6 +951,7 @@ const cf = (...a) => [W(...a.slice(0, 3)), W(...a.slice(3))];
 const crankCam = k => { const d = [Math.cos(CAR0.h), -Math.sin(CAR0.h)], n = [-d[1], d[0]].map(v => v * (d[0] > 0 ? 1 : -1)), nz = n[1] > 0 ? n : n.map(v => -v);
   const f = [CAR0.x + d[0] * .2, CAR0.z + d[1] * .2];
   return [[f[0] + nz[0] * (.85 - .08 * k) + d[0] * .25, .26 - .02 * k, f[1] + nz[1] * (.85 - .08 * k) + d[1] * .25], [f[0], .09, f[1]]]; };
+// (x, z, dx, dz), sans toucher au tirage. Vérifié par ./diorama contacts <nom> --ancrages
 run({
   title: meta.titre, subtitle: meta.sousTitre,
   shots: [
@@ -972,7 +975,7 @@ run({
     // coupe : contrechamp arrière gauche, le moteur à plein régime, le volant-magnéto et les bobines
     { t: [23.4, 25.0], from: [[-2.1, 2.5, -4.15], [-.45, .95, -2.75]], to: [[-1.85, 2.42, -4.15], [-.45, .95, -2.75]] },
     // coupe : la voiture arrive à la ferme, le moteur ralentit et s'arrête
-    { t: [25.0, 27.4], from: [[2.5, .75, 3.95], [3.95, .15, 1.6]], to: [[2.6, .7, 3.8], [3.95, .15, 1.6]] },
+    { t: [25.0, 27.4], from: [[5.15, .85, 4.0], [3.7, .22, 1.3]], to: [[5.0, .8, 3.85], [3.7, .22, 1.3]] },
     // coupe : de profil, la page se relève et presse le décor
     { t: [27.4, TL.read[0]], from: [[10.2, 3.4, .6], [-.4, 1.5, -2.6]], to: [[10.6, 3.6, .1], [-.4, 1.7, -2.8]] },
     ...livre.ending,

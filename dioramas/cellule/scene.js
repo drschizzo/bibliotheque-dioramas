@@ -319,7 +319,7 @@ for (let i = 0; i < NNS; i++) {
     for (const y of [.02, h - .02]) { const ring = new THREE.Mesh(new THREE.TorusGeometry(.05, .007, 6, 20), paperMat('#c9b45a')); ring.rotation.y = 0; ring.position.set(0, y + .02, 0); seg.add(ring); }
     // baguettes et panier à partir de 6 cm : l'ARN (qui descend du plancher du noyau, juste au bord du pore) et la sous-unité passent dessous
     for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2; rod(seg, [Math.cos(a) * .05, .06, Math.sin(a) * .012], [Math.cos(a) * .05, h, Math.sin(a) * .012], .0035, '#b39f4a'); }
-    for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2; rod(seg, [Math.cos(a) * .05, .07, -.025], [Math.cos(a) * .02, .08, -.09], .0025, '#b39f4a'); }
+    for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2; rod(seg, [Math.cos(a) * .05, .07, Math.sin(a) * .012], [Math.cos(a) * .02, .08, -.09], .0025, '#b39f4a'); }
     poreOf[i] = { th: am, x: (x0 + x1) / 2, z: (z0 + z1) / 2 };
   } else slab(-L / 2, L / 2);
   bake(seg);
@@ -343,7 +343,7 @@ const NUC_OBST = [];   // chromatine et nucléole : ce sur quoi la sous-unité d
     const tube = new THREE.Mesh(new THREE.TubeGeometry(curve, 80, .0055, 6), paperMat(f % 2 ? C.chrom : shade(C.chrom, 1.2))); chrom.add(tube);
     for (let k = 0; k < 30; k++) { const p = curve.getPointAt(k / 30); bead(chrom, p.x, p.y, p.z, .011, f % 3 ? '#5a3f82' : '#7656a3', 0); }
   }
-  bake(chrom); dropIn(chrom, 8.7, .6, .5, .04); NUC_OBST.push(chrom);
+  bake(chrom); chrom.userData.encastre = true; dropIn(chrom, 8.7, .6, .5, .04); NUC_OBST.push(chrom);
   // le nucléole : boulette sombre froissée, sur son coussin
   const nl = group(); nl.position.set(NU.cx - .3, NUC_TOP, NU.cz + .12);
   const cush = floorPiece(blob(0, 0, .3, .24, 50, 1.2), '#8a72ae', .01); nl.add(cush);
@@ -356,9 +356,11 @@ const NUC_OBST = [];   // chromatine et nucléole : ce sur quoi la sous-unité d
 // quatre sacs concentriques autour de l'enveloppe ; un passage est laissé libre en θ ∈ [0 ; 0,35] pour l'ARN messager.
 const ER_D = [.24, .40, .56, .72], ER_HW = .056, ER_WALL = .013, ER_H = .085;
 const sacMid = (d, th0, th1, ph) => { const pts = []; const n = Math.ceil((th1 - th0) / .02); for (let k = 0; k <= n; k++) { const th = lerp(th0, th1, k / n); pts.push(onE(NU, th, d + .022 * Math.sin(th * 11 + ph))); } return pts; };
-const SACS = [];
+const SACS = [], ER_BORNES = k => [[-.78 + k * .04, -.03 - k * .01], [.36 + k * .01, 1.95 - k * .1]];
+const ER_MIDS = ER_D.flatMap((d, k) => ER_BORNES(k).map(([a, b]) => ({ k, a, pts: sacMid(d, a, b, k * 1.7) }))), RIBO = [];
+const riboLibre = (x, z, r, k, a) => !ER_MIDS.some(q => (q.k !== k || q.a !== a) && q.pts.some(([u, v]) => Math.hypot(x - u, z - v) < ER_HW + r - .004)) && !RIBO.some(q => Math.hypot(x - q[0], z - q[1]) < r + q[2] - .004);
 ER_D.forEach((d, k) => {
-  for (const [a, b] of [[-.78 + k * .04, -.03 - k * .01], [.36 + k * .01, 1.95 - k * .1]]) {
+  for (const [a, b] of ER_BORNES(k)) {
     const ph = k * 1.7, mid = sacMid(d, a, b, ph);
     const g = group(); g.position.y = G;
     const outer = tubeOutline(mid, ER_HW, 10), inner = tubeOutline(mid, ER_HW - ER_WALL, 10);
@@ -372,7 +374,9 @@ ER_D.forEach((d, k) => {
       const u = j / n, p = curve.getPointAt(u), tg = curve.getTangentAt(u);
       for (const sd of [1, -1]) {
         if (R() < .25) continue;
-        const off = ER_HW + .014, x = p.x - tg.z * sd * off, z = p.z + tg.x * sd * off, y = R(.022, .068);
+        const off = ER_HW + .014, x = p.x - tg.z * sd * off, z = p.z + tg.x * sd * off, y = R(.022, .068), x2 = x - tg.z * sd * .012, z2 = z + tg.x * sd * .012;
+        if (!riboLibre(x, z, .0145, k, a) || !riboLibre(x2, z2, .0105, k, a)) continue;     // pas de ribosome dans le sac voisin ni dans un autre ribosome
+        RIBO.push([x, z, .0145], [x2, z2, .0105]);
         bead(g, x, y, z, .0145, C.ribo, 1); bead(g, x - tg.z * sd * .012, y + .012, z + tg.x * sd * .012, .0105, C.riboL, 1);
       }
     }
@@ -415,7 +419,10 @@ const vesRim = r => { const m = new THREE.Mesh(new THREE.TorusGeometry(r, .0035,
   const g = group();
   for (let k = 0; k < 12; k++) {
     const c = GOLGI[k % 5], end = k % 2 ? c.mid[0] : c.mid[24], dir = k % 2 ? -1 : 1;
-    const m = new THREE.Mesh(beadGeo(R(.025, .036), 2), paperMat('#9fcfae')); m.position.set(end[0] + GP[0] * dir * R(.06, .14) + R(-.03, .03), G + .05 + R(0, .04), end[1] + GP[1] * dir * R(.06, .14) + R(-.03, .03)); g.add(m);
+    const r = R(.025, .036), m = new THREE.Mesh(beadGeo(r, 2), paperMat('#9fcfae')); let vx = end[0] + GP[0] * dir * R(.06, .14) + R(-.03, .03); R(0, .04); let vz = end[1] + GP[1] * dir * R(.06, .14) + R(-.03, .03);
+    // posées au sol du cytoplasme, à l'écart des citernes et les unes des autres (elles flottaient 2 cm au-dessus)
+    for (let n = 0; n < 60 && (GOLGI.some(q => q.mid.some(([a, b]) => Math.hypot(vx - a, vz - b) < .05 + r)) || g.children.some(q => Math.hypot(vx - q.position.x, vz - q.position.z) < r + .037)); n++) { vx += GP[0] * dir * .008; vz += GP[1] * dir * .008; }
+    m.position.set(vx, G + r * .97, vz); g.add(m);
   }
   bake(g); dropIn(g, 11.0, .45, .5, .03);
 }
@@ -573,7 +580,7 @@ const ACTIN = [];   // leurs segments posés (les rosettes de polysomes, tirées
     const y0 = .006 + R(0, .006), y1 = .006 + R(0, .006), e0 = [x - Math.cos(tg) * l / 2, z - Math.sin(tg) * l / 2], e1 = [x + Math.cos(tg) * l / 2, z + Math.sin(tg) * l / 2];
     // tirage fait : on ne pose pas le filament s'il passe sous un microtubule ou si un bout entre dans un organite
     if ([0, .25, .5, .75, 1].some(u => nearMT(lerp(e0[0], e1[0], u), lerp(e0[1], e1[1], u), .0032)) || [e0, e1].some(([ex, ez]) => ORG.some(o => Math.hypot(ex - o.x, ez - o.z) < o.r + .004) || inMito(ex, ez, .0032))) continue;
-    rod(g, [e0[0], y0, e0[1]], [e1[0], y1, e1[1]], .0032, k % 3 ? C.actin : '#c06050', { segs: 5 }); ACTIN.push([e0, e1]);
+    rod(g, [e0[0], .0042 + (y0 - .006) * .4 + groundAt(...e0) - G, e0[1]], [e1[0], .0042 + (y1 - .006) * .4 + groundAt(...e1) - G, e1[1]], .0032, k % 3 ? C.actin : '#c06050', { segs: 5 }); ACTIN.push([e0, e1]);
   }
   bake(g); dropIn(g, 12.1, .5, .4, .02);
 }

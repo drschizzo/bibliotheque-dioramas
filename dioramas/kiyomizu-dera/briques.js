@@ -2,6 +2,7 @@
 // toits en croupe et à pignon qui se replient sur leurs égouts, treillis de piliers et de traverses enfilées),
 // pantins en kimono, cerisiers en nuages de papier, pluie de pétales, lanternes de papier et de pierre.
 import {
+  plante,
   THREE, TL, R, pick, lerp, clamp, prog, life, spring, easeInOut, easeOut, osc, cyc, step12, mod,
   onUpdate, cardPiece, flatPiece, rect, circle, shapeOf, paperMat, shade, jitter, bake, glowMats, uvScale, rod,
   makeHinge, puppet, group, groundAt, foilMat,
@@ -22,7 +23,7 @@ export function hingeUp(parent, x, y, z, rotY, t0, build, { dur = .75, dir = 1 }
   return { outer, holder, c };
 }
 // couches de décor sur une face : chaque pièce a sa propre hauteur au-dessus de la carte (jamais deux dans le même plan)
-export const layer = th => k => th / 2 + .0006 + k * .0026;
+export const layer = th => k => th / 2 + .0006 + k * .0013;
 
 // bloc de carton aligné sur les axes (poutre, pilier, marche) : boîte découpée nette, tranche plus claire
 export function block(parent, x0, y0, z0, x1, y1, z1, col) {
@@ -147,14 +148,14 @@ export function lampMat(col, glow = '#ffb060') {
   glowMats.push(m); return m;
 }
 // chōchin : lanterne de papier rouge sur armature de bambou, pendue à un cordon
-export function chochin(parent, x, y, z, { col = '#c8382b', r = .022, h = .05, glow = '#ff9a50' } = {}) {
+export function chochin(parent, x, y, z, { col = '#c8382b', r = .022, h = .05, glow = '#ff9a50', corde = .02 } = {}) {
   const g = new THREE.Group(); g.position.set(x, y, z); parent.add(g);
   const prof = []; for (let k = 0; k <= 8; k++) { const u = k / 8; prof.push(new THREE.Vector2(r * (.55 + .45 * Math.sin(Math.PI * u)), -h + u * h)); }
   const body = new THREE.Mesh(new THREE.LatheGeometry(prof, 14), lampMat(col, glow)); g.add(body);
   const capM = paperMat('#1e1a18');
   for (const yy of [-h, 0]) { const cap = new THREE.Mesh(new THREE.CylinderGeometry(r * .58, r * .58, .006, 14), capM); cap.position.y = yy + (yy ? -.002 : .002); g.add(cap); }
   for (let k = 1; k < 5; k++) { const ring = new THREE.Mesh(new THREE.TorusGeometry(r * (.55 + .45 * Math.sin(Math.PI * k / 5)) + .0006, .0006, 4, 18), capM); ring.rotation.x = HALF; ring.position.y = -h + k * h / 5; g.add(ring); }
-  rod(g, [0, 0, 0], [0, .02, 0], .0008, '#2a2420');
+  rod(g, [0, 0, 0], [0, corde, 0], corde > .05 ? .0016 : .0008, '#2a2420');
   return g;
 }
 // ishidōrō : lanterne de pierre (socle, fût, foyer ajouré, toit, bouton)
@@ -184,7 +185,7 @@ export function kimonoPerson(o = {}) {
   const p = puppet({
     body: o.haori || K, body2: o.haori || o.kimono2 || K, legs: kind === 'samurai' ? (o.hakama || '#4a4a56') : K, skin, hair: kind === 'monk' ? shade(skin, .86) : hair,
     shirt: o.collar || '#f3efe6', shoes: o.geta || '#5a3e2c', dress: kind !== 'samurai', belt: kind === 'monk' ? null : (o.obi || '#c9a24a'),
-    sash: kind === 'monk' ? (o.kesa || '#b8862e') : null, scale: o.scale || (kind === 'child' ? .72 : 1),
+    sash: kind === 'monk' ? (o.kesa || '#b8862e') : null, scale: o.scale || (kind === 'child' ? .72 : 1), age: kind === 'child' ? 'enfant' : undefined,
   });
   uvScale(6);
   const T = .0045, both = (parent, shp, col, z0, th = .0012) => { for (const sg of [1, -1]) { const m = cardPiece(shp, col, th, null, { cut: false }); m.position.z = sg * (z0 + th / 2); parent.add(m); } };
@@ -245,7 +246,7 @@ export function wagasa(col = '#c4372d', r = .06, { inner = '#efe2c4', pole = .1 
 // nuage fendues et encastrées qui s'ouvrent en étoile (0°, 60°, 120°), plus deux petites grappes latérales.
 // Chaque face est constellée de corolles plus foncées et de boutons blancs collés.
 export function sakura(world, x, z, t0, { h = R(.3, .5), cols = null, dark = null, trunk = '#4a3730', y = null } = {}) {
-  const g = new THREE.Group(); g.position.set(x, y ?? groundAt(x, z), z); g.rotation.y = R(0, Math.PI); world.add(g);
+  const g = new THREE.Group(); g.position.set(x, y ?? groundAt(x, z), z); g.rotation.y = R(0, Math.PI); world.add(g); plante(g);
   const stand = new THREE.Group(); g.add(stand);
   const pal = cols || pick([['#f7b9cc', '#fbd3df', '#f3a3bb'], ['#f9cad7', '#fde2ea', '#f5b4c7'], ['#fbeef0', '#fff7f8', '#f6d9df'], ['#f39ab5', '#f8bccd', '#ee86a6']]);
   const dk = dark || shade(pal[2], .86);
@@ -259,7 +260,7 @@ export function sakura(world, x, z, t0, { h = R(.3, .5), cols = null, dark = nul
   const dots = (card, ww, hh, yc = cy, xc = 0, n = 8) => {
     for (let k = 0; k < n; k++) {
       const a = R(0, Math.PI * 2), rr = Math.sqrt(R(0, 1)) * .8, dx = xc + Math.cos(a) * ww / 2 * rr, dy = yc + Math.sin(a) * hh / 2 * rr;
-      for (const s of [1, -1]) { const m = cardPiece(circle(R(.007, .012), dx, dy), k % 3 ? dk : '#fdf6f6', .0012, null, { cut: false }); m.position.z = s * (.0039 + k * .0016); card.add(m); }
+      for (const s of [1, -1]) { const m = cardPiece(circle(R(.007, .012), dx, dy), k % 3 ? dk : '#fdf6f6', .0012, null, { cut: false }); m.position.z = s * (.0039 + k * .0006); card.add(m); }
     }
   };
   const fans = [];
@@ -278,6 +279,7 @@ export function sakura(world, x, z, t0, { h = R(.3, .5), cols = null, dark = nul
     const xc = s * w * .3, yc = h * .52, ww = w * .32, hh = h * .22;
     c.add(cardPiece(shapeOf(cloud(ww, hh, 5, R(0, 6), yc, xc)), pal[(s + 3) % 3], .006)); dots(c, ww, hh, yc, xc, 3);
     c.rotation.y = s * .5; c.position.z = s * .01; bake(c);
+    rod(stand, [0, h * .33, 0], [xc * Math.cos(.5), yc, -s * xc * Math.sin(.5) + s * .01], .0045, trunk, { segs: 6 });   // le rameau qui porte la grappe
   }
   uvScale(1);
   bake(stand, { skip: fans.slice(1).map(f => f.fg) });   // la première carte ne tourne pas : cuite avec le tronc

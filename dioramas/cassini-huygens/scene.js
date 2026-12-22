@@ -411,7 +411,7 @@ dropIn(satBase, 8.9, .45, .5, .03);
 const ELBOW = SAT.clone().addScaledVector(PLUME, RS + .25);   // coude de la tige : sur l'axe, sous le pôle sud
 const satRod = group();
 rod(satRod, [ELBOW.x, G + .02, ELBOW.z], [ELBOW.x, ELBOW.y, ELBOW.z], .011, BRASS, { metal: true });
-{ const sp = SAT.clone().addScaledVector(PLUME, RS - .02); rod(satRod, [ELBOW.x, ELBOW.y, ELBOW.z], [sp.x, sp.y, sp.z], .009, BRASS, { metal: true });
+{ const sp = SAT.clone().addScaledVector(PLUME, RS - .004); rod(satRod, [ELBOW.x, ELBOW.y, ELBOW.z], [sp.x, sp.y, sp.z], .009, BRASS, { metal: true });
   const knob = new THREE.Mesh(new THREE.SphereGeometry(.018, 16, 10), foilMat(BRASS, { metal: .85, rough: .3 })); knob.position.copy(ELBOW); satRod.add(knob); }
 bake(satRod, { skip: [] });
 onUpdate(t => { const p = life(t, 9.15, 9.6); satRod.visible = p > 0; satRod.scale.y = Math.max(.01, spring(p)); });
@@ -439,6 +439,8 @@ const ringCv = document.createElement('canvas'); ringCv.width = ringCv.height = 
 const ringTex = new THREE.CanvasTexture(ringCv); ringTex.colorSpace = THREE.SRGBColorSpace; ringTex.anisotropy = 8;
 const ringDecalMat = new THREE.MeshPhysicalMaterial({ map: ringTex, normalMap: TEX.normal, normalScale: new THREE.Vector2(.4, .4), roughness: .82, sheen: .3 });
 const ringGroups = [];
+// quatre rayons de laiton sous les anneaux : comme dans un vrai planétaire, ils tiennent les anneaux à la boule
+{ const ray = group(satFrame), r1 = Math.max(...Object.values(RINGS).map(q => q[1])) - .003; for (let k = 0; k < 4; k++) { const a = .4 + k * HP, c = Math.cos(a), s = Math.sin(a); rod(ray, [c * (RS - .004), -.0042, s * (RS - .004)], [c * r1, -.0042, s * r1], .002, BRASS, { metal: true }); } bake(ray); dropIn(ray, 9.95, .6, .5, .02); }
 Object.entries(RINGS).forEach(([name, [r0, r1, col, op]], i) => {
   const rg = group(satFrame);
   const sh = circle(r1); sh.holes.push(new THREE.Path().absarc(0, 0, r0, 0, TAU, true));
@@ -491,7 +493,7 @@ const haze = group(titanG);
 {
   const shell = new THREE.Mesh(new THREE.SphereGeometry(R_TI + .028, 40, 20, 0, TAU, .6, Math.PI - .6), paperMat('#e19a42', { transparent: true, opacity: .42, side: THREE.DoubleSide, depthWrite: false }));
   shell.castShadow = false; haze.add(shell);
-  const lip = new THREE.Mesh(new THREE.TorusGeometry((R_TI + .028) * Math.sin(.6), .0022, 6, 60), paperMat('#f2d3a0')); lip.rotation.x = HP; lip.position.y = (R_TI + .028) * Math.cos(.6); haze.add(lip);
+  const lip = new THREE.Mesh(new THREE.TorusGeometry((R_TI + .028) * Math.sin(.6), .0022, 6, 60), paperMat('#f2d3a0')); lip.rotation.x = HP; lip.position.y = (R_TI + .028) * Math.cos(.6); lip.userData.fil = true; haze.add(lip);   // liseré du voile de brume
 }
 onUpdate(t => { const p = life(t, 11.35, 11.8); haze.visible = p > 0; haze.scale.setScalar(Math.max(.01, spring(p, 4, 9))); });
 const onTitan = (polarDeg, az) => { const a = polarDeg * DEG; return [V3(Math.sin(a) * Math.cos(az), Math.cos(a), Math.sin(a) * Math.sin(az)).multiplyScalar(R_TI).add(TITAN), V3(Math.sin(a) * Math.cos(az), Math.cos(a), Math.sin(a) * Math.sin(az))]; };
@@ -519,9 +521,10 @@ function drawIapetus(c, w, h) { c.fillStyle = '#e8e3d8'; c.fillRect(0, 0, w, h);
 function moonOnRod(pos, rad, draw, t0, { bend = null, rot = 0 } = {}) {
   const st = group();
   const top = bend ? V3(...bend) : V3(pos.x, pos.y - rad + .004, pos.z);
-  rod(st, [top.x, G + .01, top.z], [top.x, top.y, top.z], .0045, BRASS, { metal: true });
+  const y0 = groundAt(top.x, top.z) - G;
+  rod(st, [top.x, G + .01 + y0, top.z], [top.x, top.y, top.z], .0045, BRASS, { metal: true });
   if (bend) rod(st, [top.x, top.y, top.z], [pos.x - rad * .95, pos.y, pos.z], .0035, BRASS, { metal: true });
-  const f = new THREE.Mesh(new THREE.CylinderGeometry(.04, .05, .012, 20), paperMat('#9b7533')); f.position.set(top.x, G + .006, top.z); st.add(f);
+  const f = new THREE.Mesh(new THREE.CylinderGeometry(.04, .05, .012, 20), paperMat('#9b7533')); f.position.set(top.x, G + .006 + y0, top.z); st.add(f);
   bake(st, { skip: [] });
   onUpdate(t => { const p = life(t, t0, t0 + .4); st.visible = p > 0; st.scale.y = Math.max(.01, spring(p)); });
   const g = group(); g.position.copy(pos); const b = globe(rad, draw); b.rotation.y = rot; g.add(b);

@@ -65,7 +65,7 @@
 import {
   THREE, V3, TL, timeline, LOOK, seed, R, pick, clamp, lerp, prog, smooth, easeInOut, easeOut, spring, step12, cyc, osc, life, track,
   world, G, paperMat, foilMat, shade, jitter, flatPiece, cardPiece, shapeOf, shapeXZ, rect, circle, blob, symBlob, zigzag, uvScale,
-  group, onUpdate, dropIn, blockers, popupBook, groundPiece, contourHill, groundAt, hillLayers, foldHouse, popTree, grassTuft, scatter,
+  group, onUpdate, teteDeCarte, dropIn, blockers, popupBook, groundPiece, contourHill, piedsPoses, solSous, groundAt, hillLayers, foldHouse, popTree, grassTuft, scatter,
   ribbon, skyTheatre, paperSmoke, bake, rod, tornPiece, litter, makeHinge, origamiBird, puppet, actor, posePuppet, run, TEX,
   rule, crumpleGeo, liveRope, barnAnimal, bookShots,
 } from 'diorama';   // le moteur, dans la version fixée par la fiche (champ « moteur »)
@@ -181,7 +181,8 @@ const inCourt = (x, z) => ((x + .35) / 3.0) ** 2 + ((z + .55) / 2.85) ** 2 < 1;
 // pelouse déchirée enregistrée comme couche du sol (ce qui vient ensuite se pose dessus)
 function lawn(pts, color, t0) {
   let y = G; for (const [x, z] of pts) y = Math.max(y, groundAt(x, z));
-  const m = tornPiece(pts, color, .004); m.position.y = y + .0004; world.add(m);
+  const bas = y - Math.min(...pts.map(([x, z]) => groundAt(x, z)));      // au bord de la page, la pelouse descend jusqu'en bas
+  const m = tornPiece(pts, color, .004 + bas); m.position.y = y + .0004 - bas; world.add(m);
   m.updateMatrixWorld(true); hillLayers.push({ pts, top: new THREE.Box3().setFromObject(m).max.y });
   dropIn(m, t0, .55, .5, .06); return m;
 }
@@ -295,7 +296,7 @@ function facade(fold, W, H, bays, style = 'palace') {
   }
 }
 function palaceBlock({ x, z, w, d, h, rot = 0, t0, bays, sideBays = 2, roofH = .25, balcony = false, clock = false, wall = BRICK, style = 'palace', gable = false }) {
-  const g = group(); g.position.set(x, G, z); g.rotation.y = rot;
+  const g = group(); g.position.set(x, Math.min(G, groundAt(x, z)), z); g.rotation.y = rot;     // dans la bande du bord, le sol est plus bas
   const c = Math.cos(rot), s = Math.sin(rot);
   for (let u = -w / 2; u <= w / 2 + 1e-6; u += d * .8) blockers.push({ x: x + u * c, z: z - u * s, r: d * .75 });
   g.add(flatPiece(rect(-w / 2, -d / 2, w / 2, d / 2), '#9c917e', .004));
@@ -799,12 +800,13 @@ const DRESS = ['#d9b8a0', '#b8c8d8', '#e2d2b0', '#c79a9a', '#a8bca0', '#efe6d6']
 function crowdSegment(x0, z0, x1, z1, n, t0, hgt = 1) {
   const hold = group(); hold.position.set((x0 + x1) / 2, G, (z0 + z1) / 2); hold.rotation.y = -Math.atan2(z1 - z0, x1 - x0);
   const L = Math.hypot(x1 - x0, z1 - z0), card = new THREE.Group(); hold.add(card);
+  const ry = hold.rotation.y, avant = (SX - hold.position.x) * Math.sin(ry) + (SZ - hold.position.z) * Math.cos(ry) >= 0 ? 1 : -1;      // tous regardent le ballon : on voit leur nuque de l'extérieur
   uvScale(5);
   for (let i = 0; i < n; i++) {
     const x = -L / 2 + (i + .5) * L / n + R(-.01, .01), s = R(.9, 1.08) * hgt, woman = R() < .4, col = woman ? pick(DRESS) : pick(COATS);
     const body = woman ? [[-.028, 0], [.028, 0], [.014, .07], [.012, .1], [-.012, .1], [-.014, .07]] : [[-.014, 0], [-.004, 0], [-.002, .045], [.002, .045], [.004, 0], [.014, 0], [.017, .1], [-.017, .1]];
     const m = cardPiece(shapeOf(body.map(([a, b]) => [x + a * s, b * s])), col, .004); m.position.z = (i % 3) * .0055; card.add(m);
-    const hd = cardPiece(circle(.016 * s, x, .118 * s), pick(SKIN), .004); hd.position.z = (i % 3) * .0055; card.add(hd);
+    const hd = cardPiece(circle(.016 * s, x, .118 * s), pick(SKIN), .004); hd.position.z = (i % 3) * .0055; card.add(hd); teteDeCarte(card, x, .118 * s, .016 * s, { z: (i % 3) * .0055, avant, haut: (woman ? .136 : .1305) * s, cheveux: woman ? ['#e9e3d6', '#d8cdb8', '#7a5636'][i * 7 % 3] : ['#d9d3c6', '#4a3022', '#2f2118', '#8a6844'][i * 5 % 4] });
     const hat = woman ? (R() < .5 ? [[-.02, .124], [.02, .124], [.014, .152], [0, .16], [-.014, .152]] : [[-.022, .126], [.022, .126], [.018, .136], [-.018, .136]])
       : [[-.026, .128], [.026, .128], [.016, .144], [0, .138], [-.016, .144]];
     const hm = cardPiece(shapeOf(hat.map(([a, b]) => [x + a * s, b * s])), woman ? pick(['#f2ede2', '#e6d6c0', '#e9e3d6']) : '#1f1c1d', .0042); hm.position.z = (i % 3) * .0055 + .0008; card.add(hm);
@@ -844,15 +846,15 @@ balustrade(-1.92, -.95, .35, 11.9);
 balustrade(1.92, -.95, .35, 12.0);
 // pantins du premier rang : un père et son enfant sur les épaules, un abbé, une marchande, un garçon
 const looker = t => looking(t);
-const father = puppet({ body: '#5b6b3a', legs: '#4a3a2c', hat: 'tricorne', hatColor: '#2a2422', hair: '#4a3022', skin: '#e3b994' });
+const father = puppet({ body: '#5b6b3a', legs: '#4a3a2c', hair: '#4a3022', skin: '#e3b994' });      // tête nue : l'enfant est à califourchon sur ses épaules
 actor(father, [[0, [-.55, 1.36]]], 12.9, { face: looker, pose: cheer(T.lift + .2, T.lift + 2.6) });
-const child = puppet({ body: '#b8443a', legs: '#ece6d8', hat: 'bonnet', hatColor: '#f2ede2', hair: '#c9a26a', scale: .62 });
-child.g.position.set(-.004, .138, 0); father.g.add(child.g);
-onUpdate(t => { posePuppet(child, t, t > T.shot1 && t < T.shot1 + .6 ? 'cheer' : t > T.lift && t < T.lift + 3 ? 'cheer' : 'sit', 1); child.legs.forEach(l => l.rotation.z = 1.3); child.g.position.y = .118 + father.body.position.y; });
+const child = puppet({ body: '#b8443a', legs: '#ece6d8', hat: 'bonnet', hatColor: '#f2ede2', hair: '#c9a26a', age: 'enfant', scale: .62 });
+child.g.position.set(-.021, .078, 0); father.g.add(child.g);
+onUpdate(t => { posePuppet(child, t, t > T.shot1 && t < T.shot1 + .6 ? 'cheer' : t > T.lift && t < T.lift + 3 ? 'cheer' : 'sit', 1); child.body.position.y = 0; child.legs.forEach((l, i) => l.rotation.set(0, i ? -.8 : .8, 1.3)); child.g.position.y = .078 + father.body.position.y; });
 actor(puppet({ body: '#1e1c1e', legs: '#1e1c1e', hat: 'tricorne', hatColor: '#141214', hair: HAIRP, shirt: '#f4efe4', skin: '#f0d2b4' }), [[0, [-.2, 1.42]]], 12.95, { face: looker, pose: cheer(T.lift + .5, T.lift + 2.2) });
 actor(puppet({ body: '#c7a46a', body2: '#c7a46a', dress: true, hat: 'bonnet', hatColor: '#f4efe6', hair: '#6b4a32', skin: '#e3b994' }), [[0, [.18, 1.43]]], 13.0, { face: looker, pose: cheer(T.lift + .3, T.lift + 2.8) });
-const boy = puppet({ body: '#2f4a6b', legs: '#8a6a48', hat: 'cap', hatColor: '#4a4040', hair: '#6b4a32', scale: .75 });
-actor(boy, [[0, [.95, 1.25]], [T.lift + .3, [.95, 1.25]], [T.lift + 1.6, [1.3, 1.1]]], 13.05, { face: looker, pose: cheer(T.lift + 1.7, T.land) });
+const boy = puppet({ body: '#2f4a6b', legs: '#8a6a48', hat: 'cap', hatColor: '#4a4040', hair: '#6b4a32', age: 'enfant', scale: .75 });
+actor(boy, [[0, [.95, 1.25]], [T.lift + .3, [.95, 1.25]], [T.lift + 1.3, [.98, 1.0]]], 13.05, { face: looker, pose: cheer(T.lift + 1.7, T.land) });
 // le tricorne lancé en l'air
 {
   uvScale(6);
@@ -871,20 +873,10 @@ actor(puppet({ body: '#6b3b2e', legs: '#ece6d8', hat: 'tricorne', hatColor: '#2a
 // Pilâtre de Rozier, jeune physicien, dans la foule de droite ; il court vers le bois
 const PIL_END = [CAGE_END[0] - .1, CAGE_END[1] + .12];
 // hauteur vraie sous un point : la page dans la bande du bord, le bois, les chemins du carrefour
-const yReal = (x, z) => Math.max(onBand(x, z) ? G - .008 : groundAt(x, z), roadA.dist(x, z) < .07 ? WOOD_TOP + .0064 : -1, roadB.dist(x, z) < .06 ? WOOD_TOP + .0076 : -1);
+const yReal = (x, z, sous = -1) => Math.max(G > sous && onBand(x, z) ? G - .008 : solSous(x, z, sous), WOOD_TOP + .0064 > sous && roadA.dist(x, z) < .07 ? WOOD_TOP + .0064 : -1, WOOD_TOP + .0076 > sous && roadB.dist(x, z) < .06 ? WOOD_TOP + .0076 : -1);
 // pieds sur leur appui : une fois le pantin posé (jambes, buste penché), on le relève si un point bas passe sous yReal
 const _v = V3(0, 0, 0);
-function grounded(p) {
-  p.g.updateMatrixWorld(true);
-  const low = []; p.g.traverse(o => { if (o.isMesh && new THREE.Box3().setFromObject(o).min.y < p.g.position.y + .03 * p.s) low.push(o); });
-  onUpdate(() => {
-    if (!p.g.visible) return;
-    p.g.updateMatrixWorld(true);
-    let lift = -1;
-    for (const o of low) { const a = o.geometry.attributes.position; for (let i = 0; i < a.count; i++) { _v.fromBufferAttribute(a, i).applyMatrix4(o.matrixWorld); lift = Math.max(lift, yReal(_v.x, _v.z) + .0008 - _v.y); } }
-    p.g.position.y += lift;                                   // relevé, ou redescendu jusqu'à toucher (bande du bord)
-  });
-}
+const grounded = p => piedsPoses(p, yReal, { descend: true, devant: .006 });   // redescendu jusqu'à toucher (bande du bord) ; 6 mm devant : le pied passe le bord du bois sans l'accrocher
 const pilatre = actor(puppet({ body: '#4a6a8a', legs: '#e6dfcf', hat: 'tricorne', hatColor: '#1d1b1e', hair: HAIRP, queue: '#2a2422', lace: '#fbf8f0', skin: '#ecc8a6' }),
   [[0, [1.7, 1.3]], [T.lift + 1.6, [1.7, 1.3]], [T.lift + 2.6, [2.55, 1.55]], [24.6, [3.4, 1.2]], [T.land + .4, [PIL_END[0], PIL_END[1]]]], 13.1,
   { face: t => (t < T.land ? looking(t) : CAGE_END), pose: (t, m) => (t > T.land + .5 ? 'reach' : t > T.lift + .2 && t < T.lift + 1.5 ? 'point' : m), yAt: yReal });

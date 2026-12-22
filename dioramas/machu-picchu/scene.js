@@ -73,9 +73,9 @@
 import {
   THREE, TL, timeline, LOOK, BOOK, seed, R, pick, clamp, lerp, prog, smooth, easeInOut, easeOut, spring, step12, cyc, osc, mod, life, track,
   world, G, paperMat, shade, jitter, flatPiece, cardPiece, shapeOf, shapeXZ, rect, circle, blob, uvScale,
-  group, onUpdate, dropIn, blockers, hillLayers, popupBook, groundPiece, groundAt, groundUnder, grassTuft, popTree, scatter,
-  ribbon, skyTheatre, paperSmoke, bake, patches, rod, tornPiece, litter, crumpleGeo, foilMat,
-  puppet, actor, posePuppet, rule, run, bookShots,
+  group, onUpdate, dropIn, blockers, hillLayers, popupBook, groundPiece, piedsPoses, groundAt, groundUnder, grassTuft, popTree, scatter,
+  ribbon, skyTheatre, paperSmoke, bake, patches, rod, tornPiece, litter, crumpleGeo, nuageGeo, foilMat,
+  puppet, outil, actor, posePuppet, rule, run, bookShots,
 } from 'diorama';
 import meta from './diorama.json' with { type: 'json' };
 import {
@@ -248,9 +248,9 @@ function stackedPeak(cx, cz, rx, rz, H, K, t0, { lean = [-.12, .06], rock = .7, 
     const pts = blob(cx + f * lean[0], cz + f * lean[1], rx * r + .05, rz * r + .045, 72, .55, sd + k * .23);
     const high = f > rock;
     const top = high ? pick(['#6b7456', '#5a6c47']) : pick(['#2c5a2c', '#356a33', '#2f6230', '#3d7238']);
-    const m = flatPiece(shapeXZ(pts), top, st - .001, null, { cut: false });
+    const pied = k ? 0 : G - .002, m = flatPiece(shapeXZ(pts), top, st - .001 + pied, null, { cut: false });   // la première couche descend jusqu'à la page
     m.material[1] = paperMat(jitter(high ? '#7d786c' : pick(['#2a4a29', '#31552f', '#3a5a34']), .04));
-    m.position.y = G + k * st; m.name = name + ' : couche ' + (k + 1); world.add(m);
+    m.position.y = G + k * st - pied; m.name = name + ' : couche ' + (k + 1); world.add(m);
     hillLayers.push({ pts, top: G + (k + 1) * st - .001 });
     dropIn(m, t0 + k * .05, .45, .6, .02);
   }
@@ -530,7 +530,7 @@ MIST.forEach(([x, y, z, w, d, rot, tOut], k) => {
     m.position.y = l * .014; m.castShadow = false; m.renderOrder = 2; inner.add(m);
   }
   for (let p = 0; p < Math.round(w * 6); p++) {
-    const m = new THREE.Mesh(crumpleGeo(p % 4), paperMat(pick(['#f4f2ee', '#e8ebf0', '#fbfaf7']), { flatShading: true, roughness: .95, emissive: new THREE.Color('#dde2ea'), emissiveIntensity: .45 }));
+    const m = new THREE.Mesh(nuageGeo(p % 4), paperMat(pick(['#f4f2ee', '#e8ebf0', '#fbfaf7']), { roughness: .95, emissive: new THREE.Color('#dde2ea'), emissiveIntensity: .45 }));
     const u = R(-.42, .42);
     m.scale.set(R(.05, .1) * (1 - Math.abs(u)), R(.03, .06) * (1 - Math.abs(u)), R(.05, .09)); m.position.set(u * w, .02, R(-d * .22, d * .22)); m.castShadow = false; inner.add(m);
   }
@@ -557,21 +557,7 @@ MIST.forEach(([x, y, z, w, d, rot, tOut], k) => {
 // les pieds sur ce qui les porte (comme au Mont-Saint-Michel) : une fois le pantin posé (jambes, roulis, révérence),
 // on le relève si un de ses points bas (pieds, jambes) passe sous le sol, la marche ou la terrasse qu'il survole
 const _v = new THREE.Vector3();
-function grounded(p, yAt = groundAt) {
-  p.g.updateMatrixWorld(true);
-  const low = [];
-  p.g.traverse(o => { if (o.isMesh && new THREE.Box3().setFromObject(o).min.y < p.g.position.y + .03 * (p.s || 1)) low.push(o); });
-  onUpdate(() => {
-    if (!p.g.visible) return;
-    p.g.updateMatrixWorld(true);
-    let lift = 0;
-    for (const o of low) {
-      const a = o.geometry.attributes.position;
-      for (let i = 0; i < a.count; i++) { _v.fromBufferAttribute(a, i).applyMatrix4(o.matrixWorld); lift = Math.max(lift, yAt(_v.x, _v.z) + .0008 - _v.y); }
-    }
-    if (lift > 0) p.g.position.y += lift;
-  });
-}
+const grounded = p => piedsPoses(p);
 const face = (x, z) => () => [x, z];
 // le cortège de l'Inca : deux dignitaires devant, la litière à quatre porteurs, l'ombrelle de plumes, un serviteur derrière
 // Tracé (abscisse curviligne s), vérifié au calcul (./diorama contacts) :
@@ -605,7 +591,7 @@ function follower(p, at, t0, { pose, faceT } = {}) {
     p.g.position.set(r.x, groundAt(r.x, r.z), r.z);
     p.g.rotation.y = -r.hd;
     if (!r.moving && faceT) { const [fx, fz] = faceT(t); p.g.rotation.y = -Math.atan2(fz - r.z, fx - r.x); }
-    posePuppet(p, t, pose ? pose(t, r.moving) : (r.moving ? 'walk' : 'idle'), ph);
+    p.parcours = sAt(t); posePuppet(p, t, pose ? pose(t, r.moving) : (r.moving ? 'walk' : 'idle'), ph);
   });
   grounded(p);
 }
@@ -618,7 +604,8 @@ const bow = t => t > 20.8 && t < 22.2;
 const LITTER = royalLitter(); world.add(LITTER);
 const inca = puppet(incaPuppet({ unku: '#c9a13a' }));
 dressInca(inca, { unku: '#c9a13a', trim: '#b2392e', inca: true, cape: '#8a2b3c' });
-inca.g.position.set(-.012, .057, 0); LITTER.add(inca.g);
+inca.g.position.set(-.012, .0285, 0);      // sur le coussin d'or
+  LITTER.add(inca.g);
 const LIFT = .0815;                       // les brancards sur l'épaule des porteurs (mesuré : ils passaient 2 cm au-dessus)
 onUpdate(t => {
   const a = life(t, 13.0, 13.6), s = sAt(t), [x, z] = cAt(s), hd = litterHd(t), mv = movingAt(t), ts = step12(t);
@@ -691,15 +678,7 @@ onUpdate(t => {
   rod(tool, [0, 0, .004], [.05, -.085, .004], .0022, '#8a6a42'); rod(tool, [.032, -.056, .004], [.044, -.05, .004], .0018, '#8a6a42');
   const blade = cardPiece(shapeOf([[.046, -.08], [.054, -.085], [.058, -.102], [.05, -.1]]), '#6b5a46', .002); tool.add(blade); p.arms[1].add(tool);
   actor(p, [[0, [px, pz]], [17 + k, [px, pz]], [23 + k, [px + .2, terrAt(i, px + .2)[1]]]], 13.2 + k * .1, { face: () => [px + 1, pz], pose: (t, m) => (t > 15 && t < 26.5 ? 'reach' : m), ph: k * 2 });
-  const tips = [V(.058, -.102, .004), V(.05, -.1, .004), V(.05, -.085, .004)], _t = new THREE.Vector3();
-  onUpdate(() => {
-    tool.rotation.z = 0;
-    for (let n = 0; n < 40; n++) {
-      p.g.updateMatrixWorld(true);
-      if (!tips.some(q => { _t.copy(q).applyMatrix4(tool.matrixWorld); return _t.y < groundAt(_t.x, _t.z) + .001; })) break;
-      tool.rotation.z += .04;
-    }
-  });
+  outil(p, tool);
 });
 {
   const [px, pz] = terrAt(5, -2.1);
@@ -709,7 +688,7 @@ onUpdate(t => {
 }
 // deux lamas broutent sur les terrasses ; l'un mange une fleur
 const FLOWER = (() => { const [x, z] = terrAt(8, -1.9, .02); return { x, z }; })();
-const flower = grassTuft(FLOWER.x, FLOWER.z, 12.6, { color: '#c8343a', h: .035, w: .03 });
+const flower = grassTuft(FLOWER.x, FLOWER.z, 12.6, { color: '#c8343a', h: .035, w: .03 }); flower.userData.noContact = true; flower.userData.plante = false;      // le lama la mange
 onUpdate(t => { const e = step12(t); const s = 1 - Math.floor(prog(e, 22.2, 24.0) * 4) / 4; flower.scale.set(1, Math.max(.01, s), 1); flower.visible = flower.visible && s > .01; });
 [[8, -2.02, '#efe4cf', 22.2], [10, -2.42, '#8a6a4a', null]].forEach(([i, x, col, eat], k) => {
   const [px, pz] = terrAt(i, x);
@@ -761,7 +740,7 @@ onUpdate(t => { const e = step12(t); const s = 1 - Math.floor(prog(e, 22.2, 24.0
     }
   });
   // l'enfant qui court à côté des lamas, puis saute de joie sur la place
-  const child = puppet({ ...incaPuppet({ unku: '#e1b33f' }), scale: .66 });
+  const child = puppet({ ...incaPuppet({ unku: '#e1b33f' }), age: 'enfant', scale: .66 });
   dressInca(child, { unku: '#e1b33f', trim: '#b2392e' });
   // il attend les lamas à l'écart du cortège arrêté, court à côté d'eux (13 cm de leur file) et saute de joie sur la place
   clearPath([[.3, -.55], [-.05, -.98], [.15, -.75]], .06);
@@ -773,9 +752,10 @@ onUpdate(t => { const e = step12(t); const s = 1 - Math.floor(prog(e, 22.2, 24.0
   const p = puppet(incaPuppet({ woman: true }));
   dressInca(p, { woman: true, lliclla: '#2f6f6a', anaku: '#4a2a2a', trim: '#e7b43a' });
   actor(p, [[0, [W.x - .07, W.z]]], 13.4, { face: () => [W.x + .2, W.z], pose: () => 'sit', ph: 5 });
+  onUpdate(t => { const ts = step12(t); p.arms.forEach((a, i) => { a.rotation.z = 1.15 + .14 * osc(ts, 5, i * Math.PI); }); });      // les deux mains au métier, la ceinture à la taille
   const loom = group(); loom.position.set(W.x, PLAT, W.z);
   rod(loom, [.13, 0, 0], [.13, .12, 0], .003, '#6b4a30');
-  const cloth = cardPiece(shapeOf([[0, 0], [.1, .0], [.1, .022], [0, .022]]), '#b2392e', .0015); cloth.position.set(-.025, .05, 0); cloth.rotation.z = .55; loom.add(cloth);
+  const cloth = cardPiece(shapeOf([[0, 0], [.1, .0], [.1, .022], [0, .022]]), '#b2392e', .0015); cloth.position.set(-.037, .028, 0); cloth.rotation.z = .8; loom.add(cloth); rod(loom, [.0245, .1065, 0], [.13, .114, 0], .0013, '#efe8d8');   // la corde tend l'étoffe au piquet
   for (let k = 0; k < 5; k++) { const st = cardPiece(rect(.012 + k * .016, .003, .02 + k * .016, .019), ['#e7b43a', '#1d1a1a', '#efe8d8', '#2f6fb0', '#3d8a54'][k], .0008, null, { cut: false }); st.position.z = .0012; cloth.add(st); }
   bake(loom); onUpdate(t => { const a = life(t, 13.5, 14); loom.visible = a > 0; loom.scale.y = Math.max(.01, spring(a)); });
   blockers.push({ x: W.x, z: W.z, r: .12 });
@@ -834,7 +814,7 @@ onUpdate(t => { const e = step12(t); const s = 1 - Math.floor(prog(e, 22.2, 24.0
 {
   const b = spectacledBear({ scale: 1.1 });
   b.g.userData.coulisses = { nom: 'L’ours à lunettes', note: 'Carton noir aux pattes sur attaches parisiennes, les « lunettes » crème collées autour des yeux.' };
-  actor(b, [[0, [-3.55, 1.55]], [20.6, [-3.55, 1.55]], [23.2, [-3.86, 2.18]]], 13.0, { face: () => [-3.95, 2.6], pose: (t, m) => (m === 'run' ? 'walk' : m), ph: 2, yAt: yReal });   // la berge est dans la bande du bord (page à G − 0,008)
+  actor(b, [[0, [-3.55, 1.55]], [20.6, [-3.55, 1.55]], [23.2, [-3.79, 2.03]]], 13.0, { face: () => [-3.95, 2.6], pose: (t, m) => (m === 'run' ? 'walk' : m), ph: 2, yAt: yReal });   // la berge est dans la bande du bord (page à G − 0,008)
 }
 // le condor tourne au-dessus de la vallée puis se pose sur le Rocher sacré
 {
@@ -890,6 +870,7 @@ LITTER.userData.coulisses = { nom: 'L’Inca sur sa litière', note: 'Brancards 
 // le livre (fermé, ouverture, introduction, double page qui se dresse ; page de fin, gravure, fermeture) est cadré
 // par bookShots() ; les plans de la scène vont de livre.opening.at(-1).t[1] (6,4) à TL.read[0] (29,6)
 const livre = bookShots();
+// (x, z, dx, dz), sans toucher au tirage. Vérifié par ./diorama contacts <nom> --ancrages
 run({
   title: meta.titre, subtitle: meta.sousTitre,
   look: lookAt,

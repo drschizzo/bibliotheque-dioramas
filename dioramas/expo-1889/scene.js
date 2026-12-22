@@ -51,7 +51,7 @@ import {
   shapeXZ,
   THREE, V3, TL, timeline, LOOK, seed, R, pick, clamp, lerp, prog, smooth, easeInOut, easeOut, spring, step12, cyc, osc, life, track,
   world, G, BOOK, paperMat, shade, jitter, flatPiece, cardPiece, shapeOf, rect, circle, blob, uvScale, glowMat,
-  group, onUpdate, dropIn, blockers, popupBook, groundPiece, groundAt, foldHouse, grassTuft, scatter, makeHinge, hillLayers,
+  group, onUpdate, distance, dropIn, blockers, popupBook, groundPiece, groundAt, foldHouse, grassTuft, scatter, makeHinge, hillLayers,
   ribbon, skyTheatre, paperSmoke, bake, patches, footprints, rod, curvedCard, tornPiece, litter, ripples, paperFlag, origamiBird,
   puppet, actor, posePuppet, popTree, crumpleGeo, rule, run, bookShots,
 } from 'diorama';   // le moteur, dans la version fixée par la fiche (champ « moteur »)
@@ -131,9 +131,9 @@ function hall({ x, z, L, D, H, rise: vr = .12, rot = 0, wall = '#e6d7b8', trim =
   }
   for (const sgn of [1, -1]) {
     const f = makeHinge(g, sgn * L / 2, 0, 0, sgn, 0);
-    f.add(flatPiece(facade(D, H, Math.max(2, Math.round(D / .1)), true), wall, .01));
+    f.add(flatPiece(facade(D - .004, H - .0005, Math.max(2, Math.round(D / .1)), true), wall, .01));     // à fleur dans l'angle, sans se confondre avec la façade
     const fan = new THREE.Shape(); fan.absarc(0, H, vr * .75, 0, Math.PI, false); const gp = flatPiece(fan, '#000', .002, gm, { cut: false }); gp.position.y = .012; f.add(gp);
-    deco(f, rect(-D / 2, H * .94, D / 2, H), trim, 0);
+    deco(f, rect(-D / 2 + .003, H * .94, D / 2 - .003, H - .0009), trim, 0);
     walls.push(f);
   }
   walls.forEach(f => bake(f));
@@ -265,9 +265,9 @@ for (const m of world.children.slice(-2)) dropIn(m, 6.1 + R(0, .2), .6, .8, .15)
 // ---------------------------------------------------------------- la Seine, ses quais, le pont d'Iéna
 const SZ = 3.55;
 const nSeine = world.children.length;
-const seine = ribbon([[-5.95, SZ + .1], [-3, SZ + .02], [0, SZ], [3, SZ - .02], [5.95, SZ - .1]], { width: () => .54, color: '#4d7f9e', t0: 6.4, t1: 7.6, waves: 54, flow: 2, waveSide: .8 });
+const seine = ribbon([[-5.95, SZ + .1], [-3, SZ + .02], [0, SZ], [3, SZ - .02], [5.95, SZ - .1]], { width: () => .54, color: '#4d7f9e', t0: 6.4, t1: 7.6, waves: 54, flow: 2, waveSide: .33 });
 world.children.slice(nSeine).forEach(o => o.userData.liquide = true);   // la Seine et ses vaguelettes sont de l'eau : les vapeurs y entrent, elle les porte
-for (const off of [-.36, .36]) ribbon([[-5.95, SZ + .1 + off], [-3, SZ + .02 + off], [0, SZ + off], [3, SZ - .02 + off], [5.95, SZ - .1 + off]], { width: () => .16, color: off < 0 ? '#bdb4a2' : '#c4bba8', t0: 6.5, t1: 7.5, thick: .016, y: G + .002 });
+for (const off of [-.36, .36]) ribbon([[-5.95, SZ + .1 + off], [-3, SZ + .02 + off], [0, SZ + off], [3, SZ - .02 + off], [5.95, SZ - .1 + off]], { width: () => .16, color: off < 0 ? '#bdb4a2' : '#c4bba8', t0: 6.5, t1: 7.5, thick: .016, y: G + .0026 });
 { // pont d'Iéna : cinq arches, tympans en carte découpée, tablier, candélabres, piédestaux des statues
   const br = group(); br.position.set(0, G, SZ);
   const span = 1.05, hh = .13, wd = .3;
@@ -427,6 +427,7 @@ for (const [i, cx] of [-2.75, -1.55, 1.55, 2.75].entries()) {
   const gi = cardPiece(shapeOf([[-.12, 0], [.12, 0], [.12, .14], ...Array.from({ length: 9 }, (_, i) => [Math.cos(i / 8 * Math.PI) * .12, .14 + Math.sin(i / 8 * Math.PI) * .12]), [-.12, .14]]), '#000', .002, glowMat(0xffc27a), { cut: false }); gi.position.set(0, 0, bw - .03); base.add(gi);
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) { const tw = new THREE.Mesh(new THREE.CylinderGeometry(.035, .035, bh + .1, 8), paperMat('#e3d4b4', { flatShading: true })); tw.position.set(sx * bw, (bh + .1) / 2, sz * bw); base.add(tw);
     const cap = new THREE.Mesh(new THREE.ConeGeometry(.045, .08, 8), paperMat('#c99b45', { flatShading: true })); cap.position.set(sx * bw, bh + .14, sz * bw); base.add(cap); }
+  base.add(flatPiece(rect(-bw, -bw, bw, bw), '#d8c8a6', .008)).children.at(-1).position.y = bh - .002; base.userData.encastre = true;    // palais bâti dans la galerie ; le toit plat qui porte le tambour (il flottait au-dessus du vide)
   const drum = new THREE.Mesh(new THREE.CylinderGeometry(.27, .29, .12, 16, 1), paperMat('#e6d6b6', { flatShading: true })); drum.position.y = bh + .06; base.add(drum);
   for (let k = 0; k < 16; k++) { const a = k / 16 * Math.PI * 2; const win = cardPiece(rect(-.02, 0, .02, .065), '#000', .003, glowMat(0xffc27a), { cut: false }); win.position.set(Math.cos(a) * .282, bh + .025, Math.sin(a) * .282); win.rotation.y = -a + Math.PI / 2; base.add(win); }
   bake(base);
@@ -434,7 +435,7 @@ for (const [i, cx] of [-2.75, -1.55, 1.55, 2.75].entries()) {
   const dm = goreDome(dc, .27, .4, 16, ['#c99b45', '#b8573b'], 9.2, { y: bh + .12, rib: '#e8cf86', lanternCol: '#c99b45' });
   // la France de Delaplanche au sommet : pantin blanc, bras levé
   const fr = puppet({ body: '#f2eee5', body2: '#f2eee5', legs: '#f2eee5', skin: '#f2eee5', hair: '#e6e0d4', shirt: '#f2eee5', shoes: '#f2eee5', dress: true, scale: .55 });
-  fr.g.position.y = .13; dm.lantern.add(fr.g); posePuppet(fr, 0, 'wave'); fr.g.rotation.y = -Math.PI / 2; fr.arms[1].rotation.z = 2.8;
+  fr.g.position.y = .142; dm.lantern.add(fr.g); posePuppet(fr, 0, 'wave'); fr.g.rotation.y = -Math.PI / 2; fr.arms[1].rotation.z = 2.8;
   blockers.push({ x: 0, z: -2.72, r: .5 });
   dc.userData.coulisses = { nom: 'Le Dôme central', note: 'Socle à porche, coupole en fuseaux or et brique, et la France de Delaplanche, bras levé, au sommet.' };
 }
@@ -443,7 +444,7 @@ for (const [i, cx] of [-2.75, -1.55, 1.55, 2.75].entries()) {
 for (const sx of [-1, 1]) {
   hall({ x: sx * 3.75, z: -1.45, L: 2.55, D: .62, H: .17, rise: .16, rot: Math.PI / 2, wall: sx < 0 ? '#e9dbbd' : '#e4d6bb', trim: '#b4553a', glass: '#a9bcc8', t0: 8.8 + (sx > 0 ? .3 : 0), arches: 12, ribs: 10, band: '#3e6b92' });
   const dg = group(); dg.position.set(sx * 3.38, G, -1.45);
-  const drum = new THREE.Group(); dg.add(drum);
+  const drum = new THREE.Group(); dg.add(drum); dg.userData.encastre = true;   // avant-corps bâti dans la halle
   const sq = new THREE.Mesh(new THREE.BoxGeometry(.32, .22, .32), paperMat('#eadcc0')); sq.position.y = .11; drum.add(sq);
   const arch = cardPiece(shapeOf([[-.08, 0], [.08, 0], [.08, .1], ...Array.from({ length: 9 }, (_, i) => [Math.cos(i / 8 * Math.PI) * .08, .1 + Math.sin(i / 8 * Math.PI) * .08]), [-.08, .1]]), '#000', .003, glowMat(0xffc27a), { cut: false });
   arch.position.set(-sx * .162, 0, 0); arch.rotation.y = Math.PI / 2; drum.add(arch);
@@ -511,7 +512,7 @@ const jetMat = paperMat('#eef3f5', { emissive: new THREE.Color('#ffffff'), emiss
 // ---------------------------------------------------------------- arbres : marronniers en alignement, quelques platanes
 const CHESTNUT = ['#5d8a45', '#6b9750', '#527d3f', '#78a05a'];
 const nVeg = world.children.length;
-for (let k = 0; k < 9; k++) for (const sx of [-1, 1]) popTree(sx * 3.15, -3.25 + k * .5 + (k > 4 ? .05 : 0), 'round', 9.3 + k * .06 + (sx > 0 ? .03 : 0), { h: R(.3, .38), colors: CHESTNUT });
+for (let k = 0; k < 9; k++) for (const sx of [-1, 1]) popTree(sx * (k === 3 || k === 4 ? 2.99 : 3.15), -3.25 + k * .5 + (k > 4 ? .05 : 0), 'round', 9.3 + k * .06 + (sx > 0 ? .03 : 0), { h: R(.3, .38), colors: CHESTNUT });
 for (let k = 0; k < 12; k++) { const x = -5.4 + k * .98; if (Math.abs(x) < .55) continue; popTree(x, 2.38 + R(-.03, .03), 'round', 9.6 + k * .05, { h: R(.32, .4), colors: CHESTNUT }); }
 scatter(10, [-5.6, 5.6, -.6, 2.2], (x, z) => popTree(x, z, pick(['round', 'round', 'cypress']), 9.8 + R(0, .8), { colors: CHESTNUT }), {
   minDist: .45, accept: (x, z) => Math.abs(x) > 3.2 && Math.abs(x) < 5.6, pad: .1,
@@ -543,9 +544,9 @@ const TRZ = 2.72, TX0 = -5.35, TX1 = 5.35;
   // la halte « Tour Eiffel » : quai de bois, abri à auvent, panneau
   const st = group(); st.position.set(1.05, G, TRZ + .12);
   st.add(flatPiece(rect(-.34, -.04, .34, .04), '#9c7b52', .014));
-  for (const x of [-.25, 0, .25]) rod(st, [x, .014, .025], [x, .14, .025], .004, '#3f5a46');
-  const roof = curvedCard(.11, .62, u => .015 * Math.sin(Math.PI * u), '#c9573e', { thick: .004, nx: 8, nz: 4 }); roof.rotation.y = Math.PI / 2; roof.position.set(0, .14, .02); st.add(roof);
-  const sign = cardPiece(rect(-.06, 0, .06, .03), '#efe6d3', .004); sign.position.set(0, .1, .03); st.add(sign);
+  for (const x of [-.25, 0, .25]) rod(st, [x, .014, .025], [x, .209, .025], .004, '#3f5a46');
+  const roof = curvedCard(.11, .62, u => .015 * Math.sin(Math.PI * u), '#c9573e', { thick: .004, nx: 8, nz: 4 }); roof.rotation.y = Math.PI / 2; roof.position.set(0, .195, .02); st.add(roof);      // assez haut pour un haut-de-forme
+  const sign = cardPiece(rect(-.06, 0, .06, .03), '#efe6d3', .004); sign.position.set(0, .155, .03); st.add(sign);
   bake(st); rise(st, 11.0, .5);
   blockers.push({ x: 0, z: TRZ, r: 0 });
 }
@@ -682,9 +683,9 @@ onUpdate(t => { top.visible = life(t, 13.3, 13.8) > 0; });   // plancher, phare 
     const w = cardPiece(s, TC, .004); w.position.z = h3; hold.add(w);
     const gl = cardPiece(rect(-h3 + .004, .01, h3 - .004, .05), '#000', .002, restGlow, { cut: false }); gl.position.z = h3 - .004; hold.add(gl);
   }
-  const lid = flatPiece(rect(-h3 - .006, -h3 - .006, h3 + .006, h3 + .006), TC2, .008); lid.position.y = .07; cab.add(lid);
+  const lid = flatPiece(rect(-h3 - .006, -h3 - .006, h3 + .006, h3 + .006), TC2, .008); lid.position.y = .06; cab.add(lid);
   // campanile : quatre arcs qui se rejoignent, coupole, lanterne
-  for (const [sx, sz] of LEGS) { const pts = []; for (let i = 0; i <= 8; i++) { const u = i / 8; pts.push(V(sx * h3 * .8 * (1 - u * .75), .078 + u * .16, sz * h3 * .8 * (1 - u * .75))); } cab.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 12, .0042, 5), paperMat(TC))); }
+  for (const [sx, sz] of LEGS) { const pts = []; for (let i = 0; i <= 8; i++) { const u = i / 8; pts.push(V(sx * h3 * .8 * (1 - u * .75), .067 + u * .171, sz * h3 * .8 * (1 - u * .75))); } cab.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 12, .0042, 5), paperMat(TC))); }
   const cup = new THREE.Mesh(new THREE.SphereGeometry(.035, 8, 5, 0, Math.PI * 2, 0, Math.PI / 2), paperMat(TC, { flatShading: true })); cup.position.y = .232; cab.add(cup);
   bake(cab); dropIn(cab, 13.3, .5, .4, .01);
 }
@@ -754,9 +755,9 @@ function carriage(col) {
   const floor = new THREE.Mesh(new THREE.BoxGeometry(.16, .012, .06), paperMat('#5b4434')); floor.position.y = .03; g.add(floor);
   const sideS = rect(-.08, 0, .08, .025);
   for (const sz of [1, -1]) { const s = cardPiece(sideS, col, .004); s.position.set(0, .036, sz * .03); g.add(s); const stripe = cardPiece(rect(-.08, .018, .08, .022), '#e6d3a0', .002, null, { cut: false }); stripe.position.set(0, .036, sz * .033); g.add(stripe); }
-  for (const x of [-.075, 0, .075]) for (const sz of [1, -1]) rod(g, [x, .036, sz * .028], [x, .1, sz * .028], .0022, '#3a2f28');
-  const roof = curvedCard(.07, .17, u => .012 * Math.sin(Math.PI * u), '#efe3c6', { thick: .003, nx: 8, nz: 2 }); roof.rotation.y = Math.PI / 2; roof.position.y = .1; g.add(roof);
-  for (let k = 0; k < 8; k++) { const st = cardPiece(rect(-.085 + k * .0212, .094, -.085 + k * .0212 + .0106, .1), '#c6433a', .002, null, { cut: false }); st.position.z = .034; g.add(st); }
+  for (const x of [-.075, 0, .075]) for (const sz of [1, -1]) rod(g, [x, .036, sz * .028], [x, .132, sz * .028], .0022, '#3a2f28');
+  const roof = curvedCard(.07, .17, u => .012 * Math.sin(Math.PI * u), '#efe3c6', { thick: .003, nx: 8, nz: 2 }); roof.rotation.y = Math.PI / 2; roof.position.y = .132; g.add(roof);
+  for (let k = 0; k < 8; k++) { const st = cardPiece(rect(-.085 + k * .0212, .126, -.085 + k * .0212 + .0106, .132), '#c6433a', .002, null, { cut: false }); st.position.z = .034; g.add(st); }
   for (const x of [-.045, .02]) { const bench = new THREE.Mesh(new THREE.BoxGeometry(.012, .02, .05), paperMat('#7a5c3e')); bench.position.set(x, .046, 0); g.add(bench); }
   const wheels = [];
   for (const x of [-.05, .05]) for (const sz of [1, -1]) { const w = new THREE.Mesh(new THREE.CylinderGeometry(.014, .014, .005, 12), paperMat('#2a2624')); w.rotation.x = Math.PI / 2; w.position.set(x, .014, sz * .03); g.add(w); wheels.push(w); }
@@ -767,9 +768,9 @@ const train = [];
   const loco = locomotive(); const head = new THREE.Group(); head.add(loco.g); world.add(head); train.push({ g: head, wheels: loco.wheels, off: 0 });
   ['#7a2e26', '#2d4a6a', '#7a2e26'].forEach((c, i) => {
     const car = carriage(c), holder = new THREE.Group(); holder.add(car.g); world.add(holder); train.push({ g: holder, wheels: car.wheels, off: -.2 - i * .185 });
-    for (const [x, hat, body] of [[-.045, 'top', '#2b2a30'], [.02, i === 1 ? 'lady' : 'boater', i === 1 ? '#6b2f3a' : '#3b3a36']]) {
-      const p = puppet({ body, body2: body, legs: '#26252a', hat, hatColor: hat === 'boater' ? '#e3cf8e' : hat === 'lady' ? '#3a2b2e' : '#1c1b1f', dress: hat === 'lady', hair: pick(['#3a2a20', '#5a3e2a', '#2a1d16']), scale: .75 });
-      p.g.position.set(x + .006, .07, 0); car.g.add(p.g); posePuppet(p, 0, 'sit');
+    for (const [x, hat, body] of [[-.045, 'melon', '#2b2a30'], [.02, i === 1 ? 'lady' : 'boater', i === 1 ? '#6b2f3a' : '#3b3a36']]) {
+      const p = puppet({ body, body2: body, legs: '#26252a', hat, hatColor: hat === 'boater' ? '#e3cf8e' : hat === 'lady' ? '#3a2b2e' : '#1c1b1f', dress: hat === 'lady', hair: pick(['#3a2a20', '#5a3e2a', '#2a1d16']), scale: .6 });
+      p.g.position.set(x + .006, .0565, 0);      // assis sur la banquette (dessus à .056), le chapeau sous le toit car.g.add(p.g); posePuppet(p, 0, 'sit');
     }
   });
   train.forEach(c => bake(c.g.children[0], { skip: c.wheels.concat(c.g.children[0].children.filter(o => o.type === 'Group')) }));
@@ -866,7 +867,7 @@ const cheer = (t, m, i) => (t > 22.4 + (i % 5) * .12 && t < 24.6 + (i % 3) * .2 
 const faceTower = () => [0, TZ];
 function parasol(p, col) {
   const g = new THREE.Group(); p.arms[1].add(g); g.position.set(0, -.044, 0);
-  rod(g, [0, -.01, 0], [0, .12, 0], .0012, '#3a2f28');
+  rod(g, [0, -.01, 0], [0, .131, 0], .0012, '#3a2f28');
   const c = new THREE.Mesh(new THREE.ConeGeometry(.042, .024, 8, 1, true), paperMat(col, { flatShading: true, side: THREE.DoubleSide })); c.position.y = .12; g.add(c);
   for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2; rod(g, [0, .131, 0], [Math.cos(a) * .041, .108, Math.sin(a) * .041], .0008, shade(col, .7)); }
   return g;
@@ -922,16 +923,17 @@ actor(puppet({ body: '#1f2433', body2: '#1f2433', legs: '#1f2433', hat: 'kepi', 
 }
 // la fillette au cerceau et le chien qui la poursuit
 {
-  const girl = puppet({ body: '#c9573e', body2: '#c9573e', legs: '#efe6d3', dress: true, hat: 'boater', hatColor: '#efe3b6', hatBand: '#2b3a5c', hair: '#a87a3e', scale: .72 });
-  const path = [[0, [-1.9, -.05]], [16.0, [-1.9, -.05]], [18.0, [-.9, -.15]], [20.0, [-1.4, .2]], [22.2, [-2.4, -.1]], [24.0, [-1.8, .15]]];
+  const girl = puppet({ body: '#c9573e', body2: '#c9573e', legs: '#efe6d3', dress: true, hat: 'boater', hatColor: '#efe3b6', hatBand: '#2b3a5c', hair: '#a87a3e', age: 'enfant', scale: .72 });
+  const path = [[0, [-1.9, -.05]], [16.0, [-1.9, -.05]], [18.0, [-.9, -.15]], [20.0, [-1.4, .3]], [22.2, [-2.4, -.1]], [24.0, [-1.8, .15]]];
   actor(girl, path, 14.0, { face: faceTower, pose: (t, m) => (m === 'idle' ? cheer(t, m, 3) : 'run') });
   const hoop = new THREE.Mesh(new THREE.TorusGeometry(.04, .0022, 5, 24), paperMat('#a87a3e')); world.add(hoop);
   const hp = track(path, x => x);
   // le cerceau roule 7 cm devant elle, dans le sens de sa marche (ou de sa prochaine course quand elle est arrêtée) :
   // jamais dans ses jambes, même quand elle fait demi-tour
   const dirAt = t => { for (let k = 1; k < 200; k++) for (const [a, b] of [[t - .05 * k, t + .05 * k], [t, t + .05 * k], [t - .05 * k, t]]) { const q1 = hp(b), q0 = hp(a), l = Math.hypot(q1[0] - q0[0], q1[1] - q0[1]); if (l > 1e-3) return [(q1[0] - q0[0]) / l, (q1[1] - q0[1]) / l]; } return [1, 0]; };
-  onUpdate(t => { const a = life(t, 14.0, 14.6), q0 = hp(t), d = dirAt(t), q = [q0[0] + d[0] * .07, q0[1] + d[1] * .07]; hoop.visible = a > 0; hoop.position.set(q[0], G + .04 * Math.max(.01, a), q[1]); hoop.rotation.y = -Math.atan2(d[1], d[0]) + Math.PI / 2; hoop.rotation.x = -hp(t).reduce((u, v) => u + v) / .04; });
-  actor(puppet({ body: '#e9e1cf', legs: '#5a3d2b' }, 'dog'), [[0, [-2.2, .1]], [16.4, [-2.2, .1]], [18.4, [-1.05, -.05]], [20.4, [-1.55, .3]], [22.6, [-2.55, 0]], [24.4, [-2.0, .25]]], 14.05, { face: () => [-1.8, .15] });
+  const roule = distance(hp);      // il roule sur la tranche, d'un tour par circonférence parcourue
+  onUpdate(t => { const a = life(t, 14.0, 14.6), q0 = hp(t), d = dirAt(t), q = [q0[0] + d[0] * .07, q0[1] + d[1] * .07]; hoop.visible = a > 0; hoop.position.set(q[0], G + .04 * Math.max(.01, a), q[1]); hoop.rotation.y = -Math.atan2(d[1], d[0]); hoop.rotation.z = -roule(t) / .04; hoop.position.y = G + .0422 * Math.max(.01, a); });
+  actor(puppet({ body: '#e9e1cf', legs: '#5a3d2b' }, 'dog'), [[0, [-2.2, .1]], [16.4, [-2.2, .1]], [18.2, [-1.2, -.22]], [19.0, [-1.2, -.22]], [20.8, [-1.35, .02]], [22.6, [-2.0, -.15]], [24.4, [-1.75, -.08]]], 14.05, { face: () => [-1.8, .15] });
 }
 // autour de la fontaine : on s'assoit sur la margelle, on regarde les jets
 [[-.38, -1.15], [.4, -1.17], [-.15, -1.12], [.22, -1.14], [.36, -.98]].forEach(([x, z], j) => visitor(17 + j, [[0, [x, z]], [17 + j * .7, [x, z]], [19.5 + j * .5, [x * 1.08, z + .02]], [26, [x * 1.08, z + .02]]], 13.75 + j * .06, { face: () => [0, FZ] }));
@@ -967,7 +969,7 @@ for (let k = 0; k < 9; k++) {
   const coach = puppet({ body: '#3b3a36', body2: '#3b3a36', legs: '#26252a', hat: 'top', hatColor: '#1c1b1f', mustache: '#5a4030', scale: .8 }); coach.g.position.set(.025, .1, 0); cab.add(coach.g); posePuppet(coach, 0, 'sit');
   const fx = track([[0, -5.4], [15.0, -5.4], [25.5, -.55]], x => x);
   onUpdate(t => { const p = life(t, 12.6, 13.1), x = fx(t), moving = t > 15 && t < 25.5; cab.visible = p > 0; cab.scale.y = Math.max(.01, spring(p));
-    cab.position.set(x, G + .018, SZ + .36); wheels.forEach(w => w.rotation.z = -x / .03); posePuppet(horse, moving ? t : 0, moving ? 'walk' : 'idle'); });
+    cab.position.set(x, G + .018, SZ + .36); wheels.forEach(w => w.rotation.z = -x / .03); horse.parcours = x / .8; posePuppet(horse, t, moving ? 'walk' : 'idle'); });
   cab.userData.coulisses = { nom: 'Le fiacre', note: 'Caisse noire, capote de carte cintrée, roues à rayons de fil, un cheval et son cocher en haut-de-forme.' };
 }
 // pigeons en origami autour de la tour
@@ -1003,11 +1005,11 @@ onUpdate(t => {
 world.children.filter(c => c.userData.onPanel).forEach(g => g.traverse(o => { if (o.isMesh) o.userData.noShadow = true; }));
 // parapets des quais (lisse de pierre sur dés) et candélabres du quai
 for (const zq of [SZ - .27, SZ + .27]) {
-  const pg = group(); pg.position.y = G + .018;
+  const pg = group(); pg.position.y = G + .0118;
   for (const [x0, x1] of [[-5.9, -.36], [.36, 5.9]]) { rod(pg, [x0, .022, zq], [x1, .022, zq], .0045, '#d9d1bf'); for (let x = x0; x <= x1; x += .14) rod(pg, [x, 0, zq], [x, .02, zq], .004, '#cfc6b2'); }
   bake(pg); onUpdate(t => { const p = life(t, 7.3, 8.0); pg.visible = p > 0; pg.scale.y = Math.max(.01, spring(p)); });
 }
-for (let k = 0; k < 10; k++) { const x = -5.3 + k * 1.18; if (Math.abs(x) < .5) continue; const g = group(); g.position.set(x, G + .018, SZ - .33);
+for (let k = 0; k < 10; k++) { const x = -5.3 + k * 1.18; if (Math.abs(x) < .5) continue; const g = group(); g.position.set(x, G + .0118, SZ - .33);
   const post = new THREE.Mesh(new THREE.CylinderGeometry(.004, .008, .18, 6), paperMat('#2f3b33')); post.position.y = .09; g.add(post);
   const lan = new THREE.Mesh(new THREE.CylinderGeometry(.014, .009, .026, 6), glowMat(0xffcf7a)); lan.position.y = .19; g.add(lan);
   bake(g); rise(g, 12.8 + k * .04, .35); }
@@ -1027,6 +1029,7 @@ tower.userData.coulisses = { nom: 'La tour de 300 mètres', note: 'Piliers en tr
 train[0].g.userData.coulisses = { nom: 'La locomotive Decauville', note: 'Chaudière en tube vert bagué de laiton, roues rouges, cheminée noire : la voie de 60.', t: 20 };
 boats[0].g.userData.coulisses = { nom: 'Le vapeur de la Seine', note: 'Coque en carte, cabine aux hublots qui s’allument, cheminée cerclée de rouge.' };
 const livre = bookShots();
+// (x, z, dx, dz), sans toucher au tirage. Vérifié par ./diorama contacts <nom> --ancrages
 run({
   title: meta.titre, subtitle: meta.sousTitre,
   look,

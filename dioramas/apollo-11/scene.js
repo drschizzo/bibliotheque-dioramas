@@ -34,8 +34,9 @@
 import {
   THREE, V3, TL, timeline, LOOK, seed, R, pick, clamp, lerp, prog, smooth, easeInOut, easeOut, spring, step12, cyc, osc, life, track, mod,
   scene, world, G, TEX, paperSmoke, paperMat, foilMat, shade, jitter, flatPiece, cardPiece, shapeOf, shapeXZ, rect, circle, symBlob, blob, uvScale,
-  group, onUpdate, dropIn, blockers, popupBook, groundPiece, contourHill, groundAt, crater, scatter, BOOK,
+  group, onUpdate, dropIn, blockers, popupBook, groundPiece, contourHill, piedsPoses, groundAt, crater, scatter, BOOK,
   skyTheatre, hangOnSky, paperGlobe, bake, patches, footprints, rod, curvedCard, tornPiece, litter, crumpleGeo, makeHinge, puppet, posePuppet, run, bookShots,
+  distance,
 } from 'diorama';   // le moteur, dans la version fixée par la fiche (champ « moteur »)
 import meta from './diorama.json' with { type: 'json' };   // la fiche du diorama : titre et couleurs du livre (lue aussi par l'étagère)
 
@@ -426,7 +427,8 @@ const aft = group(asc); aft.position.set(-.135, 0, 0);
 { const box = new THREE.Mesh(new THREE.BoxGeometry(.035, .1, .17), paperMat(BLACK)); box.position.y = .07; aft.add(box);
   for (const zz of [-.05, .05]) { const tk = new THREE.Mesh(new THREE.CylinderGeometry(.021, .021, .07, 16), paperMat('#e5e3dc')); tk.position.set(-.03, .06, zz); aft.add(tk);
     const cap = new THREE.Mesh(new THREE.SphereGeometry(.021, 16, 8, 0, TAU, 0, HP), paperMat('#e5e3dc')); cap.position.set(-.03, .095, zz); aft.add(cap); }
-  rod(aft, [-.05, .02, -.08], [-.05, .12, -.08], .002, '#9a9c9f'); rod(aft, [-.05, .02, .08], [-.05, .12, .08], .002, '#9a9c9f'); rod(aft, [-.05, .12, -.08], [-.05, .12, .08], .002, '#9a9c9f'); }
+  rod(aft, [-.05, .02, -.08], [-.05, .12, -.08], .002, '#9a9c9f'); rod(aft, [-.05, .02, .08], [-.05, .12, .08], .002, '#9a9c9f'); rod(aft, [-.05, .12, -.08], [-.05, .12, .08], .002, '#9a9c9f');
+  for (const zz of [-.08, .08]) for (const y of [.03, .11]) rod(aft, [-.0165, y, zz], [-.05, y, zz], .002, '#9a9c9f'); }   // le cadre est fixé à la baie
 dropIn(aft, 12.15, .45, .4, .02);
 blockers.push({ x: LMP[0], z: LMP[1], r: .62 });
 
@@ -437,7 +439,7 @@ function lmWorld(local, parent = ds) {
 }
 const FW = [Math.cos(LMROT), -Math.sin(LMROT)];                       // avant d'Eagle dans le monde
 const LAD = s => lmWorld([S[0] * s + SN[0] * .045, S[1] * s + SN[1] * .045, 0], LEGS[0].arm);   // pieds du grimpeur, devant l'échelle
-const PORCH = lmWorld([A + .03, BASE + H + .01, 0]), PADW = lmWorld([0, 0, 0], LEGS[0].pad);
+const PORCH = lmWorld([A + .036, BASE + H + .01, 0]), PADW = lmWorld([0, 0, 0], LEGS[0].pad);
 mesaFold.rotation.x = HP - 1.95; const MESAW = lmWorld([0, .006, -.07], mesaFold);
 const MESAC = lmWorld([0, -.001, -.12], mesaFold);   // bord extérieur, sous le plateau : le câble part de là (le plateau repose sur lui, rien ne pend dans le vide)
 const toLM = [LMP[0], LMP[1]], LAT = [Math.sin(LMROT), Math.cos(LMROT)];          // côté gauche d'Eagle (vu de face)
@@ -523,8 +525,9 @@ function drive(p, keys, t0, { pose, face, ph = 0 } = {}) {
   world.add(p.g);
   const pos = track(keys.map(([t, v]) => [t, [v[0], v[1], v.length > 2 ? 1 : 0, v.length > 2 ? v[2] : groundAt(v[0], v[1])]]), x => x);
   const at = t => { const q = pos(t); return [q[0], q[2] > .999 ? q[3] : q[2] < .001 ? groundAt(q[0], q[1]) : lerp(groundAt(q[0], q[1]), q[3], q[2]), q[1]]; };
+  const parcours = distance(t => { const q = at(t); return [q[0], q[2]]; });
   onUpdate(t => {
-    const a = life(t, t0, t0 + .45); p.g.visible = a > 0;
+    const a = life(t, t0, t0 + .45); p.g.visible = a > 0; p.parcours = parcours(t);
     const q0 = at(t), q1 = at(t + .1), vx = q1[0] - q0[0], vz = q1[2] - q0[2], v = Math.hypot(vx, vz) / .1;
     p.g.position.set(...q0);
     p.g.scale.y = Math.max(.01, spring(a, 5, 12)) * p.s;
@@ -538,7 +541,7 @@ function drive(p, keys, t0, { pose, face, ph = 0 } = {}) {
   return at;
 }
 const between = (t, a, b) => t >= a && t < b;
-const L3 = s => { const v = LAD(s); return [v.x, v.z, v.y]; };
+const L3 = s => { const v = LAD(s); return [v.x + FW[0] * .01, v.z + FW[1] * .01, v.y]; };      // le scaphandre est épais : à 1 cm des barreaux
 const P3 = (v, dy = 0) => [v.x, v.z, v.y + dy];
 const FIRST = [PADW.x + FW[0] * .1, PADW.z + FW[1] * .1];          // le premier pas : juste devant le patin
 // sur le patin, on se tient sur son bord avant : au centre se dressent la rotule et la jambe (les pieds y entraient de 7 mm)
@@ -568,7 +571,7 @@ const BZ0 = [FIRST[0] + .08, FIRST[1] - .06];
 const buzzAt = drive(buzz, [
   [17.05, P3(PORCH)], [17.3, P3(PORCH)], [17.45, L3(.06)], [18.2, L3(.84)], [18.36, P3(PADS)], [18.5, P3(PADS)], [18.6, BZ0],
   [18.75, BZ0], [19.1, [SWC[0] - .09, SWC[1] + .05]], [19.95, [SWC[0] - .09, SWC[1] + .05]], [20.55, [SWC[0] - .09, SWC[1] + .05]],
-  [21.25, [FLAG[0] + .1, FLAG[1] - .05]], [22.45, [FLAG[0] + .1, FLAG[1] - .05]], [22.55, [FLAG[0] + .16, FLAG[1] - .01]], [23.45, [FLAG[0] + .16, FLAG[1] - .01]],
+  [21.25, [FLAG[0] + .1, FLAG[1] - .085]], [22.45, [FLAG[0] + .1, FLAG[1] - .085]], [22.65, [FLAG[0] + .17, FLAG[1] - .05]], [23.45, [FLAG[0] + .17, FLAG[1] - .03]],
   [24.7, [PSEP[0] - .12, PSEP[1] + .07]], [25.8, [PSEP[0] - .12, PSEP[1] + .07]], [26.3, [PSEP[0] - .2, PSEP[1] + .2]], [26.95, [PSEP[0] - .2, PSEP[1] + .2]],
 ], 17.05, {
   ph: 2.1,
@@ -582,18 +585,7 @@ const buzzAt = drive(buzz, [
 const PADR = .039 * LMS;
 const yWalk = (x, z) => Math.max(groundAt(x, z), Math.hypot(x - PADW.x, z - PADW.z) < PADR ? PADW.y : -1);
 const _gv = new THREE.Vector3();
-function grounded(p, yAt = yWalk) {
-  p.g.updateMatrixWorld(true);
-  const low = []; p.g.traverse(o => { if (o.isMesh && new THREE.Box3().setFromObject(o).min.y < p.g.position.y + .03 * p.s) low.push(o); });
-  onUpdate(() => {
-    if (!p.g.visible) return;
-    p.g.updateMatrixWorld(true);
-    let lift = 0;
-    for (const o of low) { if (!o.visible) continue; const a = o.geometry.attributes.position;
-      for (let i = 0; i < a.count; i++) { _gv.fromBufferAttribute(a, i).applyMatrix4(o.matrixWorld); lift = Math.max(lift, yAt(_gv.x, _gv.z) + .0008 - _gv.y); } }
-    if (lift > 0) p.g.position.y += lift;
-  });
-}
+const grounded = p => piedsPoses(p, yWalk);
 grounded(neil); grounded(buzz);
 // le premier pas : empreinte de semelle striée (la semelle de silicone bleue des surbottes)
 {

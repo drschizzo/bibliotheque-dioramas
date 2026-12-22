@@ -1,0 +1,79 @@
+{
+ "id": "gardien-du-phare",
+ "titre": "La Petite Gardienne",
+ "genere": "2026-12-22",
+ "pieces": [
+  {
+   "fichier": "01-le-phare-des-trois-soupirs.glb",
+   "nom": "Le phare des Trois-Soupirs",
+   "note": "Cinq tronçons à seize pans, quarante-six marches collées une à une.",
+   "t": 30.9,
+   "page": 1,
+   "taille": [
+    0.721,
+    1.872,
+    0.751
+   ]
+  },
+  {
+   "fichier": "02-le-phoque-curieux.glb",
+   "nom": "Le phoque curieux",
+   "note": "Il n’a rien manqué de la nuit.",
+   "t": 30.9,
+   "page": 1,
+   "taille": [
+    0.173,
+    0.199,
+    0.169
+   ]
+  },
+  {
+   "fichier": "03-la-bouee-a-cloche.glb",
+   "nom": "La bouée à cloche",
+   "note": "Elle sonne toute seule quand la houle se lève.",
+   "t": 30.9,
+   "page": 1,
+   "taille": [
+    0.15,
+    0.201,
+    0.135
+   ]
+  },
+  {
+   "fichier": "04-la-marie-louise.glb",
+   "nom": "La Marie-Louise",
+   "note": "Sept bordés cintrés de chaque côté, filet froissé, fanal qui balance.",
+   "t": 29,
+   "page": 1,
+   "taille": [
+    1.071,
+    0.638,
+    0.42
+   ]
+  },
+  {
+   "fichier": "05-la-petite-gardienne.glb",
+   "nom": "La petite gardienne",
+   "note": "Ciré jaune, suroît, tresses et lanterne.",
+   "t": 14.4,
+   "page": 1,
+   "taille": [
+    0.065,
+    0.122,
+    0.062
+   ]
+  },
+  {
+   "fichier": "06-le-gardien.glb",
+   "nom": "Le gardien",
+   "note": "Caban marine et barbe blanche.",
+   "t": 14.4,
+   "page": 1,
+   "taille": [
+    0.055,
+    0.164,
+    0.064
+   ]
+  }
+ ]
+}

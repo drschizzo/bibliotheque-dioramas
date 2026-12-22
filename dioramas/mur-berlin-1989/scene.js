@@ -49,9 +49,9 @@
 import {
   THREE, V3, TL, timeline, LOOK, seed, R, pick, clamp, lerp, prog, smooth, easeInOut, easeOut, spring, step12, cyc, osc, life, track, mod,
   scene, world, G, TEX, paperMat, shade, jitter, flatPiece, cardPiece, shapeOf, shapeXZ, rect, circle, symBlob, blob, uvScale,
-  group, onUpdate, dropIn, blockers, popupBook, groundPiece, groundAt, foldHouse, grassTuft, scatter, popTree, hillLayers,
+  group, onUpdate, dropIn, blockers, popupBook, groundPiece, piedsPoses, solSous, groundAt, foldHouse, grassTuft, scatter, popTree, hillLayers,
   ribbon, skyTheatre, paperSmoke, bake, patches, footprints, rod, tornPiece, litter, ripples, paperFlag, origamiBird, puppet, actor, posePuppet,
-  glowMat, rule, run, bookShots,
+  glowMat, rule, run, bookShots, aPart,
 } from 'diorama';   // le moteur, dans la version fixée par la fiche (champ « moteur »)
 import meta from './diorama.json' with { type: 'json' };   // la fiche du diorama : titre et couleurs du livre (lue aussi par l'étagère)
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -215,7 +215,7 @@ const spree = ribbon([[-4.7, -.75], [-4.25, -1.7], [-3.55, -2.45], [-2.75, -3.2]
   }
   uvScale(1);
 }
-const onRoad = (x, z) => road.dist(x, z) < 0;
+const onRoad = (x, z) => road.pts.some(p => Math.abs(x - p.x) < p.w && Math.abs(z - p.z) < p.w && Math.hypot(x - p.x, z - p.z) - p.w < 0);   // road.dist(x, z) < 0, sans mesurer toute l'avenue pour chaque pied
 const nearWall = (x, z, pad = 0) => Math.abs(x) < XA + .3 + pad && Math.abs(z - zc(x)) < WD / 2 + .08 + pad || (Math.abs(x) >= XA && Math.abs(x) < 4.7 && Math.abs(z + ZW) < .12 + pad);
 
 // ---------------------------------------------------------------- la bande de sable ratissée (côté Est) et les pavés de Pariser Platz
@@ -254,7 +254,10 @@ function skylineCard(pts, col, z, t0, deco) {
   const hold = group(); hold.position.set(0, .001, z);
   const card = cardPiece(shapeOf(pts), col, .016); hold.add(card);
   const myWins = winGeos.length; if (deco) deco(hold);
-  const extra = winGeos.splice(myWins);
+  const extra = winGeos.splice(myWins).filter(g => {      // une fenêtre au-dessus du toit resterait en l'air
+    g.computeBoundingBox(); const { min, max } = g.boundingBox;
+    return [min.x, max.x].every(x => { let h = 0; for (let i = 1; i < pts.length; i++) { const [a, ya] = pts[i - 1], [b, yb] = pts[i]; if (b > a && x >= a && x <= b) h = Math.max(h, lerp(ya, yb, (x - a) / (b - a))); } return max.y < h - .01; });
+  });
   if (extra.length) { const m = new THREE.Mesh(mergeGeometries(extra), glowMat(0xffd58a)); m.position.z = .0085; m.userData.noShadow = true; hold.add(m); }
   bake(hold);
   onUpdate(t => { const p = life(t, t0, t0 + .9); hold.visible = p > 0; hold.rotation.x = -HALF * (1 - spring(p, 5, 9)); });
@@ -269,16 +272,16 @@ function skylineCard(pts, col, z, t0, deco) {
     [1.8, .44], [1.8, .66], [2.6, .66], [2.6, .36], [3.4, .36], [3.4, .58], [4.2, .58], [4.2, .4], [5.0, .4], [5.0, .52], [5.9, .52], [5.9, 0]];
   for (const p of prof) far.push(p); x = 0;
   skylineCard(far, '#3c4566', -4.05, 8.7, () => {
-    windows(-5.8, .06, -4.05, 30, 5, .2, .07, .03, .02, .55);
-    windows(-3.55, .08, -4.05, 6, 7, .11, .07, .025, .02, .4);
-    windows(1.85, .08, -4.05, 7, 7, .11, .075, .025, .02, .4);
+    windows(-5.8, .06, 0, 30, 5, .2, .07, .03, .02, .55);
+    windows(-3.55, .08, 0, 6, 7, .11, .07, .025, .02, .4);
+    windows(1.85, .08, 0, 7, 7, .11, .075, .025, .02, .4);
   });
   // proche : les façades d'Unter den Linden (Staatsoper, Humboldt, ambassade soviétique)
   const near = [[-5.4, 0], [-5.4, .3], [-4.6, .3], [-4.6, .42], [-3.7, .42], [-3.7, .34], [-2.4, .34], [-2.4, .4], [-1.5, .4], [-1.5, .3], [-.9, .3],
     [-.9, .22], [.9, .22], [.9, .3], [1.5, .3], [1.5, .44], [1.9, .52], [2.3, .44], [2.3, .38], [3.6, .38], [3.6, .3], [5.4, .3], [5.4, 0]];
   skylineCard(near, '#6c6a72', -3.7, 9.0, () => {
-    windows(-5.3, .06, -3.7, 20, 4, .21, .075, .02, .03, .35);
-    windows(.95, .06, -3.7, 21, 4, .21, .075, .02, .03, .35);
+    windows(-5.3, .06, 0, 20, 4, .21, .075, .02, .03, .35);
+    windows(.95, .06, 0, 21, 4, .21, .075, .02, .03, .35);
   });
 }
 // la tour de télévision (Fernsehturm) : le fût sort de la page en télescope, la boule et l'antenne s'y posent
@@ -327,7 +330,7 @@ for (let i = 0; i < NS; i++) {
     else if (kind < .6) { const pts = []; for (let j = 0; j < 7; j++) pts.push([gx - s + j * s / 3, gy + (j % 2 ? s * .5 : -s * .3)]); for (let j = 6; j >= 0; j--) pts.push([gx - s + j * s / 3, gy + (j % 2 ? s * .5 : -s * .3) - s * .18]); shp = shapeOf(pts); }
     else if (kind < .8) shp = rect(gx - s, gy - s * .14, gx + s, gy + s * .14);
     else { const pts = []; for (let j = 0; j < 10; j++) { const a = j / 10 * Math.PI * 2 + HALF, r = j % 2 ? s * .42 : s; pts.push([gx + Math.cos(a) * r, gy + Math.sin(a) * r]); } shp = shapeOf(pts); }
-    const m = cardPiece(shp, col, .0014); m.position.z = WD / 2 + .0007 + .0003 + k * .0019; sg.add(m);
+    const m = cardPiece(shp, col, .0014); m.position.z = WD / 2 + .0007 + .0003 + k * .0007; sg.add(m);
   }
   uvScale(1);
   bake(sg);
@@ -344,7 +347,7 @@ function banner(xc, text, sub, col, ink, t0) {
     c.font = `bold ${Math.round(H * .38)}px "Arial Black", Arial, sans-serif`; c.fillText(text, W / 2, H * .45);
     c.font = `bold ${Math.round(H * .3)}px "Arial Black", Arial, sans-serif`; c.fillText(sub, W / 2, H * .85);
   });
-  const b = cardPiece(rect(0, 0, w, h), col, .0012, mat, { cut: false }); b.position.set(-w / 2, 0, WD / 2 + .0007 + .0003 + 8 * .0019 + .001); hold.add(b);
+  const b = cardPiece(rect(0, 0, w, h), col, .0012, mat, { cut: false }); b.position.set(-w / 2, 0, WD / 2 + .0007 + .0003 + 8 * .0007 + .001); hold.add(b);
   onUpdate(t => { const p = life(t, t0, t0 + .5); hold.visible = p > 0; b.scale.y = Math.max(.01, easeOut(p)); b.position.y = h * (1 - easeOut(p)); });
 }
 banner(-.55, 'LOVE & PEACE', 'EAST & WEST', '#f3eee2', '#c8322e', 11.6);
@@ -452,7 +455,7 @@ const quad = group(gate); quad.position.y = STEP + COLH + .162 + .196;
 // le drapeau de la RDA hissé sur la porte (noir-rouge-or ; le compas et le marteau ne se lisent pas à cette échelle)
 {
   const fl = paperFlag(0, 0, 11.6, { colors: ['#1c1b1d', '#c8322e', '#e8b931'], vertical: false, w: .2, h: .12, pole: .45, cycles: 40, dir: Math.PI * .5 });
-  fl.position.set(.35, G + STEP + COLH + .162 + .196, GZ + .1);
+  fl.position.set(.35, G + STEP + COLH + .162 + .196 - .0515, GZ + .1);
 }
 // pavillons de garde (Torhäuser) de part et d'autre
 for (const s of [-1, 1]) {
@@ -473,7 +476,7 @@ for (const s of [-1, 1]) {
   // portique ouest : six colonnes, fronton et l'inscription DEM DEUTSCHEN VOLKE
   const por = group(rg); por.position.z = .25;
   uvScale(4);
-  for (let k = 0; k < 6; k++) rod(por, [-.15 + k * .06, .0, .05], [-.15 + k * .06, .2, .05], .012, '#cfc4ac');
+  for (let k = 0; k < 6; k++) rod(por, [-.15 + k * .06, -.0082, .05], [-.15 + k * .06, .2, .05], .012, '#cfc4ac');
   paperBox(por, .36, .04, .1, '#b7ab93', { y: .2, z: .03, th: .005 });
   const ped = cardPiece(shapeOf([[-.19, 0], [.19, 0], [0, .075]]), '#c3b79f', .012); ped.position.set(0, .245, .075); por.add(ped);
   const insc = printedMat(.24, .022, (c, W, H) => { c.fillStyle = '#b7ab93'; c.fillRect(0, 0, W, H); c.fillStyle = '#3a342b'; c.textAlign = 'center'; c.font = `${Math.round(H * .72)}px Georgia, serif`; c.fillText('DEM DEUTSCHEN VOLKE', W / 2, H * .78); }, 512);
@@ -550,7 +553,8 @@ const DECK = { x: -1.72, z: .78, y: G + .22 };
   for (let k = 1; k < 6; k++) { const l = flatPiece(rect(-.15, -.11 + k * .0367 - .0006, .15, -.11 + k * .0367 + .0006), '#7b5c3a', .0006, null, { cut: false }); l.position.y = .2206; g.add(l); }
   for (const pz of [-.09, .09]) rod(g, [-.13, .3, pz], [.13, .3, pz], .004, '#8b6a45');
   rod(g, [-.13, .3, -.09], [-.13, .3, .09], .004, '#8b6a45'); rod(g, [.13, .3, -.09], [.13, .3, .09], .004, '#8b6a45');
-  for (let k = 0; k < 7; k++) { const st = flatPiece(rect(-.04, -.012, .04, .012), '#9a7550', .006); st.position.set(.2 + (6 - k) * .022, .03 * k + .006, .15 - k * .0); st.position.x = .15 + (7 - k) * .028; g.add(st); }   // escalier
+  for (let k = 0; k < 7; k++) { flatPiece(rect(-.04, -.012, .04, .012), '#9a7550', .006);      // tirage d'origine, gardé : la suite de la scène en dépend
+    const st = aPart(() => flatPiece(rect(-.014, -.058, .014, .058), '#9a7550', .006)); st.position.set(.346 - k * .028, .026 + k * .028, 0); g.add(st); }   // escalier
   rod(g, [.37, 0, .05], [.16, .21, .05], .005, '#8b6a45'); rod(g, [.37, 0, -.05], [.16, .21, -.05], .005, '#8b6a45');
   uvScale(1);
   bake(g); rise(g, 11.9, .6);
@@ -661,35 +665,20 @@ function wallLift(x, z) {
 }
 // hauteur réelle de ce qui porte un pied : marches de la porte, avenue, sol, ou page nue dans la bande du bord
 const GATE_S1 = G + .016, GATE_S2 = G + .0326;
-function yReal(x, z) {
+function yReal(x, z, sous = -1) {
   const lz = z - GZ;
   if (Math.abs(x) < 1.13 && Math.abs(lz) < .26) return GATE_S2;
   if (Math.abs(x) < 1.2 && Math.abs(lz) < .3) return GATE_S1;
-  if (onRoad(x, z)) return road.top;
-  const g = groundAt(x, z);
-  return g <= G + 1e-5 && !inPoly(x, z, SECOND) ? BAND_Y : g;
+  if (road.top > sous && onRoad(x, z)) return road.top;
+  const g = solSous(x, z, sous);
+  return g < G ? BAND_Y : g;               // groundAt ne rend G que sur la seconde couche
 }
 const WALL_TOP = G + WH + .0106;
-const yWalk = (x, z) => Math.max(yReal(x, z), Math.abs(x) < XA && Math.abs(z - zc(x)) < WD / 2 ? WALL_TOP : -1);
+const yWalk = (x, z, sous = -1) => WALL_TOP <= sous ? -1 : Math.max(yReal(x, z, sous), Math.abs(x) < XA && Math.abs(z - zc(x)) < WD / 2 ? WALL_TOP : -1);
 // les pieds sur ce qui les porte (comme au Mont-Saint-Michel) : une fois le pantin posé (jambes, roulis du corps, geste),
 // on le relève si un de ses points bas passe sous la marche, le dessus du mur ou le sol qu'il survole
 const _v = new THREE.Vector3();
-function grounded(p) {
-  p.g.updateMatrixWorld(true);
-  const low = [];
-  p.g.traverse(o => { if (o.isMesh && new THREE.Box3().setFromObject(o).min.y < p.g.position.y + .03 * p.s) low.push(o); });
-  onUpdate(() => {
-    if (!p.g.visible) return;
-    p.g.updateMatrixWorld(true);
-    let lift = 0;
-    for (const o of low) {
-      const a = o.geometry.attributes.position;
-      for (let i = 0; i < a.count; i++) { _v.fromBufferAttribute(a, i).applyMatrix4(o.matrixWorld); lift = Math.max(lift, yWalk(_v.x, _v.z) + .0008 - _v.y); }
-    }
-    if (lift > 0) p.g.position.y += lift;
-  });
-  return p;
-}
+const grounded = p => piedsPoses(p, yWalk);
 const actorR = (p, keys, t0, o = {}) => grounded(actor(p, keys, t0, { yAt: yReal, ...o }));
 function feetY(x, z) {
   const k = wallLift(x, z), g = yReal(x, z);
@@ -720,9 +709,9 @@ const GUARD = { body: '#7d7f6f', body2: '#6f7163', legs: '#6c6e60', hat: 'kepi',
 // ---- les lapins de la bande de la mort : ils broutent, puis s'enfuient quand arrive la foule
 // (leurs courses sont dégagées : les touffes qui tombent dessus sont retirées après coup, le tirage ne change pas)
 const segD = (x, z, [ax, az], [bx, bz]) => { const dx = bx - ax, dz = bz - az, u = clamp(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1)); return Math.hypot(x - ax - u * dx, z - az - u * dz); };
-[[-1.3, -.86, .4], [-.95, -.6, 1.1], [-.4, -.98, 2]].forEach(([x, z, ph], i) => {
+[[-1.3, -.86, .4], [-.95, -.6, 1.1], [-.4, -1.03, 2]].forEach(([x, z, ph], i) => {
   const flee = i === 2 ? 2.45 : -2.45;
-  const keys = [[0, [x, z]], [14.8, [x, z]], [15.6, [x + .35, z + .05]], [15.9, [x + .35, z + .05]], [16.3, [x + .2, z - .05]], [17.3, [flee, -.95 + i * .06]]];
+  const keys = [[0, [x, z]], [14.8, [x, z]], [15.6, [x + .35, z + .05]], [15.9, [x + .35, z + .05]], [16.3, [x + .2, z - .05]], [17.3, [flee, -.98 + i * .11]]];
   actorR(puppet({ body: '#5b524a', legs: '#433c36', scale: .72 }, 'dog'), keys, 12.3 + i * .1, { ph, face: () => [x + 2, z], pose: (t, m) => (m === 'idle' ? 'idle' : 'lope') });
   tufts.forEach(g => { if (g.parent && keys.some(([, q], j) => j && segD(g.position.x, g.position.z, keys[j - 1][1], q) < .08)) g.removeFromParent(); });
 });
@@ -744,7 +733,7 @@ for (let i = 0; i < 11; i++) {
 // ---- deux personnes sur la plate-forme d'observation
 for (let i = 0; i < 2; i++) {
   const x = DECK.x - .05 + i * .1, z = DECK.z + (i ? .04 : -.04);
-  actorR(civ(i + 20), [[0, [x, z]]], 13.6 + i * .1, { yAt: () => DECK.y + .0086, face: () => [x + (i ? 1 : -1), zc(x) - 1], pose: t => (t > 18.6 && t < 24 ? 'cheer' : 'idle') });
+  actorR(civ(i + 20), [[0, [x, z]]], 13.6 + i * .1, { yAt: () => DECK.y + .0009, face: () => [x + (i ? 1 : -1), zc(x) - 1], pose: t => (t > 18.6 && t < 24 ? 'cheer' : 'idle') });
 }
 // ---- les grimpeurs : depuis l'Ouest d'abord, hissés les uns par les autres, puis depuis l'Est
 function climber(p, x, side, tFoot, tUp, start, t0, after = 'cheer', dir = 1, via = null) {
@@ -761,13 +750,13 @@ function climber(p, x, side, tFoot, tUp, start, t0, after = 'cheer', dir = 1, vi
 }
 const C1 = civ(1, { body: '#c8322e' }), C2 = civ(4), C3 = civ(7), C4 = civ(9), E1 = civ(5, { body: '#9a8f76', legs: '#55606e' }), E2 = civ(11, { body: '#5e6b7a' }), E3 = civ(2, { body: '#8a7e5f' });
 holdBottle(C1);
-climber(C1, .08, 1, 17.2, 17.4, [.15, .9], 13.2, t => (t > 18.6 && t < 19.4 ? 'reach' : t < 20.6 ? 'cheer' : 'wave'), 1);
-climber(C2, .3, 1, 18.6, 18.85, [.5, 1.0], 13.3, 'cheer', 1);
+climber(C1, .08, 1, 17.2, 17.4, [.15, .8], 13.2, t => (t > 18.6 && t < 19.4 ? 'reach' : t < 20.6 ? 'cheer' : 'wave'), 1);
+climber(C2, .3, 1, 18.6, 18.85, [.5, 1.0], 13.3, 'cheer', 1, [.27, .62]);
 climber(C3, -.5, 1, 19.6, 19.9, [-.6, 1.05], 13.35, t => (t % 2 < 1 ? 'cheer' : 'hop'), -1);
 climber(C4, .95, 1, 20.4, 20.7, [1.1, .95], 13.4, 'wave', 1, [.94, .86]);   // contourne par l'ouest le rang de silhouettes (x 1,0–1,6, z 0,7)
 climber(E2, -1.15, 1, 21.0, 21.3, [-1.15, 1.35], 13.45, 'cheer', -1);   // attend entre deux voisins, pas à la place de l'un d'eux
 // l'Est : la foule passe sous les colonnes, entre dans la bande de sable, et deux montent depuis l'Est
-const eastPaths = [[0, -2.75, -.25, -.78], [.43, -2.7, .6, -.85], [-.43, -2.8, -.7, -.82], [.0, -2.9, .2, -.93], [-.82, -2.75, -1.1, -.9]];
+const eastPaths = [[0, -2.75, -.1, -.78], [.43, -2.7, .6, -.85], [-.43, -2.8, -.7, -.8], [.0, -2.9, .2, -.93], [-.82, -2.75, -1.1, -.9]];
 eastPaths.forEach(([xp, z0, x1, z1], i) => {
   const t1 = 16.4 + i * .35;
   actorR(civ(i + 13, { body: pick(['#8a7e5f', '#5e6b7a', '#6d5a4a', '#7b6a5c', '#4f5a52']), legs: pick(['#3e4652', '#4a4540', '#55606e']) }), [
@@ -777,7 +766,7 @@ eastPaths.forEach(([xp, z0, x1, z1], i) => {
 });
 holdBottle(E1);
 climber(E1, .58, -1, 22.0, 22.3, [.3, -2.45], 13.55, 'cheer', -1);   // à côté du passage où défile la foule de l'Est
-climber(E3, -.25, -1, 22.4, 22.7, [-.43, -2.65], 13.6, t => (t > 23.9 && t < 24.8 ? 'reach' : 'cheer'), 1);
+climber(E3, -.25, -1, 22.4, 22.7, [-.62, -2.6], 13.6, t => (t > 23.9 && t < 24.8 ? 'reach' : 'cheer'), 1);
 // ---- le pic-vert du mur : marteau et burin, côté Ouest
 const MX = 1.82, MZ = zc(1.82) + WD / 2 + .085;
 {
@@ -806,6 +795,7 @@ const MX = 1.82, MZ = zc(1.82) + WD / 2 + .085;
   const tri = group(); tri.position.set(1.62, G, .95);
   uvScale(5);
   for (const a of [0, 2.1, 4.2]) rod(tri, [Math.cos(a) * .035, 0, Math.sin(a) * .035], [0, .17, 0], .0025, '#2e2d30', { metal: true });
+  const tete = new THREE.Mesh(new THREE.BoxGeometry(.055, .012, .027), paperMat('#1a1a1c')); tete.position.y = .176; tri.add(tete);
   const cam = paperBox(tri, .06, .035, .03, '#2e2f33', { y: .17, th: .004 });
   const lens = new THREE.Mesh(new THREE.CylinderGeometry(.009, .011, .025, 12), paperMat('#1a1a1c')); lens.rotation.z = HALF; lens.position.set(-.04, .188, 0); tri.add(lens);
   const torch = cardPiece(rect(-.009, -.007, .009, .007), '#fff', .003, glowMat(0xfff4dc), { cut: false }); torch.rotation.y = HALF; torch.position.set(-.032, .214, 0); torch.userData.noShadow = true; tri.add(torch);
@@ -824,9 +814,36 @@ const MX = 1.82, MZ = zc(1.82) + WD / 2 + .085;
 actorR(puppet({ body: '#2e2a26', legs: '#3a342e' }, 'dog'), [[0, [-.9, 1.5]], [15.9, [-.9, 1.5]], [16.9, [-.2, .75]], [17.6, [.6, .7]], [18.4, [1.0, .85]]], 13.8, { face: () => [.5, .1] });
 // ---- au petit matin, un homme en pardessus gris s'avance vers la porte (Willy Brandt y vint le matin du 10)
 actorR(puppet({ body: '#3a3d44', body2: '#33363c', legs: '#2c2e33', hair: '#d6d2c8', shirt: '#efe9dc', tie: '#7a2a2a', shoes: '#1d1b19' }), [
-  [0, [3.35, 1.95]], [24.6, [3.35, 1.95]], [25.5, [2.0, 1.32]], [25.75, [1.6, 1.25]], [26.1, [1.25, .78]],   // passe derrière le cameraman et son trépied
+  [0, [3.3, 2.08]], [24.6, [3.3, 2.08]], [25.5, [2.0, 1.32]], [25.75, [1.6, 1.25]], [26.1, [1.25, .78]],   // passe derrière le cameraman et son trépied
 ], 13.9, { face: () => [.3, -.2], pose: (t, m) => (m === 'idle' && t > 26.15 ? 'wave' : m) });
 // ---- foule plus lointaine, en silhouettes découpées qui se dressent (deux rangs côté Ouest, un rang sous la porte)
+const smoothShape = (pts, n = 24) => { const c = new THREE.CatmullRomCurve3(pts.map(([x, y]) => V3(x, y, 0)), true, 'centripetal'); return shapeOf(c.getPoints(n).slice(0, -1).map(p => [p.x, p.y])); };
+// un passant de novembre : souliers, pantalon, manteau fendu à col, écharpe, bras le long du corps ou levé, visage, bonnet ou cheveux
+function passant(g, h, col, peau, cheveux, leve) {
+  const add = (s, c, th) => { const m = cardPiece(s, c, th, null, { cut: false }); g.add(m); return m; }, s = h / .135, P = pts => shapeOf(pts.map(([x, y]) => [x * s, y * s]));
+  const pant = pick(['#2f3442', '#3b3a3e', '#4a4136', '#38465c', '#2a2a2e']), laine = pick(['#b23a30', '#e0b84c', '#e9e2d2', '#4f7a8c', '#7c4a6a', '#5f7d4e']), sombre = shade(col, .74), robe = R() < .3;
+  for (const k of [-1, 1]) { add(P([[k * .0025, .003], [k * .0125, .003], [k * .0145, .05], [k * .0005, .05]]), robe ? shade(pant, 1.25) : pant, .0034); add(smoothShape([[k * .001, 0], [k * .0155, 0], [k * .0155, .0045], [k * .003, .0065]].map(([x, y]) => [x * s, y * s]), 10), '#1f1b1a', .0052); }
+  const ourlet = robe ? .024 : .036;
+  add(P([[-.0195, ourlet], [-.001, ourlet - .001], [0, .05], [.001, ourlet - .001], [.0195, ourlet], [.0165, .062], [.0175, .082], [.0135, .0905], [.005, .0945], [-.005, .0945], [-.0135, .0905], [-.0175, .082], [-.0165, .062]]), col, .0056);
+  add(P([[-.0005, .05], [.0005, .05], [.0005, .086], [-.0005, .086]]), sombre, .0068);                              // la fente du manteau
+  for (const y of [.056, .066, .076]) add(circle(.0011 * s, .0032 * s, y * s), shade(col, 1.4), .0072);               // boutons
+  add(P([[-.0168, .061], [.0168, .061], [.0168, .0645], [-.0168, .0645]]), sombre, .0064);                             // ceinture
+  for (const k of [-1, 1]) {
+    const b = new THREE.Group(); b.position.set(k * .0158 * s, .0875 * s, 0); b.rotation.z = leve && k > 0 ? 2.75 : k * R(.04, .16); g.add(b);
+    const m = cardPiece(smoothShape([[-.0042, .001], [.0042, .001], [.0044, -.02], [.0036, -.037], [-.0036, -.037], [-.0044, -.02]].map(([x, y]) => [x * s, y * s]), 16), shade(col, .9), .0086, null, { cut: false }); b.add(m);
+    const main = cardPiece(circle(.0036 * s, 0, -.0395 * s), peau, .005, null, { cut: false }); b.add(main);
+  }
+  add(P([[-.0035, .09], [.0035, .09], [.0035, .1], [-.0035, .1]]), shade(peau, .88), .004);
+  const tete = pts => smoothShape(pts.map(([x, y]) => [x * s, y * s]), 26);
+  add(tete([[-.0092, .108], [-.0075, .0985], [0, .0952], [.0075, .0985], [.0092, .108], [.0065, .1175], [0, .12], [-.0065, .1175]]), peau, .0052);
+  add(P([[-.009, .0885], [.009, .0885], [.0078, .0958], [-.0078, .0958]]), laine, .0096);                              // écharpe et son pan
+  add(P([[.002, .072], [.0065, .072], [.0062, .09], [.0015, .09]]), shade(laine, .9), .0106);
+  if (R() < .38) { add(tete([[-.0104, .1105], [.0104, .1105], [.0092, .119], [.004, .1245], [-.004, .1245], [-.0092, .119]]), laine, .0072); add(circle(.0032 * s, 0, .1258 * s), shade(laine, 1.15), .0062); add(P([[-.0106, .1095], [.0106, .1095], [.0106, .1128], [-.0106, .1128]]), shade(laine, .82), .0078); }
+  else add(tete([[-.0104, .105], [-.0085, .1125], [-.002, .1155], [.005, .1135], [.0085, .1105], [.0104, .105], [.0108, .1145], [.006, .1225], [0, .124], [-.006, .1225], [-.0108, .1145]]), cheveux, .0072);
+  const nuque = add(tete([[-.0096, .1], [.0096, .1], [.0104, .1085], [.006, .1135], [-.006, .1135], [-.0104, .1085]]), cheveux, .002); nuque.position.z = -.0037;     // de dos, on voit les cheveux
+  for (const k of [-1, 1]) add(circle(.00095 * s, k * .0034 * s, .1078 * s), '#2a211d', .0062);
+  add(P([[-.0022, .1015], [.0022, .1015], [.0014, .1006], [-.0014, .1006]]), '#a1584a', .0062);
+}
 function crowdStrip(x0, x1, z, n, t0, cols, { onWall = false } = {}) {
   const g = group(); g.position.set(0, 0, 0); const holds = [];
   uvScale(5);
@@ -836,10 +853,14 @@ function crowdStrip(x0, x1, z, n, t0, cols, { onWall = false } = {}) {
     const hold = new THREE.Group(); hold.position.set(x, y, zz); hold.rotation.y = R(-.4, .4); holds.push(hold);
     if (onWall || road.dist(x, zz) > .04) g.add(hold);    // la foule laisse l'avenue libre : les Trabant y passent
     const col = pick(cols);
-    hold.add(cardPiece(shapeOf([[-.022, 0], [.022, 0], [.024, h * .55], [.018, h * .72], [-.018, h * .72], [-.024, h * .55]]), col, .004));
-    const head = cardPiece(circle(.014, 0, h * .8), pick(['#e9c6a4', '#d9b08c', '#c99a74']), .0052); hold.add(head);
-    const hair = cardPiece(shapeOf([[-.015, h * .8], [-.013, h * .84], [0, h * .86], [.013, h * .84], [.015, h * .8], [.012, h * .82], [-.012, h * .82]]), pick(HAIRS), .0064); hold.add(hair);
-    if (R() < .4) { const arm = cardPiece(rect(-.004, 0, .004, .06), col, .0076); arm.position.set(.02, h * .68, 0); arm.rotation.z = -2.6; hold.add(arm); }
+    // tirages d'origine (gardés : le reste de la scène en dépend), remplacés par une vraie silhouette découpée, passant()
+    const brouillon = new THREE.Group();
+    brouillon.add(cardPiece(shapeOf([[-.022, 0], [.022, 0], [.024, h * .55], [.018, h * .72], [-.018, h * .72], [-.024, h * .55]]), col, .004));
+    const head = cardPiece(circle(.014, 0, h * .8), pick(['#e9c6a4', '#d9b08c', '#c99a74']), .0052); brouillon.add(head);
+    const hair = cardPiece(shapeOf([[-.015, h * .8], [-.013, h * .84], [0, h * .86], [.013, h * .84], [.015, h * .8], [.012, h * .82], [-.012, h * .82]]), pick(HAIRS), .0064); brouillon.add(hair);
+    let leve = false; if (R() < .4) { leve = true; const arm = cardPiece(rect(-.004, 0, .004, .06), col, .0076); arm.position.set(.02, h * .68, 0); arm.rotation.z = -2.6; brouillon.add(arm); }
+    const teinte = m => '#' + (Array.isArray(m.material) ? m.material[0] : m.material).color.getHexString();
+    aPart(() => passant(hold, h, col, teinte(head), teinte(hair), leve), Math.round((x * 97 + zz * 1013) * 1000) >>> 0);
   }
   uvScale(1);
   // la bande se dresse depuis son propre sol (dessus du mur, sol, avenue), pas depuis la page : elle ne sort pas du mur
@@ -848,9 +869,9 @@ function crowdStrip(x0, x1, z, n, t0, cols, { onWall = false } = {}) {
   return g;
 }
 crowdStrip(-1.75, -.25, 1.5, 9, 13.9, COATS);
-crowdStrip(.25, 1.35, 1.45, 6, 14.0, COATS);
+crowdStrip(.25, 1.35, 1.36, 6, 14.0, COATS);
 crowdStrip(-1.4, 1.1, 1.85, 12, 14.1, COATS);
-crowdStrip(-.9, .9, -2.1, 7, 14.2, ['#8a7e5f', '#5e6b7a', '#6d5a4a', '#7b6a5c', '#4f5a52']);
+crowdStrip(-.9, .9, -3.05, 7, 14.2, ['#8a7e5f', '#5e6b7a', '#6d5a4a', '#7b6a5c', '#4f5a52']);
 // d'autres arrivent pendant la nuit, au pied du mur côté Ouest
 crowdStrip(-2.0, -1.0, .62, 6, 17.0, COATS);
 crowdStrip(1.0, 1.6, .7, 4, 17.3, COATS);

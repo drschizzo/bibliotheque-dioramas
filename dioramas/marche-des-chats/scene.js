@@ -176,7 +176,7 @@ function backCard(pts, col, z, tk, extra) {           // lointain en carte qui s
       const top = .55 + 1.05 * Math.pow(Math.sin(Math.PI * (mx + 5.9) / 5.5), 1.4) - .04;
       const tw = cardPiece(shapeOf([[-.09 * s, 0], [.09 * s, 0], [.06 * s, .34 * s], [0, .41 * s], [-.06 * s, .34 * s]]), '#242853', .014); tw.position.set(mx, top, .016); g.add(tw);
       const win = cardPiece(rect(-.018 * s, .15 * s, .018 * s, .2 * s), '#000', .004, glowMatFor(0xffb35a)); win.position.set(mx, top, .025); g.add(win);
-      const sails = new THREE.Group(); sails.position.set(mx, top + .33 * s, .035); g.add(sails);
+      const sails = new THREE.Group(); sails.position.set(mx, top + .33 * s, .035); g.add(sails); rod(g, [mx, top + .33 * s, .018], [mx, top + .33 * s, .036], .012 * s, '#2a2948');   // l'axe des ailes sort de la tour
       for (let i = 0; i < 4; i++) {
         const arm = new THREE.Group(); arm.rotation.z = i * HALF; sails.add(arm);
         arm.add(cardPiece(rect(-.006 * s, 0, .006 * s, .36 * s), '#3b3a5c', .006));
@@ -201,6 +201,7 @@ function backCard(pts, col, z, tk, extra) {           // lointain en carte qui s
   backCard(pts, '#353c6e', ZB + .55, 7.9, g => {
     for (let k = 0; k < 34; k++) { const wx = R(-5.6, 5.6), wy = R(.12, .34); const m = cardPiece(rect(wx - .012, wy, wx + .012, wy + .025), '#000', .004, glowMatFor(R() < .6 ? 0xffb766 : 0xffd38a), { cut: false }); m.position.z = .012; g.add(m); }
     const dome = cardPiece(smoothShape([[1.0, .7], [1.05, .95], [1.22, 1.1], [1.39, .95], [1.44, .7]], 30), '#3c4378', .016); dome.position.z = .004; g.add(dome);
+    const tambour = cardPiece(rect(1.02, .3, 1.42, .76), '#3c4378', .012); tambour.position.z = -.003; g.add(tambour);     // le dôme repose sur la ville
     return [];
   });
 }
@@ -264,7 +265,7 @@ let bell = null;
     const ry = i * HALF, nx = Math.sin(ry), nz = Math.cos(ry);
     // carte de chaque face : mur plein jusqu'à 1,02, beffroi à baie en plein cintre au-dessus
     const hw = i % 2 ? a / 2 : a / 2 - th;   // les faces avant et arrière se glissent entre les faces latérales
-    const sh = shapeOf([[-hw, 0], [hw, 0], [hw, TW.h], [-hw, TW.h]]);
+    const sh = shapeOf([[-hw, -.0095], [hw, -.0095], [hw, TW.h], [-hw, TW.h]]);
     const arch = new THREE.Path(); arch.moveTo(-.085, 1.04); arch.lineTo(.085, 1.04); arch.lineTo(.085, 1.17); arch.absarc(0, 1.17, .085, 0, Math.PI, false); arch.lineTo(-.085, 1.04); sh.holes.push(arch);
     const face = new THREE.Group(); face.position.set(nx * (a / 2 - th / 2), 0, nz * (a / 2 - th / 2)); face.rotation.y = ry; g.add(face);
     const holder = new THREE.Group(); face.add(holder);
@@ -368,7 +369,7 @@ const LAMP = [-.6, .28];
   const g = new THREE.Group(); g.position.set(LAMP[0], groundAt(...LAMP), LAMP[1]); world.add(g);
   const green = '#2e4a3c';
   const base = new THREE.Mesh(new THREE.CylinderGeometry(.018, .026, .05, 10), paperMat(green)); base.position.y = .025; g.add(base);
-  rod(g, [0, .05, 0], [0, .36, 0], .0065, green);
+  rod(g, [0, .05, 0], [0, .372, 0], .0065, green);
   for (const y of [.12, .3]) { const ri = new THREE.Mesh(new THREE.TorusGeometry(.009, .0025, 6, 12), paperMat(green)); ri.rotation.x = HALF; ri.position.y = y; g.add(ri); }
   const head = new THREE.Group(); head.position.y = .37; g.add(head);
   const glass = new THREE.Mesh(new THREE.CylinderGeometry(.03, .018, .06, 4, 1), glowMatFor(0xffcf7a)); glass.position.y = .03; glass.rotation.y = Math.PI / 4; head.add(glass);
@@ -398,7 +399,7 @@ let rooster = null;
   const g = new THREE.Group(); g.position.set(CART[0], groundAt(...CART), CART[1]); g.rotation.y = .35; world.add(g);
   const wood = '#8a6440';
   const bed = new THREE.Mesh(new THREE.BoxGeometry(.24, .012, .14), paperMat(wood)); bed.position.y = .075; g.add(bed);
-  for (const sz of [-1, 1]) { const sideB = new THREE.Mesh(new THREE.BoxGeometry(.24, .035, .006), paperMat(shade(wood, .85))); sideB.position.set(0, .098, sz * .067); g.add(sideB); }
+  for (const sz of [-1, 1]) { const sideB = new THREE.Mesh(new THREE.BoxGeometry(.24, .035, .006), paperMat(shade(wood, .85))); sideB.position.set(0, .098, sz * .0675); g.add(sideB); }
   for (const sz of [-1, 1]) {
     const wh = new THREE.Group(); wh.position.set(.02, .06, sz * .085); g.add(wh);
     const rim = new THREE.Mesh(new THREE.TorusGeometry(.056, .005, 6, 24), paperMat('#4a3a2c')); wh.add(rim);
@@ -511,7 +512,7 @@ stall(YARN[0], YARN[1], { cols: ['#b8372c', '#f1ece0'], t0: 12.4, goods: g => { 
   for (let k = 0; k < 12; k++) { const an = k / 12 * Math.PI * 2; rod(g, [.004 + Math.cos(an) * .024, .051, Math.sin(an) * .024], [.004 + Math.cos(an) * .03, .073, Math.sin(an) * .03], .0012, '#7d5d36', { segs: 4 }); }   // osier
   const cols = ['#c23b2e', '#e3b23c', '#4a7fb5', '#5f9a5a', '#d48ab0', '#efe6d2'];
   for (let k = 0; k < 9; k++) {
-    const r = .009, ball = new THREE.Group(); ball.position.set(.004 + R(-.018, .018), .07 + (k > 5 ? .012 : 0), R(-.08, .08) * (k < 6 ? .35 : 1.2)); g.add(ball);
+    const r = .009, ball = new THREE.Group(); ball.position.set(.004 + R(-.018, .018), .07 + (k > 5 ? .012 : 0), R(-.08, .08) * (k < 6 ? .35 : .2)); g.add(ball);
     const col = cols[k % cols.length], s = new THREE.Mesh(new THREE.SphereGeometry(r, 12, 10), paperMat(col)); ball.add(s);
     for (let j = 0; j < 4; j++) { const tor = new THREE.Mesh(new THREE.TorusGeometry(r * 1.01, .0007, 4, 24), paperMat(shade(col, .8))); tor.rotation.set(R(0, 3), R(0, 3), 0); ball.add(tor); }
   }
@@ -543,7 +544,7 @@ const jarN = new THREE.Group();
 // la caisse de Neige sous la fenêtre de Monsieur Anselme, et celle du violoneux
 const NEIGE_BOX = [TX1 - .09, -.9];
 const FIDDLE_BOX = [-.12, -.53];
-const crates = [crateAt(NEIGE_BOX[0], NEIGE_BOX[1], YT, HALF, '#b9976a'), crateAt(FIDDLE_BOX[0], FIDDLE_BOX[1], YT, .3, '#9c7b52'), crateAt(-.62, -1.28, YT, .1, '#a8865c')];
+const crates = [crateAt(NEIGE_BOX[0], NEIGE_BOX[1], YT, HALF, '#b9976a'), crateAt(FIDDLE_BOX[0], FIDDLE_BOX[1], YT, .3, '#9c7b52'), crateAt(-.53, -1.29, YT, .1, '#a8865c')];
 crates.forEach((c, i) => dropIn(c, 12.0 + i * .15, .45, .5, .03));
 const NY = YT + .045 * SC, FB = [FIDDLE_BOX[0], YT + .045 * SC, FIDDLE_BOX[1]];
 jarN.position.set(NEIGE_BOX[0] - .035, NY, NEIGE_BOX[1] - .05); world.add(jarN);
@@ -649,17 +650,17 @@ const manLight = t => smooth(prog(t, 21.5, 21.6)) * (1 - smooth(prog(t, 24.6, 24
     const out = smooth(prog(t, 21.75, 22.25)) * (1 - smooth(prog(t, 24.05, 24.4)));
     // accoudé à l'appui (1 cm plus haut), il se penche moins (3,5 cm au lieu de 5,5) : son buste passait sous l'appui,
     // dans le mur, la caisse et Neige
-    man.g.position.set(WIN.x + .045 - .035 * out, WIN.y - .052 * 1.15 + .01, WIN.z);
+    man.g.position.set(WIN.x + .078 - .03 * out, WIN.y - .052 * 1.15 + .016, WIN.z);
     man.g.rotation.y = Math.PI;
     posePuppet(man, t, 'idle');
     const ts = step12(t);
     const raise = smooth(prog(t, 22.25, 22.5)) * (1 - smooth(prog(t, 23.0, 23.2)));
     const pat = smooth(prog(t, 23.15, 23.35)) * (1 - smooth(prog(t, 23.75, 23.9)));
     const yawn = smooth(prog(t, 23.85, 24.0)) * (1 - smooth(prog(t, 24.15, 24.3)));
-    man.body.rotation.z = -.32 * out + .12 * yawn;     // pour la caresse, seul le bras descend (le buste plongeait dans Neige)
+    man.body.rotation.z = -.22 * out + .12 * yawn;     // pour la caresse, seul le bras descend (le buste plongeait dans Neige)
     // (penché, son bras libre pendait jusque dans Neige : il le pose en avant sur l'appui)
     man.arms[1].rotation.z = .7 + 1.5 * raise + .18 * raise * osc(ts, 2.2) - .3 * pat;
-    man.arms[0].rotation.z = .15 + .6 * out + .6 * pat + .15 * pat * osc(ts, 9) + 2.4 * yawn;
+    man.arms[0].rotation.z = .15 + .6 * out + .72 * pat + .12 * pat * osc(ts, 9) + 2.4 * yawn;
     holderC.rotation.z = -(man.arms[1].rotation.z + man.body.rotation.z);       // la bougie reste droite
     flame.scale.set(1, 1 + .25 * osc(ts, 13), 1);
     halo.intensity = vis ? .22 * dayAmount(t) : 0;
@@ -742,7 +743,7 @@ cats.fish = catA(world, chat({ coat: '#d9822b', marks: 'tabby', markCol: '#9e521
   // (la lanterne pend juste au-dessus de la trappe : il en sort et y rentre 2,5 cm en avant, sa queue dressée la touchait ;
   //  il se tient 2 cm plus loin de son étal, sa patte entrait dans le plateau ; il rentre le premier, les autres attendent ;
   //  entre son étal et la trappe, il passe le long du parapet : tout droit, il traversait le cageot de poissons)
-  K(16.4, atP(HATCH, .025)), K(16.8, atP(HATCH, .12)), K(17.05, at(-.72, -1.06)), K(17.25, at(-.72, -.85)), K(17.4, [FISH[0] - .15, YT, FISH[1]]),
+  K(16.4, atP(HATCH, .045)), K(16.8, atP(HATCH, .12)), K(17.05, at(-.72, -1.06)), K(17.25, at(-.72, -.85)), K(17.4, [FISH[0] - .15, YT, FISH[1]]),
   K(26.8, [FISH[0] - .15, YT, FISH[1]]), K(27.0, at(-.72, -.85)), K(27.2, at(-.72, -1.06)), K(27.5, atP(HATCH, .1)), K(27.85, atP(HATCH, .025)),
 ], 16.4, { freeze: FZ, gone: 27.8, face: () => [1, FISH[1]], idle: 'stand', pose: (t, m) => (m === 'stand' && ((t > 19.0 && t < 19.8) || (t > 20.7 && t < 21.5) || (t > 25.1 && t < 25.7)) ? 'paw' : null) });
 // la mercière : chatte écaille de tortue
@@ -780,7 +781,7 @@ cats.kitten = catA(world, chat({ coat: '#e49a4a', marks: 'tabby', markCol: '#b86
   K(20.2, at(.12, -.5)), K(20.7, at(.06, -.56)), K(21.4, at(.08, -.62)),
   K(25.2, at(.08, -.62)), K(25.45, at(.05, -.54)),
   ...J(25.5, 25.85, at(.05, -.54), at(.12, -.49), .1),
-  K(26.4, at(.2, -.5)), K(27.6, at(.2, -.5)), K(28.2, at(-.05, -.85)), K(28.4, at(-.05, -.85)), K(28.9, at(-.2, -1.0)), K(29.25, atP(HATCH, .06)), K(29.45, atP(HATCH)),
+  K(26.4, at(.17, -.57)), K(27.6, at(.17, -.57)), K(28.2, at(-.05, -.85)), K(28.4, at(-.05, -.85)), K(28.9, at(-.2, -1.0)), K(29.25, atP(HATCH, .06)), K(29.45, atP(HATCH)),
 ], 17.5, { freeze: FZ, gone: 29.4, face: t => (t > 26 && t < 27.6 ? [.3, -.47] : [MOTH_L[0], MOTH_L[2]]), pose: (t, m) => (m === 'sit' && ((t > 20.2 && t < 20.7) || (t > 26.4 && t < 27.5)) ? 'paw' : null) });
 // la pelote rouge du chaton, et le fil qui la relie au panier de la mercière
 {
@@ -872,7 +873,7 @@ cats.gris = catA(world, chat({ coat: '#8d8e98', dark: '#6e6f79', marks: 'tabby',
   ...J(18.95, 19.15, LB2, G_EAVE, .035),
   K(19.5, slope(B2, LB[0], -.86, .012)), K(19.8, ridge(B2, LB[0] + .25)), K(20.0, R2),
   ...J(20.05, 20.25, R2, PARA_L, .02), ...J(20.3, 20.5, PARA_L, IN_L(-.9), .02),
-  K(20.75, atP(buyer(FISH))), K(25.7, atP(buyer(FISH))), K(25.95, at(-.3, -1.07)), K(26.2, at(-.7, -1.07)), K(26.35, IN_L(-1.07)),   // (par derrière l'étal, pas au travers ; et loin du panier)
+  K(20.64, at(-.68, -.62)), K(20.75, atP(buyer(FISH), .02)), K(25.7, atP(buyer(FISH), .02)), K(25.95, at(-.3, -1.07)), K(26.2, at(-.7, -1.07)), K(26.35, IN_L(-1.07)),   // (par derrière l'étal, pas au travers ; et loin du panier)
   ...J(26.4, 26.6, IN_L(-1.07), PARA_L, .02), ...J(26.65, 26.85, PARA_L, R2, .02),
   K(27.3, ridge(B2, M_UP[0] + .02)), K(27.8, slope(B2, M_UP[0] - .02, -.78, .012)), K(28.2, M_UP), K(28.3, D2W), K(28.4, D2.sill),
 ], 16.4, { freeze: FZ, gone: 28.4, face: t => [-2, FISH[1]], idle: 'stand' });
@@ -890,23 +891,23 @@ const S1 = B1.skylights[0].at;
 // (R2b : 11 cm du bout de la maison jaune ; à 6 cm, la Pie y atterrissait l'arrière-train dans le pignon de la maison rose)
 const R1 = ridge(B1, B1.x + B1.w / 2 - .05), R2b = ridge(B2, B2.x - B2.w / 2 + .11);
 cats.pie = catA(world, chat({ coat: '#f1ede4', marks: 'patch', markCol: '#5e5f6a', eye: '#c9a63a', tail: 's', scale: .95 }), [
-  K(17.0, S1), K(17.6, slope(B1, S1[0] + .07, -.84, .012)), K(17.9, ridge(B1, S1[0] + .1)), K(18.4, R1),
+  K(17.0, slope(B1, S1[0] + .06, S1[2], .012)), K(17.35, slope(B1, S1[0] + .12, S1[2], .012)), K(17.65, slope(B1, S1[0] + .12, -.84, .012)), K(17.9, ridge(B1, S1[0] + .1)), K(18.4, R1),
   ...J(18.45, 18.7, R1, R2b, .03),
   K(19.6, R2),
   ...J(19.65, 19.85, R2, PARA_L, .02), ...J(19.9, 20.1, PARA_L, IN_L(-1.0), .02),
   K(20.4, at(-.72, -.52)), K(20.7, at(-.3, -.5)), K(20.85, atP(buyer(FISH), .13)), K(26.9, atP(buyer(FISH), .13)), K(27.05, at(-.3, -.52)), K(27.3, at(-.68, -.55)), K(27.55, IN_L(-1.07)),   // (par derrière l'étal, à l'aller comme au retour)
   ...J(27.6, 27.8, IN_L(-1.07), PARA_L, .02), ...J(27.85, 28.05, PARA_L, R2, .02),
   K(28.5, R2b), ...J(28.55, 28.8, R2b, R1, .045),
-  K(29.0, ridge(B1, S1[0] + .1)), K(29.2, slope(B1, S1[0] + .07, -.84, .012)), K(29.45, S1),
+  K(29.0, ridge(B1, S1[0] + .1)), K(29.1, slope(B1, S1[0] + .12, -.84, .012)), K(29.25, slope(B1, S1[0] + .12, S1[2], .012)), K(29.45, S1),
 ], 17.0, { freeze: FZ, gone: 29.45, face: () => [-1, FISH[1]], idle: 'stand' });
 // le rendez-vous de Manet : un chat noir et un chat blanc nez à nez sur le faîtage de la maison verte
 const S4 = B4.skylights[0].at;
 cats.manetN = catA(world, chat({ coat: '#1c1b21', dark: '#121116', eye: '#d9c43a', tail: 'question', scale: .9 }), [
-  K(17.5, S4), K(18.0, slope(B4, S4[0] - .03, -.84, .012)), K(18.3, ridge(B4, S4[0] - .06)), K(27.4, ridge(B4, S4[0] - .06)), K(27.8, slope(B4, S4[0] - .03, -.84, .012)), K(28.2, S4),
+  K(17.5, slope(B4, S4[0] - .06, S4[2], .012)), K(17.8, slope(B4, S4[0] - .12, S4[2], .012)), K(18.05, slope(B4, S4[0] - .12, -.84, .012)), K(18.3, ridge(B4, S4[0] - .06)), K(27.4, ridge(B4, S4[0] - .06)), K(27.65, slope(B4, S4[0] - .12, -.84, .012)), K(27.9, slope(B4, S4[0] - .12, S4[2], .012)), K(28.2, S4),
 ], 17.5, { gone: 28.2, face: () => [3, B4.z], freeze: FZ });
 cats.manetB = catA(world, chat({ coat: '#f4f0e8', dark: '#dcd6cc', eye: '#7fc0a0', tail: 's', scale: .9 }), [
-  K(17.9, S4), K(18.4, slope(B4, S4[0] + .05, -.82, .012)), K(18.8, ridge(B4, S4[0] + .2)), K(27.6, ridge(B4, S4[0] + .2)), K(28.25, slope(B4, S4[0] + .05, -.82, .012)), K(28.75, S4),   // (après le noir : ils se croisaient dans la tabatière)
-], 17.9, { gone: 28.75, face: () => [1, B4.z], freeze: FZ, idle: 'sit' });
+  K(17.9, slope(B4, S4[0] + .06, S4[2], .012)), K(18.2, slope(B4, S4[0] + .12, S4[2], .012)), K(18.45, slope(B4, S4[0] + .12, -.82, .012)), K(18.8, ridge(B4, S4[0] + .2)), K(27.7, ridge(B4, S4[0] + .2)), K(28.2, slope(B4, S4[0] + .12, -.82, .012)), K(28.5, slope(B4, S4[0] + .12, S4[2], .012)), K(28.8, S4),   // (après le noir : ils se croisaient dans la tabatière)
+], 17.9, { gone: 28.8, face: () => [1, B4.z], freeze: FZ, idle: 'sit' });
 // le gros matou endormi contre la souche tiède de la maison crème (il ne se réveille pas)
 cats.matou = catA(world, chat({ coat: '#9a8a76', marks: 'tabby', markCol: '#5e5244', eye: '#b8a43a', tail: 'low', scale: 1.05 }), [
   K(0, [F1.chimneys[0].x - .1, F1.ridgeY - .002, F1.z]),

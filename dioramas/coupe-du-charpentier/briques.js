@@ -2,6 +2,7 @@
 // dirigeable en fuseaux de papier, colonne cannelée à chapiteau, lézard, chapeaux de pantins.
 import * as THREE from 'three';
 import {
+  relief,
   paperMat, shade, cardPiece, flatPiece, shapeOf, rect, circle, uvScale, bake, rod, curvedCard, bradMat, foilMat, glowMat,
   osc, step12, cyc, R, pick, zigzag,
 } from 'diorama';
@@ -65,7 +66,7 @@ export function camel({ body = '#c79a62', dark, saddle = ['#a8322c', '#2f4f86', 
   }
   brads(b, -.052, .118, .009); brads(b, .04, .118, .009);
   uvScale(1);
-  legs.forEach(l => bake(l)); bake(head); bake(neck, { skip: [head] });
+  relief({ body: b, legs, neck, head }); legs.forEach(l => bake(l)); bake(head); bake(neck, { skip: [head] });
   bake(b, { skip: [...legs, neck] });
   return { g, body: b, legs, arms: [], neck, head, kind: 'beast', s: scale };
 }
@@ -87,7 +88,7 @@ export function goat({ body = '#5a4636', belly = '#e8dcc6', scale = 1 } = {}) {
   both(head, circle(.0015, .009, .001), '#d8b23a', T / 2, .0006); both(head, rect(.0085, 0, .0095, .002), '#111', T / 2 + .0006, .0004);
   b.add(cardPiece(shapeOf([[-.028, .05], [-.036, .062], [-.032, .064], [-.025, .054]]), body, T));             // queue dressée
   uvScale(1);
-  legs.forEach(l => bake(l)); bake(head); bake(b, { skip: [...legs, head] });
+  relief({ body: b, legs, head }); legs.forEach(l => bake(l)); bake(head); bake(b, { skip: [...legs, head] });
   return { g, body: b, legs, arms: [], head, kind: 'beast', s: scale };
 }
 
@@ -169,7 +170,7 @@ export function sidecarBike({ paint = '#4f5a3a', car = '#4f5a3a', trim = '#c9b27
   // moteur bicylindre à plat : carter, cylindres à ailettes, culasses
   const crank = cardPiece(shapeOf([[-.012, .02], [.024, .02], [.03, .03], [.026, .052], [-.008, .056], [-.016, .044]]), '#8e8a82', .016); g.add(crank);
   for (const sg of [1, -1]) {
-    const cyl = new THREE.Group(); cyl.position.set(.016, .04, sg * .018); g.add(cyl);
+    const cyl = new THREE.Group(); cyl.position.set(.016, .04, sg * .018); g.add(cyl); rod(cyl, [0, 0, -sg * .012], [0, 0, sg * .02], .0065, '#8e8a82');   // le fût relie le cylindre au carter
     for (let k = 0; k < 6; k++) { const fin = new THREE.Mesh(new THREE.CylinderGeometry(.011 - k * .0004, .011 - k * .0004, .0016, 14), paperMat(k % 2 ? '#a9a59c' : '#8e8a82')); fin.rotation.x = Math.PI / 2; fin.position.z = sg * k * .0034; cyl.add(fin); }
     const head = new THREE.Mesh(new THREE.BoxGeometry(.018, .016, .006), paperMat('#7b776f')); head.position.z = sg * .022; cyl.add(head);
     rod(g, [.024, .03, sg * .036], [-.045, .022, sg * .03], .0026, '#c8c4bb', { metal: true });       // échappement

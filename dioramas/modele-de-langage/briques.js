@@ -193,7 +193,7 @@ export function shelf(parent, { cx, cz, slots, knobs = 10 }) {
     };
     const H = topY - SL.base, pw = .2;
     const p = printedCard(pw, H, .006, side, paperMat('#d8cbb2'), '#efe4cc', { px: 256 });
-    p.rotation.y = -HALF; p.position.set(-W / 2 - .02, SL.base + H / 2, 0); parts.frame.add(p);
+    p.rotation.y = -HALF; p.position.set(-W / 2 - .0045, SL.base + H / 2, 0); parts.frame.add(p);
   }
   bake(parts.frame, { skip: [] });
   return { g, W, D, sx, rowY, topY, rows, slots, parts, cardZ: .02, worldX: k => cx + sx(k) };

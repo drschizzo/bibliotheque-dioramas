@@ -208,7 +208,8 @@ const pillarAt = {};                                 // [row][col] → sol sous 
 ZS.forEach((z, r) => XS.forEach((x, i) => { const g0 = groundUnder(x, z, .045); pillarAt[r + ',' + i] = g0 < YF - .12 ? g0 : null; }));
 const TOPP = YF - .055;                              // haut des piliers (sous les longrines)
 ZS.forEach((z, r) => {
-  const row = group(), tR = 8.9 + (ZS.length - 1 - r) * .2;
+  const row = group(); row.userData.encastre = true;       // charpente à tenons : les traverses passent dans les piliers
+  const tR = 8.9 + (ZS.length - 1 - r) * .2;
   const beams = group();
   XS.forEach((x, i) => {
     const g0 = pillarAt[r + ',' + i]; if (g0 === null) return;
@@ -324,7 +325,7 @@ const OVER = .14, THETA = .7;
 const mainRoof = hipRoof(hall, { y: HH - OVER * Math.tan(THETA) + .022, W: HW + 2 * OVER, D: HD + 2 * OVER + .03, theta: THETA, col: BARK, stripCol: BARK2, bandCol: BARKE, t0: 12.4, dur: .75, band: .07, bandTh: .03, strips: 9 });
 mainRoof.g.position.z = -.015;
 // trois grandes lanternes sous l'égout
-for (const x of [-.45, 0, .45]) { const l = chochin(hall, x, HH - .07, HD / 2 + .1, { r: .034, h: .075, col: '#efe4cc', glow: '#ffbf6a' }); onUpdate(t => { l.visible = t > 13.9; l.rotation.z = .03 * osc(step12(t), 1.5, x) * (1 + 3 * GUST(t)); }); }
+for (const x of [-.45, 0, .45]) { const l = chochin(hall, x, HH - .155, HD / 2 + .095, { r: .034, h: .075, col: '#efe4cc', glow: '#ffbf6a', corde: .068 }); onUpdate(t => { l.visible = t > 13.9; l.rotation.z = .03 * osc(step12(t), 1.5, x) * (1 + 3 * GUST(t)); }); }
 // les deux ailes à pignon (yokurō) qui s'avancent sur la terrasse
 for (const [wx, k] of [[-.775, 0], [1.175, 1]]) {
   const wing = group(); wing.position.set(wx, YF, -.26);
@@ -357,7 +358,7 @@ for (const [wx, k] of [[-.775, 0], [1.175, 1]]) {
     const s = cardPiece(rect(0, -.045, Ls, 0), SC, .012, null, { cut: false }); s.position.set(STAIR.x0, YF, z); s.rotation.z = -slope; frame.add(s);
     for (const u of [.25, .55, .82]) { const x = lerp(STAIR.x0, STAIR.x1, u), y = YF - u * rise - .04; if (y - G > .03) block(frame, x - .011, G, z - .011, x + .011, y, z + .011, WOOD); }
     for (let u = 0; u <= 1.001; u += .125) { const x = lerp(STAIR.x0, STAIR.x1, u) + .01, y = YF - u * rise; block(frame, x - .005, y, z - .005, x + .005, y + .075, z + .005, SC); }
-    const hr = cardPiece(rect(0, .07, Ls, .082), SC, .01, null, { cut: false }); hr.position.set(STAIR.x0 + .01, YF, z); hr.rotation.z = -slope; frame.add(hr);
+    const hy = .075 * Math.cos(slope), hr = cardPiece(rect(0, hy - .007, Ls, hy + .005), SC, .01, null, { cut: false }); hr.position.set(STAIR.x0 + .01, YF, z); hr.rotation.z = -slope; frame.add(hr);
   }
   bake(frame);
   onUpdate(t => {
@@ -375,7 +376,7 @@ const VERM = '#c5452d', WHITE = '#efe7d6', TILE = '#5c6067';
   const px = -2.15, pz = -1.95, top0 = groundUnder(px, pz, .62) + .03;
   const pag = group(); pag.position.set(px, 0, pz); pag.rotation.y = .25;
   blockers.push({ x: px, z: pz, r: .45 });
-  const pod = group(pag); block(pod, -.27, G, -.27, .27, top0, .27, '#9a958b'); block(pod, -.29, top0 - .02, -.29, .29, top0, .29, '#aaa499'); bake(pod); dropIn(pod, 9.2, .5, .5, .02);
+  const pod = group(pag); block(pod, -.27, G, -.27, .27, top0 - .001, .27, '#9a958b'); block(pod, -.29, top0 - .02, -.29, .29, top0, .29, '#aaa499'); bake(pod); dropIn(pod, 9.2, .5, .5, .02);
   const B = [.34, .29, .24], H = [.17, .15, .13];
   let y = top0;
   const pdeco = (side, c, L, w, h) => {
@@ -388,7 +389,7 @@ const VERM = '#c5452d', WHITE = '#efe7d6', TILE = '#5c6067';
     }
     for (let k = 0; k <= n; k++) { const bx = -w / 2 + k * w / n; const col = cardPiece(rect(bx - .011, 0, bx + .011, h), VERM, .004, null, { cut: false }); col.position.z = L(2); c.add(col); }
     const band = cardPiece(rect(-w / 2, h - .04, w / 2, h - .028), VERM, .003, null, { cut: false }); band.position.z = L(3); c.add(band);
-    for (let bx = -w / 2 + .02; bx < w / 2 - .01; bx += .05) { const br = cardPiece(rect(bx - .012, h - .028, bx + .012, h), '#d8b04a', .004, null, { cut: false }); br.position.z = L(3); c.add(br); }
+    for (let bx = -w / 2 + .02; bx < w / 2 - .01; bx += .05) { const br = cardPiece(rect(bx - .012, h - .0276, bx + .012, h - .0006), '#d8b04a', .004, null, { cut: false }); br.position.z = L(3); c.add(br); }
   };
   for (let i = 0; i < 3; i++) {
     const tier = group(pag); tier.position.y = y;
@@ -402,7 +403,7 @@ const VERM = '#c5452d', WHITE = '#efe7d6', TILE = '#5c6067';
         const add = (geo, yy) => { const m = new THREE.Mesh(geo, bz); m.position.y = yy; f.add(m); };
         add(new THREE.CylinderGeometry(.006, .006, .34, 8), .17);
         add(new THREE.CylinderGeometry(.03, .035, .03, 8), .015);
-        for (let k = 0; k < 9; k++) add(new THREE.TorusGeometry(.022 - k * .0012, .0035, 6, 16).rotateX(Math.PI / 2), .06 + k * .022);
+        for (let k = 0; k < 9; k++) { const r = .022 - k * .0012, yy = .06 + k * .022; add(new THREE.TorusGeometry(r, .0035, 6, 16).rotateX(Math.PI / 2), yy); for (const q of [0, 1]) add(new THREE.CylinderGeometry(.0016, .0016, 2 * r, 5).rotateX(Math.PI / 2).rotateY(q * Math.PI / 2), yy); }   // anneaux à rayons
         const fl = cardPiece(shapeOf([[-.018, 0], [.018, 0], [.024, .02], [.01, .03], [.014, .045], [0, .06], [-.014, .045], [-.01, .03], [-.024, .02]]), '#8c7a43', .004, bz); fl.position.y = .27; f.add(fl);
         add(new THREE.SphereGeometry(.009, 10, 8), .345);
         return f;
@@ -437,6 +438,7 @@ const VERM = '#c5452d', WHITE = '#efe7d6', TILE = '#5c6067';
   const up = group(g); up.position.y = .3;
   walls(up, { w: .62, d: .22, h: .09, t0: 10.9, col: WHITE, step: .06, deco: (side, c, L, w, h) => { for (let k = 0; k <= 4; k++) { const bx = -w / 2 + k * w / 4; const col = cardPiece(rect(bx - .009, 0, bx + .009, h), VERM, .003, null, { cut: false }); col.position.z = L(0); c.add(col); } const b = cardPiece(rect(-w / 2, h - .02, w / 2, h), '#d8b04a', .003, null, { cut: false }); b.position.z = L(1); c.add(b); } });
   hipRoof(up, { y: .09 - .1 * Math.tan(.62) + .015, W: .82, D: .42, theta: .62, col: BARK, stripCol: BARK2, bandCol: BARKE, t0: 11.25, dur: .55, band: .04, bandTh: .02, strips: 5 });
+  { const bm = group(up); block(bm, -.3, 0, -.011, .3, .014, .011, VERM); onUpdate(t => { bm.visible = t > 11.5; }); }   // la solive où pend la lanterne
   const big = chochin(g, 0, .285, .0, { r: .04, h: .085, col: '#c8382b', glow: '#ff9a50' }); onUpdate(t => { big.visible = t > 11.5; });
 }
 
@@ -450,6 +452,7 @@ let bellBeam, BELL_TOP = 0;
   const fr = group(g);
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) rod(fr, [sx * .14, .045, sz * .14], [sx * .12, .33, sz * .12], .012, VERM);
   for (const s of [-1, 1]) { block(fr, -.15, .3, s * .12 - .01, .15, .325, s * .12 + .01, VERM); block(fr, s * .12 - .01, .3, -.15, s * .12 + .01, .325, .15, VERM); block(fr, -.15, .12, s * .13 - .007, .15, .135, s * .13 + .007, VERM); }
+  block(fr, -.13, .3, -.012, .13, .325, .012, VERM); block(fr, -.13, .3, -.04, -.11, .32, .04, VERM);      // la poutre qui porte la cloche et le bélier
   bake(fr);
   // la cloche de bronze et son anse, pendue à la poutre
   const bell = group(g); bell.position.y = .3;
@@ -458,16 +461,16 @@ let bellBeam, BELL_TOP = 0;
     for (let k = 0; k < 3; k++) { const ring = new THREE.Mesh(new THREE.TorusGeometry(.0405 + k * .002, .0018, 4, 22), paperMat('#66735f')); ring.rotation.x = Math.PI / 2; ring.position.y = -.04 - k * .035; bell.add(ring); }
     rod(bell, [0, -.005, 0], [0, .0, 0], .006, '#3d4538'); }
   // la poutre de frappe (shumoku), pendue à deux cordes
-  bellBeam = group(g); bellBeam.position.set(-.12, .27, 0);
-  { rod(bellBeam, [0, -.1, -.03], [.0, 0, -.03], .0012, '#d9c9a2'); rod(bellBeam, [0, -.1, .03], [0, 0, .03], .0012, '#d9c9a2');
-    const log = new THREE.Mesh(new THREE.CylinderGeometry(.011, .011, .1, 10), paperMat('#b3936b')); log.rotation.z = Math.PI / 2; log.position.set(-.02, -.1, 0); bellBeam.add(log); }
+  bellBeam = group(g); bellBeam.position.set(-.12, .301, 0);
+  { rod(bellBeam, [-.05, -.124, 0], [0, 0, -.03], .0012, '#d9c9a2'); rod(bellBeam, [.01, -.124, 0], [0, 0, .03], .0012, '#d9c9a2');
+    const log = new THREE.Mesh(new THREE.CylinderGeometry(.011, .011, .1, 10), paperMat('#b3936b')); log.rotation.z = Math.PI / 2; log.position.set(-.02, -.131, 0); bellBeam.add(log); }
   onUpdate(t => { const p = life(t, 10.6, 11.1); fr.visible = p > 0; fr.scale.y = Math.max(.01, spring(p)); const q = life(t, 11.6, 12.0); bell.visible = bellBeam.visible = q > 0; bell.scale.setScalar(Math.max(.01, spring(q))); });
   hipRoof(g, { y: .325 - .09 * Math.tan(.6) + .016, W: .42, D: .42, theta: .6, col: BARK, stripCol: BARK2, bandCol: BARKE, t0: 11.1, dur: .5, band: .035, bandTh: .02, strips: 4 });
   // la frappe : la poutre recule puis vient heurter la cloche (deux coups)
   onUpdate(t => {
     const strike = u => { const a = prog(t, u, u + .5), b = prog(t, u + .5, u + .62), c2 = prog(t, u + .62, u + 1.2); return a < 1 ? -.55 * easeInOut(a) : b < 1 ? lerp(-.55, .12, b) : .12 * (1 - easeOut(c2)); };
     const s = t < 25.9 ? strike(24.8) : strike(25.9);
-    bellBeam.rotation.z = s; bell.rotation.z = .05 * Math.max(0, Math.sin((t - 25.42) * 9)) * Math.exp(-(t - 25.42)) * (t > 25.42 ? 1 : 0) + .05 * Math.max(0, Math.sin((t - 26.52) * 9)) * Math.exp(-(t - 26.52)) * (t > 26.52 ? 1 : 0);
+    bellBeam.rotation.z = s * .76; bell.rotation.z = .05 * Math.max(0, Math.sin((t - 25.42) * 9)) * Math.exp(-(t - 25.42)) * (t > 25.42 ? 1 : 0) + .05 * Math.max(0, Math.sin((t - 26.52) * 9)) * Math.exp(-(t - 26.52)) * (t > 26.52 ? 1 : 0);
   });
 }
 
@@ -508,26 +511,26 @@ const benches = [];
   const fl = flatPiece(rect(-.24, -.15, .24, .15), '#b29a74', .012); g.add(fl); dropIn(fl, 10.3, .4, .4, .02);
   walls(g, { w: .48, d: .3, h: .2, t0: 10.5, col: '#a9875d', skip: ['front'], step: .1, deco: (side, c, L, w, h) => {
     for (let k = 0; k < 9; k++) { const v = cardPiece(rect(-w / 2 + .02 + k * (w - .04) / 8 - .002, .02, -w / 2 + .02 + k * (w - .04) / 8 + .002, h - .03), '#c9b089', .001, null, { cut: false }); v.position.z = L(0); c.add(v); }   // stores de roseau
-    for (const bx of [-w / 2 + .012, w / 2 - .012]) { const col = cardPiece(rect(bx - .01, 0, bx + .01, h), '#5e4634', .003, null, { cut: false }); col.position.z = L(1); c.add(col); }
+    for (const bx of [-w / 2 + .012, w / 2 - .012]) { const col = cardPiece(rect(bx - .01, 0, bx + .01, h - .0006), '#5e4634', .003, null, { cut: false }); col.position.z = L(1); c.add(col); }
   } });
-  const fp = group(g); for (const x of [-.228, .228]) block(fp, x - .01, .012, .128, x + .01, .2, .148, '#5e4634'); block(fp, -.24, .18, .13, .24, .2, .148, '#5e4634'); bake(fp);
+  const fp = group(g); for (const x of [-.228, .228]) block(fp, x - .01, .012, .128, x + .01, .1985, .148, '#5e4634'); block(fp, -.24, .19, .13, .24, .2, .148, '#5e4634'); bake(fp);
   onUpdate(t => { const p = life(t, 10.7, 11.1); fp.visible = p > 0; fp.scale.y = Math.max(.01, spring(p)); });
   const rh = group(g); rh.rotation.y = Math.PI / 2;
   gableRoof(rh, { y: .19, W: .42, L: .6, theta: .62, col: '#a58a57', stripCol: '#8c7445', bandCol: '#bba26b', gableCol: '#c9b089', frame: '#5e4634', t0: 10.9, strips: 5 });
   // rangée de lanternes rouges sous l'auvent
   const lan = [];
-  for (let k = 0; k < 5; k++) { const l = chochin(g, -.2 + k * .1, .18, .175, { r: .02, h: .045 }); lan.push(l); }
+  for (let k = 0; k < 5; k++) { const l = chochin(g, -.2 + k * .1, .163, .175, { r: .02, h: .045, corde: .03 }); lan.push(l); }
   onUpdate(t => lan.forEach((l, k) => { l.visible = t > 11.6 + k * .06; l.rotation.z = .05 * osc(step12(t), 1.8, k) * (1 + 3 * GUST(t)); }));
   // bancs couverts de feutre rouge (mōsen) et grande ombrelle plantée
   for (const [bx, bz, r] of [[-.12, .32, 0], [.2, .36, .1]]) {
     const b = group(g); b.position.set(bx, 0, bz); b.rotation.y = r;
-    for (const sx of [-1, 1]) for (const sz of [-1, 1]) block(b, sx * .1 - .006, .012, sz * .035 - .006, sx * .1 + .006, .045, sz * .035 + .006, '#6e5640');
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) block(b, sx * .1 - .006, 0, sz * .035 - .006, sx * .1 + .006, .045, sz * .035 + .006, '#6e5640');
     block(b, -.12, .045, -.05, .12, .053, .05, '#c33a2c'); block(b, -.12, .02, -.051, .12, .045, -.045, '#c33a2c');
     bake(b); dropIn(b, 11.0 + bx, .45, .45, .02);
     const w = new THREE.Vector3(bx, .053, bz).applyAxisAngle(V3(0, 1, 0), TEA.rot).add(V3(TEA.x, G, TEA.z));
     benches.push({ x: w.x, z: w.z, y: w.y, rot: TEA.rot + r });
   }
-  const um = wagasa('#c8392c', .15, { inner: '#f0dfc0', pole: .26 }); um.position.set(.42, .012, .3); um.rotation.z = -.08; g.add(um);
+  const um = wagasa('#c8392c', .15, { inner: '#f0dfc0', pole: .26 }); um.position.set(.42, .003, .3); um.rotation.z = -.08; g.add(um);
   onUpdate(t => { const p = life(t, 11.3, 11.8); um.visible = p > 0; um.scale.y = Math.max(.01, spring(p)); });
 }
 // lanternes de pierre le long de l'allée
@@ -625,7 +628,7 @@ const ladle = () => { const l = new THREE.Group(); rod(l, [0, .01, 0], [.07, .00
 [[{ kind: 'm', kimono: '#e6e0d2', obi: '#7c6a4a', hat: 'kasa', skin: SKINS[1] }, 3.03, 15.6], [{ kind: 'f', kimono: '#8a6aa0', pattern: '#e6d7ee', obi: '#e2c070', skin: SKINS[2] }, 3.27, 16.3]].forEach(([o, x, tDrink], i) => {
   const p = kimonoPerson(o); hold(p, ladle());
   const top = [STAIR.x0 + .08, .02 + i * .04];
-  actor(p, [[0, [x + .2, .55]], [14.6 + i * .4, [x + .2, .55]], [15.4 + i * .5, [x, .02]], [18.2 + i * .3, [x, .02]], [19.0 + i * .3, [STAIR.x1 + .03, .02 + i * .04]], [22.2 + i * .3, top], [24.0 + i * .3, [.75 + i * .25, .12]], [27, [.75 + i * .25, .12]]], 13.8 + i * .1, {
+  actor(p, [[0, [x + .2, .55]], [14.6 + i * .4, [x + .2, .55]], [15.4 + i * .5, [x, .02]], [18.2 + i * .3, [x, .02]], [19.0 + i * .3, [STAIR.x1 + .036, .02 + i * .03]], [22.2 + i * .3, top], [24.0 + i * .3, [.75 + i * .25, .12]], [27, [.75 + i * .25, .12]]], 13.8 + i * .1, {
     yAt: floorAt, face: t => (t < 19 ? [x, -.5] : [.6, 1.2]), pose: (t, a) => (t > tDrink - .3 && t < 18.0 + i * .3 ? 'reach' : a),
   });
 });
@@ -638,20 +641,20 @@ const ladle = () => { const l = new THREE.Group(); rod(l, [0, .01, 0], [.07, .00
 // le garçon qui ramasse l'ombrelle
 const kid = kimonoPerson({ kind: 'child', kimono: '#4f6fa0', pattern: '#dde6f3', obi: '#e0c068', skin: SKINS[1] });
 PAR.kid = kid;
-actor(kid, [[0, [.2, 1.36]], [22.5, [.2, 1.36]], [23.4, [.97, 1.24]], [24.3, [.97, 1.24]], [25.9, [.45, 1.5]], [27, [.45, 1.5]]], 14.0, { yAt: floorAt, face: t => (t < 22.7 ? [.4, .2] : [.4, -.3]), pose: (t, a) => (t > 23.55 && t < 24.3 ? 'cheer' : a) });
+actor(kid, [[0, [.2, 1.36]], [22.5, [.2, 1.36]], [23.4, [.953, 1.245]], [24.3, [.953, 1.245]], [25.9, [.45, 1.5]], [27, [.45, 1.5]]], 14.0, { yAt: floorAt, face: t => (t < 22.7 ? [.4, .2] : [.4, -.3]), pose: (t, a) => (t > 23.55 && t < 24.3 ? 'cheer' : a) });
 // la serveuse du salon de thé et ses clients
 {
   const tray = () => { const g = new THREE.Group(); block(g, -.02, -.002, -.014, .02, .002, .014, '#2d1f1a'); const cup = new THREE.Mesh(new THREE.CylinderGeometry(.005, .004, .008, 10), paperMat('#e8e1d0')); cup.position.y = .006; g.add(cup); g.position.x = .012; return g; };
-  const w = kimonoPerson({ kind: 'f', kimono: '#3c5a7c', pattern: '#cfe0ef', obi: '#c4372d', skin: SKINS[2] }); hold(w, tray());
+  const w = kimonoPerson({ kind: 'f', kimono: '#3c5a7c', pattern: '#cfe0ef', obi: '#c4372d', skin: SKINS[2], scale: .92 }); const plateau = tray(); hold(w, plateau);
   const a = [TEA.x - .05, TEA.z + .07], b = [benches[0].x + .05, benches[0].z + .1], c = [benches[1].x - .04, benches[1].z + .12];
   // elle sort sous l'auvent entre deux lanternes (x local −0,05 ou +0,05), pas au travers
   const teaW = (lx, lz) => { const v = new THREE.Vector3(lx, 0, lz).applyAxisAngle(V3(0, 1, 0), TEA.rot); return [TEA.x + v.x, TEA.z + v.z]; }, gL = teaW(-.05, .175), gR = teaW(.05, .175);
   actor(w, [[0, a], [15.2, a], [15.6, gL], [16.0, b], [17.0, b], [17.4, gL], [17.8, a], [19.0, a], [19.4, gR], [19.8, c], [20.8, c], [21.2, gR], [21.6, a], [27, a]], 13.9, { yAt: floorAt, pose: (t, m) => (m === 'idle' ? 'carry' : m), face: () => [TEA.x, TEA.z + .6] });
-  onUpdate(t => { w.arms[1].rotation.z = 1.3; });
+  onUpdate(t => { w.arms[1].rotation.z = 1.05; let a = 0; for (let x = plateau.parent; x && x !== w.g; x = x.parent) a += x.rotation.z; plateau.rotation.z = -a; });   // le plateau reste de niveau, quoi que fasse le bras
   benches.forEach((bn, i) => {
     const p = kimonoPerson(i ? { kind: 'm', kimono: '#6b5a7a', haori: '#4a3f58', skin: SKINS[0] } : { kind: 'f', kimono: '#e19a5b', pattern: '#fbe8d6', obi: '#556b3f', skin: SKINS[3] });
     const sx = bn.x - Math.cos(bn.rot) * .04 * (i ? -1 : 1), sz = bn.z + Math.sin(bn.rot) * .04 * (i ? -1 : 1);
-    actor(p, [[0, [sx, sz]]], 13.95 + i * .1, { yAt: () => bn.y - .006, face: () => [sx + .3, sz + .6], pose: () => 'sit' });
+    actor(p, [[0, [sx, sz]]], 13.95 + i * .1, { yAt: () => bn.y - .0045, face: () => [sx + .3, sz + .6], pose: () => 'sit' });
   });
   // le chien shiba du salon de thé
   actor(puppet({ body: '#c98b4a', legs: '#efe1c8' }, 'dog'), [[0, [TEA.x + .35, TEA.z + .45]], [18.0, [TEA.x + .35, TEA.z + .45]], [19.2, [TEA.x - .2, TEA.z + .55]], [23.2, [TEA.x - .2, TEA.z + .55]], [23.9, [.95, 1.3]], [25.5, [.95, 1.3]]], 14.2, { yAt: floorAt, face: () => [TEA.x, TEA.z] });
@@ -669,8 +672,8 @@ actor(kid, [[0, [.2, 1.36]], [22.5, [.2, 1.36]], [23.4, [.97, 1.24]], [24.3, [.9
   const seat = (x, z) => { const v = new THREE.Vector3(x, 0, z).applyAxisAngle(V3(0, 1, 0), rot); return [PX + v.x, PZ + v.z]; };
   [[{ kind: 'm', kimono: '#556b8c', haori: '#3e4f6a', skin: SKINS[0] }, -.11, -.05], [{ kind: 'f', kimono: '#7aa06a', pattern: '#eef6e4', obi: '#c4372d', skin: SKINS[2] }, .1, -.07]].forEach(([o, x, z], i) => {
     const [sx, sz] = seat(x, z);
-    const p = kimonoPerson(o);   // assis sur le feutre (la pose assise descend le corps de 3,9 cm sous l'origine) ; il trinque sans se lever
-    actor(p, [[0, [sx, sz]]], 14.0 + i * .1, { yAt: () => top + .039, face: () => [PX, PZ], pose: () => 'sit' });
+    const p = kimonoPerson(o);   // assis sur le feutre ; il trinque sans se lever
+    actor(p, [[0, [sx, sz]]], 14.0 + i * .1, { yAt: () => top, face: () => [PX, PZ], pose: () => 'sit' });
     if (i === 0) onUpdate(t => { if (t > 18 && t < 22) { const c = osc(step12(t), 9); p.arms[0].rotation.z = 2.5 + .3 * c; p.arms[1].rotation.z = 2.7 - .3 * c; } });
   });
   const dancer = kimonoPerson({ kind: 'f', kimono: '#f0e6f0', pattern: '#d9a3c0', obi: '#7a3a6a', skin: SKINS[0] });
@@ -773,6 +776,7 @@ parasol.userData.coulisses = { nom: 'L’ombrelle rouge (wagasa)', note: 'Balein
 // le livre (fermé, ouverture, introduction, double page qui se dresse ; page de fin, gravure, fermeture) est cadré
 // par bookShots() ; les plans de la scène vont de livre.opening.at(-1).t[1] (6,4) à TL.read[0] (29,6)
 const livre = bookShots();
+// (x, z, dx, dz), sans toucher au tirage. Vérifié par ./diorama contacts <nom> --ancrages
 run({
   title: meta.titre, subtitle: meta.sousTitre, look: lookAt,
   shots: [

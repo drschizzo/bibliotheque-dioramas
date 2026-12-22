@@ -318,7 +318,7 @@ const groundPts = []; for (let i = 0; i < 160; i++) { const a = i / 160 * Math.P
   // la fente du défilé, au fond : l'ombre du passage et un filet de lumière
   {
     const g = new THREE.Group();
-    g.add(cardPiece(shapeOf([[-.78, 0], [.22, 0], [.22, 1.18], [.1, 1.3], [-.05, 1.22], [-.22, 1.36], [-.42, 1.25], [-.6, 1.32], [-.78, 1.2]]), '#5a3432', .02));
+    g.add(cardPiece(shapeOf([[-.78, -.021], [.22, -.021], [.22, 1.18], [.1, 1.3], [-.05, 1.22], [-.22, 1.36], [-.42, 1.25], [-.6, 1.32], [-.78, 1.2]]), '#5a3432', .02));
     const sl = cardPiece(shapeOf([[-.3, 0], [-.16, 0], [-.18, .3], [-.13, .62], [-.17, .95], [-.15, 1.26], [-.2, 1.0], [-.24, .7], [-.21, .4]]), '#f3cf9e', .004); sl.position.z = .012; g.add(sl);
     const sh = cardPiece(shapeOf([[-.78, 0], [-.3, 0], [-.4, 1.2], [-.78, 1.2]]), '#3e2424', .004); sh.position.z = .012; g.add(sh);
     g.position.set(0, G, -4.16); world.add(g); bake(g); standUp(g, b + .1, .9);
@@ -355,7 +355,7 @@ const groundPts = []; for (let i = 0; i < 160; i++) { const a = i / 160 * Math.P
   scatter(14, [-5.7, 5.7, -4.0, 3.6], (x, z, i) => popTree(x, z, 'round', b + 6.2 + i * .05, { h: R(.12, .2), colors: ['#5d6f44', '#4f6038', '#6a7a4a'] }), { minDist: .5, accept: (x, z) => groundAt(x, z) > .3 && (x < edgeL(z) - .35 || x > edgeR(z) + .35) });
   // le camp : tente, caisses, feu et bouilloire, théodolite, fanion
   {
-    const tent = group(); tent.position.set(4.78, G + .002, 1.98); tent.rotation.y = .35; uvScale(3);
+    const tent = group(); tent.position.set(4.78, groundAt(4.78, 1.98) + .001, 1.98); tent.rotation.y = .35; uvScale(3);
     const Lt = .34, Ht = .16, Wt = .14;
     for (const sg of [1, -1]) {                                 // deux pans de toile, un liseré rouge
       const pan = cardPiece(rect(-Lt / 2, 0, Lt / 2, Math.hypot(Ht, Wt)), sg > 0 ? '#e9dcbc' : '#d8c8a2', .004);
@@ -373,7 +373,7 @@ const groundPts = []; for (let i = 0; i < 160; i++) { const a = i / 160 * Math.P
     tent.userData.coulisses = { nom: 'La tente du camp', note: 'Deux pans de toile écrue ourlés de rouge, une porte sombre, mâts et haubans de ficelle.' };
   }
   // les caisses, 15 cm plus loin de la piste qu'avant : le side-car les traversait en démarrant (./diorama contacts)
-  crate(4.24, 2.58, .09, .06, .07, .3, b + 5.6); crate(4.39, 2.7, .08, .05, .06, -.2, b + 5.7, '#8f6a42'); crate(4.29, 2.62, .07, .045, .06, .4, b + 5.8, '#b8905a');
+  crate(4.24, 2.58, .09, .06, .07, .3, b + 5.6); crate(4.39, 2.7, .08, .05, .06, -.2, b + 5.7, '#8f6a42'); crate(4.13, 2.68, .07, .045, .06, .4, b + 5.8, '#b8905a');
   campfire(3.85, 1.55, b + 5.9);
   onSecond([paperFlag(5.05, 2.4, b + 6.0, { colors: ['#a8322c', '#efe6d3'], vertical: false, w: .12, h: .07, pole: .34, cycles: 34, dir: Math.PI })], sec, .01);   // dans la bande du bord : posé à G − 0,008
   {
@@ -463,6 +463,7 @@ const groundPts = []; for (let i = 0; i < 160; i++) { const a = i / 160 * Math.P
 }
 
 // ================================================================ PAGE 2 — LE TEMPLE ROSE
+// (x, z, dx, dz), sans toucher au tirage. Vérifié par ./diorama contacts <nom> --ancrages
 const P2 = page(2, {
   ground: '#dcae8c', caption: 'Le temple rose', title: 'Le temple rose', text: 'Taillée dans la falaise, une façade attend depuis huit siècles.', illustration: engraveTemple,
   end: { title: 'La porte', text: 'Derrière la porte de pierre, un escalier descend dans le noir. Tout au fond tremble une lueur de chandelle.' },
@@ -480,9 +481,9 @@ const DOOR = { x: 0, z: -2.36 };
     { z: -2.25, H: x => 2.05 - .36 * (Math.abs(x) / 3) ** 2 + .08 * Math.sin(x * 2.7), col: '#cf826a', bands: ['#ecd0b4', '#a2606c', '#dd9670', '#b8685c', '#e6b896'], notch: [.74, 1.76] },
   ];
   FL.forEach((f, k) => {
-    const W2 = 5.75, pts = [[-W2, 0]];
-    if (f.notch) pts.push([-f.notch[0], 0], [-f.notch[0], f.notch[1]], [f.notch[0], f.notch[1]], [f.notch[0], 0]);
-    pts.push([W2, 0]);
+    const W2 = 5.75, Y0 = -.021, pts = [[-W2, Y0]];   // le pied descend jusqu'à la page : au bord, la pièce de sol n'est plus là
+    if (f.notch) pts.push([-f.notch[0], Y0], [-f.notch[0], f.notch[1]], [f.notch[0], f.notch[1]], [f.notch[0], Y0]);
+    pts.push([W2, Y0]);
     for (let i = 0; i <= 60; i++) { const x = W2 - i / 60 * 2 * W2; pts.push([x, f.H(x) + .03 * Math.sin(x * 11 + k) + .012 * Math.sin(x * 37)]); }
     uvScale(1.5);
     const g = new THREE.Group(); g.add(cardPiece(shapeOf(pts), f.col, .03));
@@ -496,14 +497,14 @@ const DOOR = { x: 0, z: -2.36 };
         if (f.notch && y0 > f.notch[1]) { if (si) return; s0 = xa; s1 = xb; }
         const T = top.filter(p => p[0] >= s0 && p[0] <= s1), Bt = bot.filter(p => p[0] >= s0 && p[0] <= s1).reverse();
         if (T.length < 2) return;
-        const m = cardPiece(shapeOf([...Bt, ...T]), bc, .002); m.position.z = .016 + j * .0024; g.add(m);
+        const m = cardPiece(shapeOf([...Bt, ...T]), bc, .002); m.position.z = .0162 + j * .0007; g.add(m);
       });
     });
     if (f.notch) {    // la niche : fond plus sombre, joues et plafond taillés
       const back = cardPiece(rect(-f.notch[0] - .02, 0, f.notch[0] + .02, f.notch[1] + .02), '#9a5a4c', .02); back.position.z = -.16; g.add(back);
       for (const sg of [-1, 1]) { const ch = cardPiece(rect(-.16, 0, .0, f.notch[1]), '#b56a58', .016); ch.rotation.y = sg * Math.PI / 2; ch.position.x = sg * f.notch[0]; g.add(ch); }
       const ceil = flatPiece(rect(-f.notch[0], 0, f.notch[0], .16), '#a8604f', .02); ceil.position.y = f.notch[1]; g.add(ceil);
-      const door = cardPiece(rect(-.13, 0, .13, .42), '#2a1614', .004); door.position.set(0, .045, -.137); g.add(door);   // l'embrasure sombre
+      const door = cardPiece(rect(-.13, 0, .13, .42), '#2a1614', .004); door.position.set(0, .045, -.1475); g.add(door);   // l'embrasure sombre
     }
     uvScale(1); bake(g);
     g.position.set(0, G, f.z); world.add(g); standUp(g, b + .2 + k * .4, 1.0);
@@ -523,13 +524,15 @@ const DOOR = { x: 0, z: -2.36 };
   // lauriers-roses au pied des massifs
   const laurels = [];
   scatter(8, [-3.6, 3.6, -1.4, 3.6], (x, z, i) => {
-    const tr = popTree(x, z, 'round', b + 4.4 + i * .1, { h: R(.16, .24), colors: ['#4f6a3c', '#5d7a46'] });
-    uvScale(6); const fl = group(); fl.position.set(x, groundAt(x, z), z);
-    for (let k = 0; k < 9; k++) { const m = cardPiece(circle(.007), pick(['#e86a8a', '#f08aa4', '#d85a7a']), .002); const a = R(0, 6.28); m.position.set(Math.cos(a) * R(.04, .07), R(.08, .18), Math.sin(a) * R(.04, .07)); m.rotation.y = R(0, 3); fl.add(m); }
+    const hh = R(.16, .24), tr = popTree(x, z, 'round', b + 4.4 + i * .1, { h: hh, colors: ['#4f6a3c', '#5d7a46'] });
+    uvScale(6); const fl = new THREE.Group(); tr.children[0].add(fl);   // collées sur le feuillage : elles se balancent avec lui
+    for (let k = 0; k < 9; k++) { const m = cardPiece(circle(.007), pick(['#e86a8a', '#f08aa4', '#d85a7a']), .002); const a = R(0, 6.28), r1 = R(.04, .07); R(.08, .18); const r2 = R(.04, .07); R(0, 3);
+      const u = Math.cos(a) * r1 * 4.2 * hh, v = hh * (.62 + Math.sin(a) * r2 * 4), cote = k % 4 < 2 ? 1 : -1;
+      if (k % 2) m.position.set(u, v, cote * .0042); else { m.position.set(-Math.sign(u) * .0065 + cote * .0042, v, u); m.rotation.y = Math.PI / 2; } fl.add(m); }
     uvScale(1); bake(fl); popScale(fl, b + 4.9 + i * .1);
     laurels.push([tr, fl]);
   }, { minDist: .6, accept: (x, z) => (Math.abs(x - eL(z)) < .45 || Math.abs(x - eR(z)) < .45) && z > -1.2 && path.dist(x, z) > .35 });
-  for (const [tr, fl] of laurels) { onSecond([tr], sec); fl.position.copy(tr.position); }   // les fleurs suivent leur laurier
+  for (const [tr, fl] of laurels) onSecond([tr], sec);
 
   // ---------------------------------------------------------------- la façade
   const FZ = -2.25, ROSE = '#dc947a', ROSE2 = '#e8ad90', ROSE3 = '#c27a62';
@@ -552,7 +555,7 @@ const DOOR = { x: 0, z: -2.36 };
     const rider = cardPiece(shapeOf([[-.012, .12], [.008, .12], [.006, .17], [.012, .19], [-.004, .2], [-.012, .17]]), ROSE2, .006); rider.position.z = .006; g.add(rider);
     for (const lx of [-.04, -.025, .02, .035]) { const l = cardPiece(rect(lx - .004, .03, lx + .004, .085), ROSE2, .006); l.position.z = .006; g.add(l); }
     uvScale(1); bake(g);
-    g.position.set(sg * .48, PT + .1, -2.384); g.rotation.y = 0; world.add(g); popScale(g, b + 4.6 + (sg + 1) * .05);
+    g.position.set(sg * .48, PT + .1, -2.3965); g.rotation.y = 0; world.add(g); popScale(g, b + 4.6 + (sg + 1) * .05);
   }
   // entablement : architrave, frise à rosaces, corniche
   const slab = (x0, x1, z0, z1, y, th, col, t0) => { const pts = [[x0, z0], [x1, z0], [x1, z1], [x0, z1]]; const m = flatPiece(shapeXZ(pts), col, th); m.material[1] = paperMat(shade(col, .85)); m.position.y = y; world.add(m); dropIn(m, t0, .5, .6, .02); return m; };
@@ -591,8 +594,9 @@ const DOOR = { x: 0, z: -2.36 };
   slab(-.72, -.4, -2.4, -2.13, RY, .035, ROSE3, b + 6.5); slab(.4, .72, -2.4, -2.13, RY, .035, ROSE3, b + 6.55);
   {
     const g = group(); g.position.set(0, RY, -2.26);
-    const ring = flatPiece(circle(.2), ROSE3, .02); g.add(ring);
-    const cone = new THREE.Mesh(new THREE.ConeGeometry(.19, .13, 18, 1, true), paperMat(ROSE2, { side: THREE.DoubleSide, flatShading: true })); cone.position.y = .085; g.add(cone);
+    // la corniche ronde déborde devant (les pigeons s'y posent) et s'arrête contre le fond de la niche (elle y entrait de 6 cm)
+    const FOND = .137, ring = flatPiece(shapeOf(Array.from({ length: 72 }, (_, i) => { const a = i / 72 * Math.PI * 2; return [Math.cos(a) * .26, Math.min(FOND, Math.sin(a) * .26)]; })), ROSE3, .02); g.add(ring);
+    const cone = new THREE.Mesh(new THREE.ConeGeometry(.19, .13, 18, 1, true), paperMat(ROSE2, { side: THREE.DoubleSide, flatShading: true })); cone.position.y = .085; { const p = cone.geometry.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, Math.max(-FOND, p.getZ(i))); } g.add(cone);
     const cap = column(.06, .022, ROSE2, { dark: ROSE3 }); cap.position.y = .14; g.add(cap);
     const urn = new THREE.Mesh(new THREE.LatheGeometry([[0, 0], [.025, 0], [.02, .01], [.035, .04], [.03, .07], [.015, .08], [.018, .09], [0, .095]].map(([a, c]) => new THREE.Vector2(a, c)), 14), paperMat(ROSE2, { flatShading: true })); urn.position.y = .2; g.add(urn);
     g.traverse(o => { if (o.isMesh) o.castShadow = true; });
@@ -621,7 +625,7 @@ const DOOR = { x: 0, z: -2.36 };
     discs.push(d);
   });
   uvScale(1);
-  const glow = cardPiece(rect(-.12, 0, .12, .4), '#2a1c18', .004, glowMat(0xffa860)); glow.position.set(DOOR.x, PT + .005, DOOR.z - .02); world.add(glow);
+  const glow = cardPiece(rect(-.12, 0, .12, .4), '#2a1c18', .004, glowMat(0xffa860)); glow.position.set(DOOR.x, PT + .005, DOOR.z - .034); world.add(glow);
   onUpdate(t => {
     const p = life(t, b + 7.2, b + 7.6), ts = step12(t);
     door.visible = glow.visible = p > 0; slabG.scale.y = Math.max(.01, spring(p));
@@ -633,8 +637,7 @@ const DOOR = { x: 0, z: -2.36 };
   // trois pigeons nichés dans la tholos : ils s'envolent quand la porte s'ouvre et reviennent s'y poser
   [0, 1, 2].forEach(i => {
     const bd = origamiBird('#ecebe6', .55); world.add(bd.g);
-    // celui du milieu, devant le toit conique, plus haut : ses ailes repliées tombent de 8 cm et entraient dans l'anneau du toit
-    const perch = V(-.12 + i * .12, RY + .03 + (i === 1 ? .074 : 0), -2.06 - (i === 1 ? .028 : 0));
+    const perch = V(-.12 + i * .12, RY + .02 + .0168, i === 1 ? -2.028 : -2.043);     // posés sur la corniche, ailes relevées
     // (au décollage, un bond de 3 cm d'abord : les ailes qui se déplient entraient dans le toit)
     onUpdate(t => {
       const p = life(t, b + 7.3 + i * .1, b + 7.8 + i * .1), f = prog(t, 51.1 + i * .15, 53.0 + i * .1);
@@ -642,7 +645,7 @@ const DOOR = { x: 0, z: -2.36 };
       const a = f * Math.PI * 2, rad = .5 + i * .12, k = Math.sin(Math.PI * f);
       bd.g.position.set(perch.x + Math.sin(a) * rad * k * (i % 2 ? -1 : 1), perch.y + .45 * k + .03 * Math.pow(Math.sin(Math.PI * f), .3) + .6 * (1 - easeOut(p)), perch.z + (1 - Math.cos(a)) * .35 * k);
       bd.g.rotation.y = f > 0 && f < 1 ? -a * (i % 2 ? -1 : 1) - Math.PI / 2 : Math.PI / 2;
-      if (f > 0 && f < 1 && Math.sin(Math.PI * f) > .18) bd.flap(t, i, 14); else bd.g.children.filter(c => c.isGroup).forEach((wg, j) => wg.rotation.x = (j ? -1 : 1) * 1.2);   // il bondit ailes repliées, ne bat des ailes qu'une fois dégagé du toit
+      if (f > 0 && f < 1 && Math.sin(Math.PI * f) > .18) bd.flap(t, i, 14); else bd.g.children.filter(c => c.isGroup).forEach((wg, j) => wg.rotation.x = (j ? 1 : -1) * 1.2);   // il bondit ailes repliées, ne bat des ailes qu'une fois dégagé du toit
     });
   });
   // le campement du parvis : chameaux couchés, le guide et son thé, le side-car garé
@@ -780,6 +783,8 @@ const P3 = page(3, {
       if (k) for (let j = 0; j < 6; j++) { const d = cardPiece(circle(.022, x + (j % 2 ? .06 : -.06), top - .18 - Math.floor(j / 2) * .2), '#e8c35a', .002); d.position.z = .037; g.add(d); }
       else { const c1 = cardPiece(rect(x - .02, bot + .2, x + .02, top - .12), '#efe6d3', .002); c1.position.z = .037; g.add(c1); const c2 = cardPiece(rect(x - .1, top - .42, x + .1, top - .37), '#efe6d3', .002); c2.position.z = .037; g.add(c2); }
       rod(g, [x - w - .03, top + .02, .03], [x + w + .03, top + .02, .03], .006, '#b8963e', { metal: true });
+      for (const s of [-1, 1]) rod(g, [x + s * (w + .015), top + .02, .01], [x + s * (w + .015), top + .02, .03], .005, '#b8963e', { metal: true });   // deux potences tiennent la tringle au mur
+      rod(g, [x - w + .01, top - .002, .03], [x + w - .01, top - .002, .03], .004, '#b8963e', { metal: true }); for (const s of [-1, 0, 1]) rod(g, [x + s * w * .8, top - .002, .03], [x + s * w * .8, top + .02, .03], .003, '#b8963e', { metal: true });
       const pil = cardPiece(rect(x - .07, 0, x + .07, .9), '#c4846a', .012); pil.position.z = .026; g.add(pil);
       const capi = cardPiece(rect(x - .1, .9, x + .1, .95), '#d8a080', .016); capi.position.z = .026; g.add(capi);
     });
@@ -860,11 +865,11 @@ const P3 = page(3, {
   sword.position.set(-.012, .066, -.008); sword.rotation.z = .4; knight.body.add(sword);
   uvScale(1);
   // assis, il glisse au bord du banc avant de se lever : debout à sa place, ses jambes traversaient le banc (./diorama contacts)
-  actor(knight, [[0, [.95, -2.18]], [75.95, [.95, -2.18]], [76.3, [.93, -2.093]], [77.0, [.72, -2.08]]], b + 5.0, {
-    face: t => (t < 76.3 ? [.0, -2.18] : [MX, MZ]), pose: (t, m) => (t < 76.3 ? 'sit' : t > 76.7 && t < 77.7 ? 'salute' : m), ph: 4,
+  actor(knight, [[0, [.95, -2.15]], [75.95, [.95, -2.15]], [76.3, [.93, -2.093]], [77.0, [.72, -2.08]]], b + 5.0, {
+    face: t => (t < 76.3 ? [.0, -2.15] : [MX, MZ]), pose: (t, m) => (t < 76.3 ? 'sit' : t > 76.7 && t < 77.7 ? 'salute' : m), ph: 4,
   });
   onUpdate(t => {
-    if (t < 76.3) knight.g.position.y += .041;     // les jambes allongées SUR le banc (à .036, elles y entraient de 4 mm)
+    if (t < 76.3) knight.g.position.y = A_Y + .0365;     // assis sur le banc
     sword.rotation.z = t < 76.3 ? 1.45 : .4;      // assis, l'épée repose à plat à côté de lui au lieu de traverser le banc
     const bow = easeInOut(prog(t, 79.3, 79.9)) * (1 - easeInOut(prog(t, 80.3, 80.8)));
     if (bow > 0) { knight.body.rotation.z = -.55 * bow; knight.arms[1].rotation.z = .4 * bow; }
@@ -998,7 +1003,7 @@ run({
     // page 1 : les parois montent ; le camp ; la caravane ; le side-car ; la fente et le dirigeable ; vue d'ensemble
     { t: [6.4, 10.2], from: livre.opening.at(-1).to, to: [[0.6, 3.6, 9.4], [0, .7, -1.2]] },
     { t: [10.2, 13.4], from: [[2.4, 1.25, 5.4], [3.9, .25, 2.2]], to: [[2.2, 1.2, 5.1], [3.8, .25, 2.1]] },
-    { t: [13.4, 16.2], from: [[1.6, .42, .6], [3.0, .18, 2.1]], to: [[1.72, .4, .72], [3.0, .18, 2.0]] },
+    { t: [13.4, 16.2], from: [[3.3, .5, 3.75], [3.08, .36, 2.35]], to: [[3.15, .48, 3.5], [2.99, .35, 2.2]] },
     { t: [16.2, 19.4], from: [[5.6, 1.7, -.8], [2.2, .2, 1.4]], to: [[5.4, 1.65, -1.05], [2.0, .2, 1.2]] },
     { t: [19.4, 22.6], from: [[1.5, 2.2, 2.9], [0, .3, -2.0]], to: [[1.2, 2.0, 2.45], [0, .35, -2.2]] },
     { t: [22.6, 25.0], from: [[1.05, .46, .25], [-.5, .95, -4.4]], to: [[.95, .47, .05], [-.7, 1.0, -4.4]] },

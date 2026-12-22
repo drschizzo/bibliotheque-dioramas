@@ -199,9 +199,9 @@ function buildRim(edge, side, x0, x1, back, t0) {
   const layers = [];
   STRATA.forEach(([name, top, cliff, th], i) => {
     const pts = rimLayerPts(edge, side, i, x0, x1, back);
-    const m = flatPiece(shapeXZ(pts), top, th - .001, null, { cut: false });
+    const pied = i ? 0 : baseY[0] - .002, m = flatPiece(shapeXZ(pts), top, th - .001 + pied, null, { cut: false });   // la première strate descend jusqu'à la page
     m.material[1] = paperMat(cliff);                       // la falaise : la tranche du carton, à la couleur de la roche
-    m.position.y = baseY[i]; m.name = `${side > 0 ? 'rive sud' : 'rive nord'} : ${name}`;
+    m.position.y = baseY[i] - pied; m.name = `${side > 0 ? 'rive sud' : 'rive nord'} : ${name}`;
     world.add(m);
     hillLayers.push({ pts, top: baseY[i] + th - .001 });
     dropIn(m, t0 + i * .16, .6, .8, .03);
@@ -279,8 +279,9 @@ const BEACH = '#e6cfa6';
 const beaches = [[.08, -1], [.3, 1], [.5, -1], [.66, 1], [.86, -1]].map(([u, s], i) => {
   const p = riverAt(u), w = .17 + .035 * Math.sin(u * 13), off = w + .1, cx = p.x + p.nx * off * s, cz = p.z + p.nz * off * s;
   const ang = Math.atan2(p.tz, p.tx), rot = blob(0, 0, .22, .085, 60, .9, 40 + i).map(([x, z]) => [cx + x * Math.cos(ang) - z * Math.sin(ang), cz + x * Math.sin(ang) + z * Math.cos(ang)]);
-  const m = tornPiece(rot, jitter(BEACH, .04), .005); m.position.y = G + .0004; world.add(m);
-  hillLayers.push({ pts: rot, top: G + .0054 });
+  const sol = Math.max(...rot.map(([x, z]) => groundAt(x, z)));      // le bout de la rive est sur la première couche de papier, 8 mm plus bas
+  const m = tornPiece(rot, jitter(BEACH, .04), .005); m.position.y = sol + .0004; world.add(m);
+  hillLayers.push({ pts: rot, top: sol + .0054 });
   dropIn(m, 9.3 + i * .12, .45, .5, .05);
   return { cx, cz, ang };
 });
@@ -404,7 +405,7 @@ litter(34, [1.7, 3.3, TZ - .3, KZ + .5], 12.8, { colors: STONE, size: [.012, .02
   const path = [[-.3, 2.95], [.3, 2.75], [1.0, 2.5], [1.6, 2.32], [2.05, 2.2]];
   for (let k = 0; k < path.length - 1; k++) for (let s = 0; s < 6; s++) {
     const u = s / 6, x = lerp(path[k][0], path[k + 1][0], u) + R(-.015, .015), z = lerp(path[k][1], path[k + 1][1], u) + R(-.015, .015);
-    const m = tornPiece(blob(x, z, .042, .03, 20, .7), pick(['#cfc2a6', '#c2b392', '#d9cdb2']), .003, { w: .0015 }); m.position.y = groundUnder(x, z, .1) + .0004 + (s % 2) * .0035; world.add(m);   // une dalle sur deux un cran plus haut : jamais deux dalles dans le même plan
+    const m = tornPiece(blob(x, z, .042, .03, 20, .7), pick(['#cfc2a6', '#c2b392', '#d9cdb2']), .003, { w: .0015 }); m.position.y = groundUnder(x, z, .1) + .0004 + (s % 2) * .0032; world.add(m);   // une dalle sur deux un cran plus haut : jamais deux dalles dans le même plan
     dropIn(m, 9.9 + (k * 6 + s) * .03, .35, .3, .02);
   }
 }
@@ -577,8 +578,8 @@ function makeRaft(col, crew) {
   return { g, oars, crew: crewP };
 }
 const rafts = [
-  makeRaft('#e3a92f', [[-.012, 0, '#e8622c'], [.045, .014, '#e8622c'], [.045, -.014, '#d9472a'], [-.055, 0, '#e8622c']]),
-  makeRaft('#cf4a33', [[-.012, 0, '#f0a43a'], [.045, .012, '#e8622c'], [-.05, .01, '#f0a43a']]),
+  makeRaft('#e3a92f', [[-.027, 0, '#e8622c'], [.045, .014, '#e8622c'], [.045, -.014, '#d9472a'], [-.055, 0, '#e8622c']]),
+  makeRaft('#cf4a33', [[-.027, 0, '#f0a43a'], [.045, .012, '#e8622c'], [-.05, .01, '#f0a43a']]),
 ];
 rafts.forEach((rf, i) => {
   world.add(rf.g);
@@ -590,7 +591,7 @@ rafts.forEach((rf, i) => {
     rf.g.rotation.set(.05 * osc(ts, 3.1, i), -Math.atan2(q.tz, q.tx) + .12 * osc(ts, 1.2, i), .06 * osc(ts, 2.4, i + 1));
     const row = prog(t, 14, 26) > 0 && prog(t, 14, 26) < 1;
     rf.oars.forEach(({ oar, s }) => { oar.rotation.y = row ? .5 * osc(ts, 5, i) : 0; oar.rotation.x = s * (row ? .06 * osc(ts, 5, i + 1.57) : 0); });   // le coup de rame trempe la pale dans 7 mm d'eau, pas dans le lit
-    rf.crew.forEach((c, k) => posePuppet(c, t, t > 20.6 && t < 22 && k === 1 ? 'wave' : 'sit', k + i));
+    rf.crew.forEach((c, k) => { c.siege = true; posePuppet(c, t, t > 20.6 && t < 22 && k === 1 ? 'wave' : 'sit', k + i); });
   });
 });
 
@@ -615,7 +616,7 @@ const lookStorm = [STORM.x, -2.8];
 // la famille : l'enfant montre l'orage, puis applaudit l'arc-en-ciel
 {
   const CXz = topEdgeS(1.7) + .27;
-  actor(puppet({ body: '#e2b33a', legs: '#3d5a7a', hair: '#6a4426', shirt: '#f2ede2', scale: .68 }), [[0, [1.68, CXz]]], 13.4, {
+  actor(puppet({ body: '#e2b33a', legs: '#3d5a7a', hair: '#6a4426', shirt: '#f2ede2', age: 'enfant', scale: .68 }), [[0, [1.68, CXz]]], 13.4, {
     face: t => (t > 20 ? [2.75, -3] : lookStorm), pose: (t, m) => (t > 17.4 && t < 20 ? 'point' : t > 20.9 && t < 22.4 ? 'cheer' : m), ph: 1,
   });
   actor(puppet({ body: '#7a3d52', legs: '#2f2d33', hair: '#2a1d14', dress: true, shirt: '#efe7d8' }), [[0, [1.82, CXz + .07]]], 13.5, {

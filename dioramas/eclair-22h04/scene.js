@@ -503,7 +503,7 @@ const din = building(world, { ...DIN, parapet: .03, wall: '#cdd4d6', side: '#b9c
     dropIn(p, 11.6 + i * .15, .5, .5, .03);
   });
   // panneau rond ESSENCE sur son mât
-  const sp = group(); sp.position.set(-3.8, G + .009, 1.3);
+  const sp = group(); sp.position.set(-3.8, groundAt(-3.8, 1.3), 1.3);
   uvScale(4); rod(sp, [0, 0, 0], [0, .44, 0], .006, '#3a3a40'); uvScale(1);
   for (const s of [1, -1]) { const d = printedDisc(.06, (cc, W) => { cc.fillStyle = '#efe9dc'; cc.beginPath(); cc.arc(W / 2, W / 2, W / 2, 0, TAU); cc.fill(); cc.fillStyle = '#b8372c'; cc.beginPath(); cc.arc(W / 2, W / 2, W * .44, 0, TAU); cc.fill(); cc.fillStyle = '#efe9dc'; cc.font = `bold ${Math.round(W * .17)}px Arial`; cc.textAlign = 'center'; cc.textBaseline = 'middle'; cc.fillText('ESSENCE', W / 2, W / 2); }, { px: 256, glow: '#ffc8a0' }); d.position.set(0, .48, s * .004); if (s < 0) d.rotation.y = Math.PI; sp.add(d); }
   const rimD = cardPiece(circle(.063), '#3a3a40', .006); rimD.position.y = .48; sp.add(rimD);
@@ -571,7 +571,8 @@ const light = group(); light.position.set(-1.0, groundAt(-1, .11) + WIRE_Y + .00
   g.add(flatPiece(shapeOf(oct(.27)), '#e8e1d2', .03));
   const ring = flatPiece(shapeOf(oct(.275)), '#b8372c', .006); ring.position.y = .012; g.add(ring);
   uvScale(4);
-  for (let k = 0; k < 8; k++) { const a = k / 8 * TAU + Math.PI / 8, x = Math.cos(a) * .24, z = Math.sin(a) * .24; rod(g, [x, .03, z], [x, .2, z], .006, '#f1ece0');
+  for (let k = 0; k < 8; k++) { const a = k / 8 * TAU + Math.PI / 8, x = Math.cos(a) * .24, z = Math.sin(a) * .24; rod(g, [x, .03, z], [x, .2185, z], .006, '#f1ece0');   // jusqu'au pan : le toit repose dessus
+    rod(g, [x, .196, z], [Math.cos((k + 1) / 8 * TAU + Math.PI / 8) * .24, .196, Math.sin((k + 1) / 8 * TAU + Math.PI / 8) * .24], .005, '#b8372c');   // sablière
     const a2 = (k + 1) / 8 * TAU + Math.PI / 8; if (k !== 2) rod(g, [x, .07, z], [Math.cos(a2) * .24, .07, Math.sin(a2) * .24], .0025, '#f1ece0'); }
   uvScale(1);
   bake(g); dropIn(g, 11.4, .5, .6, .03);
@@ -583,10 +584,11 @@ function bench(x, z, rot, t0) {
   uvScale(5);
   for (let k = 0; k < 3; k++) { const s = flatPiece(rect(-.08, -.01 - k * .014, .08, -.002 - k * .014), '#8a5a3a', .006); s.position.y = .04; g.add(s); }
   for (let k = 0; k < 2; k++) { const b = cardPiece(rect(-.08, .055 + k * .016, .08, .066 + k * .016), '#8a5a3a', .006); b.position.z = -.045; b.rotation.x = -.15; g.add(b); }
-  for (const sx of [-.07, .07]) { const l = cardPiece(shapeOf([[-.004, 0], [.004, 0], [.004, .04], [.003, .09], [-.003, .09], [-.004, .04]]), '#2d2a2a', .006); l.position.set(sx, 0, -.025); l.rotation.y = HALF; g.add(l); }
+  for (const sx of [-.07, .07]) { const l = cardPiece(shapeOf([[-.036, 0], [-.036, .0395], [.036, .0395], [.0465, .086], [.0545, .086], [.0505, .06], [.045, .036], [.046, 0], [.039, 0], [.037, .033], [-.03, .033], [-.03, 0]]), '#2d2a2a', .006); l.position.set(sx, 0, 0); l.rotation.y = HALF; g.add(l); }   // joues : pied, assise et dossier d'un seul tenant
   uvScale(1); bake(g); dropIn(g, t0, .4, .4, .02);
 }
-bench(.45, 1.42, 0, 12.0); bench(1.75, 1.42, 0, 12.1);
+bench(.45, 1.42, Math.PI, 12.0);      // tourné vers la rue
+ bench(1.75, 1.42, 0, 12.1);
 function lamppost(x, z, t0) {
   const g = group(); g.position.set(x, groundAt(x, z), z);
   uvScale(4);
@@ -703,7 +705,7 @@ let needle = null, edna2 = null;
   needle.add(cardPiece(shapeOf([[-.0012, 0], [.0012, 0], [0, .024]]), '#b8372c', .0012, null, { cut: false }));
   // câbles de la bobine au cadran
   for (const [z, col] of [[.012, '#b8372c'], [-.012, '#1d1a1f']]) {
-    const c3 = new THREE.CatmullRomCurve3([V3(-.052, .15, z), V3(-.085, .14, z * 1.5), V3(-.12, .112, z * 1.8), V3(-.15, .1, z)]);
+    const c3 = new THREE.CatmullRomCurve3([V3(-.052, .172, z), V3(-.085, .164, z * 1.5), V3(-.12, .126, z * 1.8), V3(-.15, .1, z)]);
     cables.add(new THREE.Mesh(new THREE.TubeGeometry(c3, 16, .0019, 5), paperMat(col)));
   }
   uvScale(1);
@@ -712,6 +714,9 @@ let needle = null, edna2 = null;
   const wsg = new THREE.PlaneGeometry(.112, .053); wsg.rotateY(HALF);
   const ws = new THREE.Mesh(wsg, cello); ws.position.set(.047, .1075, 0); ws.rotation.z = .69; ws.userData.noShadow = true; ws.userData.noZCheck = true; cabin.add(ws);
   bake(shell); bake(cabin, { skip: [ws] }); bake(coilG); bake(mastG); bake(dialG, { skip: [dial, needle] }); bake(cables);
+  // habitacle rehaussé de moitié : la conductrice y est assise, buste et tête, au lieu d'être noyée dans la carrosserie
+  const hausse = (g, k, d) => { const h = new THREE.Group(); h.scale.y = k; h.position.y = d; h.add(...g.children); g.add(h); };
+  hausse(cabin, 1.5, -.0435); hausse(coilG, 1, .022); hausse(mastG, .897, .0356);
   // roues : pneu, flanc blanc, enjoliveur et écrous ; elles tournent dans un groupe intérieur
   for (const [x, z] of [[.115, .062], [.115, -.062], [-.115, .062], [-.115, -.062]]) {
     const w = group(car); w.position.set(x, .032, z);
@@ -742,8 +747,9 @@ function goggles(p) {
   }
 }
 {
-  const p = puppet({ ...EDNA, scale: .76 }); goggles(p); car.add(p.g);
-  p.g.position.set(0, .045, .03); edna2 = p;
+  const p = puppet({ ...EDNA, scale: .62 }); goggles(p); car.add(p.g);      // assise, la tête sous le pavillon
+  p.g.position.set(-.004, .07, .03); edna2 = p;
+  const assise = new THREE.Mesh(new THREE.BoxGeometry(.044, .024, .044), paperMat('#7a2b2b')); assise.position.set(-.004, .0578, .03); car.add(assise); p.banquette = assise;      // la banquette avant
 }
 
 // ---------------------------------------------------------------- trajectoire de la Comète
@@ -765,8 +771,7 @@ onUpdate(t => {
   const dist = t < T.back ? x - CX0 : x - CXR0;
   wheels.forEach(w => w.spin.rotation.z = -dist / .032);
   needle.rotation.z = -2.3 + clamp(Math.abs(v) / 2.6, 0, 1) * 4.6 * (t < T.strike + .1 ? 1 : 0);
-  if (edna2) { edna2.g.visible = t >= T.board; posePuppet(edna2, t, (t > T.stop && t < 27.2) || (t > T.board + .3 && t < T.go - .1) ? 'point' : 'sit'); edna2.body.position.y = -.045;
-    if ((t > T.stop && t < 27.2) || (t > T.board + .3 && t < T.go - .1)) edna2.legs.forEach(l => l.rotation.z = 1.5); }
+  if (edna2) { edna2.siege = true; edna2.g.visible = edna2.banquette.visible = t >= T.board; posePuppet(edna2, t, (t > T.stop && t < 27.2) || (t > T.board + .3 && t < T.go - .1) ? 'point' : 'sit'); }
 });
 blockers.push({ x: CX0, z: LANE, r: .25 });
 
@@ -1004,8 +1009,8 @@ actor(puppet({ body: '#e9e5da', legs: '#2d4e8a', hat: 'cap', hatColor: '#b8372c'
 // le lecteur du banc
 {
   const p = puppet({ body: '#7b6a54', legs: '#3a3a42', hat: 'cap', hatColor: '#4a3f33', hair: '#9a9590' });
-  p.g.position.set(.45, groundAt(.45, 1.42) + .034, 1.4); p.g.rotation.y = HALF; world.add(p.g);
-  const paper = cardPiece(rect(-.022, -.016, .022, .016), '#efe9dc', .0012); paper.position.set(.008, -.044, .008); paper.rotation.y = HALF * .9; p.arms[1].add(paper);
+  p.g.position.set(.45, groundAt(.45, 1.42) + .0465, 1.402); p.g.rotation.y = HALF; world.add(p.g);
+  const paper = cardPiece(rect(-.022, -.016, .022, .016), '#efe9dc', .0012); paper.position.set(.003, -.047, .004); paper.rotation.y = HALF * .9; p.arms[1].add(paper);
   p.g.userData.coulisses = { nom: 'Le lecteur du banc', note: 'Pantin assis en casquette, son journal de papier à la main ; il le lève à la foudre.' };
   onUpdate(t => { const a = life(t, 13.7, 14.3); p.g.visible = a > 0; p.g.scale.y = Math.max(.01, spring(a)) * p.s; posePuppet(p, t, 'sit'); p.arms[1].rotation.z = t > T.strike + .1 && t < 23.0 ? 2.4 : 1.2; p.arms[0].rotation.z = 1.1; });
 }
@@ -1037,6 +1042,7 @@ din.g.userData.coulisses = { nom: 'Le diner de Lou', note: 'Façade gris clair �
 // le livre (fermé, ouverture, introduction, double page qui se dresse ; page de fin, gravure, fermeture) est cadré
 // par bookShots() ; les plans de la scène vont de livre.opening.at(-1).t[1] (6,4) à TL.read[0] (29,6)
 const livre = bookShots();
+// (x, z, dx, dz), sans toucher au tirage. Vérifié par ./diorama contacts <nom> --ancrages
 run({
   title: meta.titre, subtitle: meta.sousTitre, look,
   shots: [

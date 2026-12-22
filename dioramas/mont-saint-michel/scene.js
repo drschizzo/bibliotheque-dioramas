@@ -50,8 +50,8 @@
 import {
   THREE, V3, TL, timeline, LOOK, BOOK, seed, R, pick, clamp, lerp, prog, smooth, easeInOut, easeOut, spring, step12, cyc, osc, life, track, mod,
   scene, world, G, paperMat, shade, jitter, flatPiece, cardPiece, shapeOf, shapeXZ, rect, circle, symBlob, blob, uvScale,
-  group, onUpdate, dropIn, popUp, blockers, popupBook, groundPiece, contourHill, groundAt, groundUnder, hillLayers, foldedPeak, grassTuft, scatter,
-  ribbon, skyTheatre, paperSmoke, bake, patches, footprints, rod, tornPiece, litter, ripples, paperFlag, origamiBird, puppet, actor, posePuppet,
+  group, onUpdate, dropIn, popUp, blockers, popupBook, groundPiece, contourHill, piedsPoses, solSous, groundAt, groundUnder, hillLayers, foldedPeak, grassTuft, scatter,
+  ribbon, skyTheatre, paperSmoke, bake, patches, footprints, rod, tornPiece, litter, ripples, paperFlag, origamiBird, puppet, outil, actor, posePuppet,
   barnAnimal, rule, compassRose, glowMat, popTree, run, bookShots,
 } from 'diorama';
 import {
@@ -182,7 +182,7 @@ for (let i = 0; i < NL; i++) {
     const a = R(0, 6.28), rr = R(.72, .94), x = cx + Math.cos(a) * rx * rr, z = cz + Math.sin(a) * rz * rr;
     if (groundAt(x, z) !== layerTop(i)) continue;
     const m = tornPiece(blob(0, 0, R(.03, .07), R(.015, .03), 30, 1.4), pick(['#7f8a62', '#6f7d56', '#b5b09a', '#77735f']), .0018, { w: .0015 });
-    m.position.set(x, layerTop(i) + .0003 + k * .0005, z); m.rotation.y = R(0, 6); world.add(m);
+    m.position.set(x, layerTop(i) + .0003 + k * .0003, z); m.rotation.y = R(0, 6); world.add(m);
     dropIn(m, 7.6 + i * .1, .3, .2, .01);
   }
 }
@@ -325,27 +325,11 @@ const stairTop = (x, z) => {
   const k = clamp(Math.floor((u - .0015) / RAMP_L), 0, 5);
   return G + RAMP.rise * (6 - k) / 6 + .002;
 };
-const yWalk = (x, z) => Math.max(stairTop(x, z), groundAt(x, z));
+const yWalk = (x, z, sous = -1) => Math.max(stairTop(x, z), solSous(x, z, sous));
 // les pieds sur ce qui les porte : une fois le pantin posé (jambes, roulis du corps, bâton), on le relève
 // si un de ses points bas passe sous la marche ou le sol qu'il survole ; il monte l'escalier marche à marche
 const _v = new THREE.Vector3();
-function grounded(p) {
-  const fold = foldAtGate(p);
-  p.g.updateMatrixWorld(true);
-  const low = [];
-  p.g.traverse(o => { if (o.isMesh && new THREE.Box3().setFromObject(o).min.y < p.g.position.y + .03 * p.s) low.push(o); });
-  onUpdate(() => {
-    fold();
-    if (!p.g.visible) return;
-    p.g.updateMatrixWorld(true);
-    let lift = 0;
-    for (const o of low) {
-      const a = o.geometry.attributes.position;
-      for (let i = 0; i < a.count; i++) { _v.fromBufferAttribute(a, i).applyMatrix4(o.matrixWorld); lift = Math.max(lift, yWalk(_v.x, _v.z) + .0008 - _v.y); }
-    }
-    if (lift > 0) p.g.position.y += lift;
-  });
-}
+function grounded(p) { const fold = foldAtGate(p); onUpdate(fold); piedsPoses(p, yWalk); if (p.baton) outil(p, p.baton, yWalk); }
 // les Michelettes, abandonnées par les Anglais en 1434, juste à l'intérieur de la porte
 {
   const inA = GATE_A, rIn = wallR(inA) - .1;
@@ -431,7 +415,7 @@ const spireTip = V3(TOWER.x, spireBase - .012 + .62, TZ);
   const g = group(); g.position.copy(spireTip);
   const m = cardPiece(shapeOf([[-.004, 0], [.004, 0], [.003, .04], [.016, .05], [.02, .062], [.004, .052], [.003, .066], [-.003, .066], [-.004, .052], [-.02, .062], [-.016, .05], [-.003, .04]]), '#d8b04a', .003);
   m.material[0].metalness = .6; m.material[0].roughness = .35; g.add(m);
-  const sw = cardPiece(rect(-.0012, .03, .0012, .085), '#e0c060', .0016); sw.rotation.z = -.5; sw.position.x = .012; g.add(sw);
+  const sw = cardPiece(rect(-.0012, .03, .0012, .085), '#e0c060', .0016); sw.rotation.z = -.5; sw.position.set(-.0062, .0115, 0); g.add(sw);
   onUpdate(t => { const p = life(t, 13.5, 14.0); g.visible = p > 0; g.scale.y = Math.max(.01, spring(p)); g.rotation.y = -.6; });
   g.userData.coulisses = { nom: 'L’archange de la flèche', note: 'Une petite carte de feuille d’or, ailes ouvertes et épée levée, dressée tout en haut de la flèche.' };
 }
@@ -571,7 +555,7 @@ const pathL = [[-3.9, -2.75], [-2.3, -2.0], [-1.65, -.7], [-1.4, .45], [-.9, fro
 const pathR = [[4.2, -2.8], [2.75, -1.9], [2.35, -.5], [2.05, .5], [1.0, front[1] - .02], front];
 const pathN = [[-2.3, -2.3], [-.4, -2.35], [1.4, -2.3], [3.2, -2.25]];
 const wNarrow = (k, kf = k) => u => lerp(k, kf, smooth(prog(u, .72, .95))) * (.8 + .2 * Math.sin(u * 9)) * Math.min(1, u * 6 + .35);
-tide(pathN, { y: .004, w: u => .46 + .06 * Math.sin(u * 7), col: '#4a7b8e', t0: 19.2, t1: 21.2 });
+tide(pathN, { y: .0044, w: u => .46 + .06 * Math.sin(u * 7), col: '#4a7b8e', t0: 19.2, t1: 21.2 });
 const tA1 = tide(pathL, { y: .008, w: wNarrow(.2), col: '#4b7c90', t0: 20.0, t1: 24.8 });
 const tB1 = tide(pathR, { y: .012, w: wNarrow(.2), col: '#4b7c90', t0: 20.3, t1: 24.8 });
 const tA2 = tide(pathL, { y: .017, w: wNarrow(.62, .36), col: '#5b8c9f', t0: 21.6, t1: 25.6 });
@@ -820,6 +804,7 @@ const gx = GATE.x, gz = GATE.z;
 // le livre (fermé, ouverture, introduction, double page qui se dresse ; page de fin, gravure, fermeture) est cadré
 // par bookShots() ; les plans de la scène vont de livre.opening.at(-1).t[1] (6,4) à TL.read[0] (29,6)
 const livre = bookShots();
+// (x, z, dx, dz), sans toucher au tirage. Vérifié par ./diorama contacts <nom> --ancrages
 run({
   title: meta.titre, subtitle: meta.sousTitre, look: lookAt,
   shots: [

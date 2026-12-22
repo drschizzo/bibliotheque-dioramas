@@ -49,7 +49,7 @@ import {
   world, G, paperMat, shade, jitter, flatPiece, cardPiece, shapeOf, shapeXZ, rect, circle, symBlob, blob, uvScale,
   group, onUpdate, dropIn, popUp, blockers, popupBook, groundPiece, contourHill, groundAt, grassTuft, scatter, makeHinge, rule,
   ribbon, skyTheatre, paperSmoke, bake, patches, footprints, rod, tornPiece, litter, ripples, origamiBird, puppet, actor, posePuppet,
-  liveRope, crumpleGeo, popTree, run, bookShots,
+  liveRope, crumpleGeo, popTree, run, bookShots, piedsPoses,
 } from 'diorama';
 import { dressEgyptian, jar, breadMould, sledge, oldBoat, mudHut } from './briques.js';
 import meta from './diorama.json' with { type: 'json' };
@@ -213,7 +213,7 @@ for (const side of [-1, 1]) {
   const pts = [];
   for (let k = 0; k <= 40; k++) { const u = k / 40, q = canal.curve.getPointAt(u), w = .36 + .04 * Math.sin(u * 13); pts.push([q.x, q.z + side * (w + .02)]); }
   for (let k = 40; k >= 0; k--) { const u = k / 40, q = canal.curve.getPointAt(u), w = .36 + .04 * Math.sin(u * 13); pts.push([q.x, q.z + side * (w + .1 + .03 * Math.sin(u * 23 + side))]); }
-  const bank = tornPiece(pts, side < 0 ? '#5f4a36' : '#6a5440', .006); bank.position.y = G + .0004; world.add(bank); banks.push(bank);
+  const bank = tornPiece(pts, side < 0 ? '#5f4a36' : '#6a5440', .027); bank.position.y = G + .0004 - .021; world.add(bank); banks.push(bank);
   dropIn(bank, 7.9 + (side + 1) * .1, .5, .4, .03);
 }
 
@@ -384,8 +384,8 @@ onUpdate(t => {
     const x = sledX(t) + h.off;
     h.p.g.position.set(x, walkY(x), h.z); h.p.g.rotation.y = 0;
     const cheer = t > 25.5 && t < 26.9;
-    posePuppet(h.p, t, moving ? 'walk' : cheer ? 'cheer' : 'idle', h.ph);
-    if (!cheer) { h.p.arms[0].rotation.z = -.55 + (moving ? .08 * osc(step12(t), 9, h.ph) : 0); h.p.arms[1].rotation.z = -.42; h.p.body.rotation.z = moving ? -.2 : -.05; }
+    h.p.parcours = x; h.p.foulee = .4; posePuppet(h.p, t, moving ? 'push' : cheer ? 'cheer' : 'idle', h.ph);      // penchés en avant, les pieds plantés au sol
+    if (!cheer) { h.p.arms[0].rotation.z = -.55 + (moving ? .08 * osc(step12(t), 9, h.ph) : 0); h.p.arms[1].rotation.z = -.42; }
   }
 });
 // cordes de halage : du nez du traîneau aux mains de chaque haleur, rang par rang
@@ -411,8 +411,8 @@ onUpdate(t => {
   const x = lerp(on[0], CLAP.x, smooth(hop)), y = lerp(on[1], TOPY, smooth(hop)) + .17 * Math.sin(Math.PI * hop), z = lerp(on[2], CLAP.z, hop);   // il saute par-dessus le verseur
   clapper.g.position.set(x, y, z); clapper.g.rotation.y = hop > .5 ? Math.PI : 0;
   const clapping = (t > 14.4 && t < 23.9) || (t > 25.5 && t < 26.9);
-  posePuppet(clapper, t, clapping ? 'cheer' : 'idle', 1.3);
-  if (clapping && t < 23.9) { const c = osc(step12(t), 11); clapper.arms[0].rotation.z = 2.55 + .22 * c; clapper.arms[1].rotation.z = 2.85 - .22 * c; clapper.body.position.y = 0; }
+  posePuppet(clapper, t, 'idle', 1.3);
+  if (clapping && t < 23.9) { const c = osc(step12(t), 11); clapper.arms[0].rotation.z = 2.55 + .22 * c; clapper.arms[1].rotation.z = 2.85 - .22 * c; }
 });
 // l'eau versée : gouttes de papier bleu qui tombent du col de la jarre sur le sable
 {
@@ -433,7 +433,7 @@ onUpdate(t => {
   pair.forEach(p => world.add(p.g));
   onUpdate(t => {
     const xs = [sledX(t) - .2, sledX(t) - .33];
-    pair.forEach((p, i) => { show(p, t, 13.8 + i * .1); p.g.position.set(xs[i], walkY(xs[i]), RZ + .02 * (i ? -1 : 1)); p.g.rotation.y = 0; posePuppet(p, t, t > T0 && t < T1 ? 'walk' : 'idle', i * 2.1); p.arms[0].rotation.z = 2.6; p.arms[1].rotation.z = 2.7; });
+    pair.forEach((p, i) => { show(p, t, 13.8 + i * .1); p.g.position.set(xs[i], walkY(xs[i]), RZ + .02 * (i ? -1 : 1)); p.g.rotation.y = 0; p.parcours = xs[i]; posePuppet(p, t, t > T0 && t < T1 ? 'walk' : 'idle', i * 2.1); p.arms[0].rotation.z = 2.6; p.arms[1].rotation.z = 2.7; });
     beam.mesh.visible = pair[0].g.visible;
     beam.set([xs[0] + .02, walkY(xs[0]) + .135, RZ], [xs[1] - .07, walkY(xs[1]) + .13, RZ]);
   });
@@ -454,7 +454,7 @@ for (const [i, x] of [[0, .96], [1, 1.18]]) {   // 1,18 et non 1,09 : couché, s
 // chaque pied (± 2,2 cm) sur le dessus de la marche qu'il survole
 const STEPS = []; { const NS = 6, segL = (XT - XF) / NS; for (let i = 0; i < NS; i++) { const x0 = XF + i * segL, x1 = x0 + segL + (i < NS - 1 ? .002 : 0); for (let x = x0 + .025; x < x1 - .02; x += .05) STEPS.push(x); } }
 const stepTop = x => { let y = groundAt(x, RZ + .165); for (const c of STEPS) if (Math.abs(x - c) <= .0255) y = Math.max(y, rampY(c) + .01); return x >= XT ? Math.max(y, TOPY) : y; };
-const stairY = x => Math.max(stepTop(x - .022), stepTop(x), stepTop(x + .022)) + .0008;   // la foulée du chef dépasse 1,2 cm : les deux pieds à ± 2,2 cm
+const stairY = x => Math.max(stepTop(x - .022), stepTop(x), stepTop(x + .022)) + .002;   // la foulée du chef dépasse 1,2 cm : les deux pieds à ± 2,2 cm
 // le chef des travaux, pagne long et collier, bâton à la main, monte l'escalier de la rampe
 {
   const p = man({ kilt: '#f6f1e4', long: true, collar: '#d9b25a', scale: 1.06 }); world.add(p.g);
@@ -464,8 +464,9 @@ const stairY = x => Math.max(stepTop(x - .022), stepTop(x), stepTop(x + .022)) +
     show(p, t, 13.5);
     const x = X(t), z = RZ + .165, moving = t > 15.2 && t < 22.4;
     p.g.position.set(x, stairY(x), z); p.g.rotation.y = moving ? 0 : t > 22.4 ? Math.PI : 0;
-    posePuppet(p, t, moving ? 'walk' : t > 24.2 && t < 25.6 ? 'point' : 'idle', .7);
+    p.parcours = x; posePuppet(p, t, moving ? 'walk' : t > 24.2 && t < 25.6 ? 'point' : 'idle', .7);
     if (!(t > 24.2 && t < 25.6)) p.arms[1].rotation.z = .25;
+    piedsPoses(p, (x, z) => stepTop(x));   // l'orteil ne mord plus la marche suivante
   });
   p.g.userData.coulisses = { nom: 'Le chef des travaux', note: 'Pagne long, collier d’or et bâton de baguette : il monte l’escalier de la rampe.' };
 }
@@ -478,7 +479,7 @@ function mason(x, z, face, t0, ph) {
   const yAt0 = () => groundAt(x, z);
   onUpdate(t => {
     show(p, t, t0);
-    p.g.position.set(x, (x > XT ? TOPY : yAt0()) + .0075, z); p.g.rotation.y = face;   // penché (pose reach), ses jambes descendent de 7 mm sous l'origine : relevé d'autant
+    p.g.position.set(x, (x > XT ? TOPY : yAt0()), z); p.g.rotation.y = face;   // penché (pose reach), les pieds à plat
     posePuppet(p, t, 'reach', ph);
     const k = mod(cyc(step12(t), 90) + ph / 6, 1); p.arms[1].rotation.z = .7 + .9 * Math.max(0, Math.sin(k * Math.PI * 2));
   });
@@ -502,18 +503,18 @@ onUpdate(t => {
 });
 
 // ---------------------------------------------------------------- au pied de la rampe : l'équipe suivante attend, le scribe compte
-const SIT = .0162;   // assis en tailleur, les jambes descendent sous l'origine du pantin : on le relève d'autant
+const SIT = .0015;   // assis par terre, sur le sable froissé
 const S2 = sledge({ block: '#f1ecdf' }); S2.g.position.set(XF - .32, groundAt(XF - .32, RZ), RZ); world.add(S2.g); dropIn(S2.g, 12.7, .5, .6, .03);
 {
   const rest = [[XF - .55, RZ - .2, 'sit'], [XF - .48, RZ + .2, 'idle'], [XF - .7, RZ + .05, 'drink']];
   rest.forEach(([x, z, mode], i) => {
-    const p = man(); let jj = null;
-    if (mode === 'drink') { jj = jar('#b0643c', .8); jj.position.set(-.025, -.05, 0); jj.rotation.z = 2.4; p.arms[1].add(jj); }   // la jarre devant la bouche, pas dans la tête
+    const p = man(), jj = new THREE.Group();
+    if (mode === 'drink') { const j = jar('#b0643c', .8); j.position.set(.0125, -.029, 0); jj.add(j); jj.position.set(0, -.049, 0); p.arms[1].add(jj); }   // la main tient l'épaule de la jarre
     actor(p, [[0, [x, z]]], 13.0 + i * .12, {
       face: () => [XF, RZ], yAt: (x, z) => yG(x, z) + (mode === 'sit' ? SIT : 0),
-      pose: t => (mode === 'drink' ? (mod(cyc(t, 3), 1) < .35 ? 'idle' : 'point') : mode),
+      pose: () => (mode === 'drink' ? 'idle' : mode),
     });
-    if (mode === 'drink') onUpdate(t => { if (mod(cyc(t, 3), 1) >= .35) { p.arms[1].rotation.z = 2.05; } });
+    if (mode === 'drink') onUpdate(t => { const u = mod(cyc(t, 3), 1), b = smooth(clamp((u - .3) / .12)) * (1 - smooth(clamp((u - .86) / .12))), a = lerp(1.05, 2.05, b); p.arms[1].rotation.z = a; jj.rotation.z = lerp(0, 1.9, b) - a; });      // la jarre reste droite, monte, puis bascule vers la bouche
   });
 }
 // jarres d'eau sur leur support de bois, près du pied de la rampe
@@ -596,7 +597,7 @@ mudHut({ x: 3.15, z: 1.55, w: .3, d: .24, h: .14, rot: .35, t0: 11.3, wall: '#a2
   const fx = -1.88, fz = 1.5, g = new THREE.Group(); world.add(g); g.position.set(fx, groundAt(fx, fz), fz);
   uvScale(4);
   const ash = flatPiece(shapeOf(blob(0, 0, .085, .065, 30, .8)), '#3b2b22', .003); g.add(ash);
-  for (let i = 0; i < 9; i++) { const e = flatPiece(shapeOf(blob(0, 0, .016, .012, 10, 1)), pick(['#e2662c', '#f0a03c', '#c8432a']), .002); e.position.set(R(-.06, .06), .0034 + i * .0024, R(-.045, .045)); g.add(e); }
+  for (let i = 0; i < 9; i++) { const e = flatPiece(shapeOf(blob(0, 0, .016, .012, 10, 1)), pick(['#e2662c', '#f0a03c', '#c8432a']), .002); e.position.set(R(-.06, .06), .0034 + i * .0005, R(-.045, .045)); g.add(e); }
   for (let i = 0; i < 7; i++) { const m = breadMould('#9b4f2f', R(.9, 1.1)); const a = i / 7 * Math.PI * 2; m.position.set(Math.cos(a) * .045, .004, Math.sin(a) * .035); m.rotation.z = Math.PI; m.position.y = .034; g.add(m); }
   for (let i = 0; i < 3; i++) { const j = jar('#b56a3c', 1.25); j.position.set(.13 + i * .045, 0, -.07 + (i % 2) * .03); g.add(j); }
   uvScale(1); bake(g); dropIn(g, 12.1, .5, .5, .03);
@@ -621,7 +622,7 @@ litter(120, [-1.0, 3.6, -3.4, .2], 12.6, { colors: ['#e9dfc8', '#d8c49a', '#c4a9
   // pile de madriers pour les traîneaux et les leviers, rouleaux de corde de fibre de palmier
   const g = new THREE.Group(), x = .25, z = .45; world.add(g); g.position.set(x, groundAt(x, z), z); g.rotation.y = .3;
   uvScale(4);
-  for (let l = 0; l < 3; l++) for (let k = 0; k < 5 - l; k++) rod(g, [-.24, .0085 + l * .0155, -.06 + k * .031 + l * .0155], [.24, .0085 + l * .0155, -.06 + k * .031 + l * .0155], .0078, pick(['#8a6440', '#7a5a38', '#946c45']));
+  for (let l = 0; l < 3; l++) for (let k = 0; k < 5 - l; k++) rod(g, [-.24, .0082 + l * .0137, -.034 + k * .0166 + l * .0083], [.24, .0082 + l * .0137, -.034 + k * .0166 + l * .0083], .0082, pick(['#8a6440', '#7a5a38', '#946c45']));
   for (const [cx, cz] of [[.33, .03], [.36, -.1]]) for (let k = 0; k < 4; k++) {
     const r = new THREE.Mesh(new THREE.TorusGeometry(.04 - k * .007, .005, 6, 24), paperMat('#c9ad78')); r.rotation.x = Math.PI / 2; r.position.set(cx, .005 + k * .0092, cz); g.add(r);
   }
@@ -632,7 +633,7 @@ litter(120, [-1.0, 3.6, -3.4, .2], 12.6, { colors: ['#e9dfc8', '#d8c49a', '#c4a9
   // déblais de taille : tas d'éclats de calcaire en boulettes de papier froissé, au pied du parement
   for (const [x, z, n, t0] of [[2.95, -.15, 9, 12.3], [-.35, -.05, 7, 12.45], [3.0, -2.3, 6, 12.55]]) {
     const g = new THREE.Group(); world.add(g); g.position.set(x, groundAt(x, z), z);
-    for (let i = 0; i < n; i++) { const m = new THREE.Mesh(crumpleGeo(i % 4), paperMat(pick(['#e6d8b8', '#d8c49a', '#efe6d0']), { flatShading: true })); const r = R(0, .09), a = R(0, 6.28); m.scale.setScalar(R(.022, .04) * (1 - r * 4)); m.position.set(Math.cos(a) * r, m.scale.x * .7 + (.09 - r) * .25, Math.sin(a) * r * .8); m.rotation.set(R(0, 6), R(0, 6), R(0, 6)); g.add(m); }
+    for (let i = 0; i < n; i++) { const m = new THREE.Mesh(crumpleGeo(i % 4), paperMat(pick(['#e6d8b8', '#d8c49a', '#efe6d0']), { flatShading: true })); const r = R(0, .09), a = R(0, 6.28); m.scale.setScalar(R(.022, .04) * (1 - r * 4)); m.position.set(Math.cos(a) * r, m.scale.x * .7 + (.09 - r) * .16, Math.sin(a) * r * .8); m.rotation.set(R(0, 6), R(0, 6), R(0, 6)); g.add(m); }
     bake(g); dropIn(g, t0, .5, .5, .03);
   }
 }
@@ -665,8 +666,8 @@ litter(120, [-1.0, 3.6, -3.4, .2], 12.6, { colors: ['#e9dfc8', '#d8c49a', '#c4a9
       show(h.p, t, 13.6 + h.off);
       const [hx, hz] = at(s + h.off, h.sd * .05);
       h.p.g.position.set(hx, groundAt(hx, hz), hz); h.p.g.rotation.y = -Math.atan2(dz, dx);
-      posePuppet(h.p, t, moving ? 'walk' : 'idle', h.ph);
-      h.p.arms[0].rotation.z = -.55; h.p.arms[1].rotation.z = -.42; h.p.body.rotation.z = moving ? -.2 : -.05;
+      h.p.parcours = s; h.p.foulee = .4; posePuppet(h.p, t, moving ? 'push' : 'idle', h.ph);
+      h.p.arms[0].rotation.z = -.55; h.p.arms[1].rotation.z = -.42;
     });
     [-1, 1].forEach((sd, k) => {
       const row = team.filter(h => h.sd === sd); const [fx, fz] = at(s + S3.front[0], sd * .042); let prev = [fx, groundAt(fx, fz) + S3.front[1], fz];

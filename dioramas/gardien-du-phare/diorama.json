@@ -1,0 +1,20 @@
+{
+  "$schema": "../../schema/diorama.schema.json",
+  "id": "gardien-du-phare",
+  "version": "1.0.0",
+  "titre": "La Petite Gardienne",
+  "sousTitre": "Phare des Trois-Soupirs — une nuit de tempête",
+  "famille": "fiction",
+  "date": "une nuit de tempête",
+  "annee": null,
+  "lieu": "Phare des Trois-Soupirs, une île imaginaire",
+  "resume": "La foudre éteint le phare au moment où un bateau de pêche file sur les récifs. Une petite fille en ciré jaune grimpe rallumer la lampe pendant que son père, le gardien, court au bout de la jetée. Le faisceau revient, le bateau contourne l'écueil et l'amarre vole.",
+  "auteur": "drschizzo",
+  "licence": "MIT",
+  "langue": "fr",
+  "moteur": "2.2.0",
+  "livre": { "toile": "#1d3344", "or": "#d9b45f" },
+  "affiche": { "t": 47.9 },
+  "tags": ["phare", "tempête", "mer", "bateau de pêche", "père et fille"],
+  "sources": []
+}
